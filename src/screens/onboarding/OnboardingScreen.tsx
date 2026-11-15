@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, Dimensions, Animated, ViewToken } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Dimensions, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, lightColors } from '@theme/tokens';
@@ -46,7 +46,7 @@ export const OnboardingScreen = () => {
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
 
-  const viewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+  const viewableItemsChanged = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
     if (viewableItems[0]) {
       setCurrentIndex(viewableItems[0].index || 0);
     }

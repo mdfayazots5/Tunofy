@@ -23,6 +23,7 @@ export type HomeSectionType =
   | 'trending_now'
   | 'local_stations'
   | 'recently_played'
+  | 'hd_stations'
   | 'for_you'
   | 'your_language'
   | 'browse_genre'

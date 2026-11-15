@@ -13,11 +13,13 @@ import { SearchBar } from '../../components/search/SearchBar';
 import { GenreCard } from '../../components/explore/GenreCard';
 import { GENRES } from '../../constants/catalog';
 import { AppRoutes } from '../../navigation/navigation.constants';
-import { ChevronLeft } from 'lucide-react-native';
-import { IconButton } from '../../components/common/IconButton';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { BackButton } from '../../components/common/BackButton';
 
 export const ExploreGenresScreen = ({ navigation }: any) => {
   const { colors, typography } = useTheme();
+  const chrome = useChromeInsets();
   const [query, setQuery] = useState('');
 
   const filteredGenres = useMemo(() => {
@@ -37,16 +39,12 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <AppHeader
-        title="Explore Genres"
-        leftAction={
-          <IconButton
-            icon={<ChevronLeft size={24} color={colors.text.primary} />}
-            onPress={() => navigation.goBack()}
-          />
-        }
-      />
+    <GlassScreen header={<AppHeader title="Explore Genres" leftAction={<BackButton />} />}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: chrome.top, paddingBottom: chrome.bottom }}
+      >
       <SearchBar
         value={query}
         onChangeText={setQuery}
@@ -54,8 +52,6 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
         showFilter={false}
         placeholder="Search genres..."
       />
-
-      <ScrollView showsVerticalScrollIndicator={false}>
         {!query && (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
@@ -90,16 +86,13 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
           />
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   section: {
-    marginVertical: spacing.md,
+    marginBottom: spacing.md,
   },
   sectionTitle: {
     fontWeight: 'bold',

@@ -79,6 +79,28 @@ export const shadows = {
   },
 } as const;
 
+/**
+ * Fills for glass surfaces. `tint` sits over a real blur; `solid` is used where the phone
+ * cannot blur, so text scrolling underneath stays readable.
+ */
+export const glass = {
+  light: {
+    tint: 'rgba(248,248,255,0.52)',
+    solid: 'rgba(248,248,255,0.94)',
+    border: 'rgba(255,255,255,0.78)',
+    sheen: ['rgba(255,255,255,0.55)', 'rgba(239,240,255,0.10)', 'rgba(255,255,255,0.28)'],
+  },
+  dark: {
+    tint: 'rgba(24,23,36,0.50)',
+    solid: 'rgba(24,23,36,0.94)',
+    border: 'rgba(255,255,255,0.16)',
+    sheen: ['rgba(255,255,255,0.13)', 'rgba(165,150,255,0.03)', 'rgba(255,255,255,0.06)'],
+  },
+} as const;
+
+/** Gold of the HD badge; the same in light and dark. */
+export const HD_BADGE_COLOR = '#F5B83D';
+
 export const lightColors = {
   brand: {
     primary: '#6C63FF',
@@ -111,9 +133,9 @@ export const lightColors = {
   background: '#F5F5FA',
   card: '#FFFFFF',
   error: '#F44336',
-  success: '#4CAF50',
+  success: '#4CAF50',
   textSecondary: '#5F5F6E',
-  textMuted: '#9E9EAE',
+  textMuted: '#9E9EAE',
 } as const;
 
 export const darkColors = {
@@ -148,7 +170,7 @@ export const darkColors = {
   background: '#0F0F14',
   card: '#1A1A24',
   error: '#EF5350',
-  success: '#66BB6A',
+  success: '#66BB6A',
   textSecondary: '#A0A0B0',
-  textMuted: '#6E6E7E',
+  textMuted: '#6E6E7E',
 } as const;

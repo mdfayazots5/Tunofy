@@ -43,7 +43,7 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
         style={styles.gloss}
       />
       <LinearGradient colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.85)']} style={styles.gradient}>
-        <StationLogo uri={banner.imageUrl} name={banner.title} style={styles.logo} letterSize={28} />
+        <StationLogo uri={banner.imageUrl} name={banner.title} style={styles.logo} letterSize={24} />
         <View>
           <View style={[styles.badge, { backgroundColor: colors.brand.primary }]}>
             <Text style={[styles.badgeText, { fontSize: typography.caption.size }]} numberOfLines={1}>
@@ -65,7 +65,7 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    height: 200,
+    height: 168,
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
     ...shadows.md,
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   gradient: {
     flex: 1,
     justifyContent: 'space-between',
-    padding: spacing.lg,
+    padding: spacing.md,
   },
   gloss: {
     position: 'absolute',
@@ -83,8 +83,8 @@ const styles = StyleSheet.create({
     height: '65%',
   },
   logo: {
-    width: 64,
-    height: 64,
+    width: 52,
+    height: 52,
     borderRadius: borderRadius.md,
   },
   badge: {

@@ -6,6 +6,7 @@ import { SearchScreen } from '../../screens/search/SearchScreen';
 import { ExploreGenresScreen } from '../../screens/explore/ExploreGenresScreen';
 import { ExploreLanguagesScreen } from '../../screens/explore/ExploreLanguagesScreen';
 import { ExploreCountriesScreen } from '../../screens/explore/ExploreCountriesScreen';
+import { sharedScreens } from './sharedScreens';
 
 const Stack = createNativeStackNavigator<SearchStackParamList>();
 
@@ -15,5 +16,6 @@ export const SearchStack = () => (
     <Stack.Screen name={SearchRoutes.EXPLORE_GENRES} component={ExploreGenresScreen} />
     <Stack.Screen name={SearchRoutes.EXPLORE_LANGUAGES} component={ExploreLanguagesScreen} />
     <Stack.Screen name={SearchRoutes.EXPLORE_COUNTRIES} component={ExploreCountriesScreen} />
+    {sharedScreens(Stack)}
   </Stack.Navigator>
 );

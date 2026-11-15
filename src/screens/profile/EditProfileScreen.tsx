@@ -4,14 +4,12 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
-import { useTheme } from '@theme/ThemeProvider';
+import { AppHeader } from '../../components/layout/AppHeader';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { BackButton } from '../../components/common/BackButton';
 import { spacing } from '@theme/tokens';
 import { ProfileForm } from '../../components/profile/ProfileForm';
 import { useProfileStore } from '../../store/useProfileStore';
@@ -19,8 +17,7 @@ import { ProfileInput } from '../../types/profile';
 
 export const EditProfileScreen: React.FC = () => {
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
-  const { colors, typography } = useTheme();
+  const chrome = useChromeInsets();
   const profile = useProfileStore((state) => state.profile);
   const saveProfile = useProfileStore((state) => state.saveProfile);
 
@@ -30,59 +27,29 @@ export const EditProfileScreen: React.FC = () => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.surface.main }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft size={28} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text
-          style={[styles.headerTitle, { color: colors.text.primary, fontSize: typography.heading.h4.size }]}
-        >
-          Your details
-        </Text>
-        <View style={styles.backButton} />
-      </View>
-
+    <GlassScreen header={<AppHeader title="Your details" leftAction={<BackButton />} />}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
-          paddingTop: spacing.md,
-          paddingBottom: insets.bottom + spacing.xl,
+          paddingTop: chrome.top + spacing.md,
+          paddingBottom: chrome.bottom,
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <ProfileForm initial={profile} submitLabel="Save" onSubmit={handleSubmit} />
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontWeight: '600',
   },
 });

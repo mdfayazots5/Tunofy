@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { AppHeader } from '../../components/layout/AppHeader';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { BackButton } from '../../components/common/BackButton';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
 import { useThemeStore } from '../../store/useThemeStore';
@@ -11,8 +12,7 @@ import { ThemeSegmentedControl } from '../../components/profile/ThemeSegmentedCo
 import { ABOUT_CONTENT } from '../../constants/staticContent';
 
 export const SettingsScreen: React.FC = () => {
-  const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
+  const chrome = useChromeInsets();
   const { colors, typography } = useTheme();
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
@@ -29,25 +29,9 @@ export const SettingsScreen: React.FC = () => {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft size={28} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text
-          style={[styles.headerTitle, { color: colors.text.primary, fontSize: typography.heading.h4.size }]}
-        >
-          Settings
-        </Text>
-        <View style={styles.backButton} />
-      </View>
-
+    <GlassScreen header={<AppHeader title="Settings" leftAction={<BackButton />} />}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
+        contentContainerStyle={{ paddingTop: chrome.top, paddingBottom: chrome.bottom }}
         showsVerticalScrollIndicator={false}
       >
         {renderSection('Appearance', (
@@ -65,30 +49,13 @@ export const SettingsScreen: React.FC = () => {
           <SettingsItemRow label="App Version" value={ABOUT_CONTENT.version} showChevron={false} />
         ))}
       </ScrollView>
-    </View>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  backButton: {
-    width: 44,
-    padding: spacing.sm,
-  },
-  headerTitle: {
-    fontWeight: '800',
-  },
   section: {
-    marginTop: spacing.xl,
+    marginTop: spacing.md,
     paddingHorizontal: spacing.lg,
   },
   sectionTitle: {

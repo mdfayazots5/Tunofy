@@ -35,13 +35,13 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
         {section.title ? <SectionHeader title={section.title} showViewAll={false} /> : null}
         <View style={styles.loadingRow}>
           {isBanner ? (
-            <LoadingPlaceholder width="100%" height={200} radius="lg" />
+            <LoadingPlaceholder width="100%" height={168} radius="lg" />
           ) : (
             [0, 1, 2].map((i) => (
               <LoadingPlaceholder
                 key={i}
-                width={120}
-                height={isBrowse(section.type) ? 40 : 160}
+                width={136}
+                height={isBrowse(section.type) ? 40 : 136}
                 radius="md"
                 style={styles.loadingCard}
               />
@@ -91,6 +91,7 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
     case 'local_stations':
     case 'your_language':
     case 'for_you':
+    case 'hd_stations':
     case 'recently_played':
       return (
         <View style={styles.sectionContainer}>
@@ -125,8 +126,7 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
 
 const styles = StyleSheet.create({
   sectionContainer: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   horizontalListContent: {
     paddingHorizontal: spacing.lg,

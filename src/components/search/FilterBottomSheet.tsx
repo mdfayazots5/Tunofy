@@ -16,6 +16,7 @@ import { FilterState } from '../../types/search';
 import { GENRES } from '../../constants/catalog';
 import { useAsync } from '../../hooks/useAsync';
 import { getCountries, getLanguages } from '../../services/radioBrowser';
+import { HD_MIN_BITRATE, ULTRA_MIN_BITRATE } from '../../utils/stationQuality';
 
 interface FilterBottomSheetProps {
   visible: boolean;
@@ -123,9 +124,14 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
                   onPress={() => setTempFilters({ ...tempFilters, minBitrate: 0 })}
                 />
                 <FilterChip
-                  label="High quality · 192+ kbps"
-                  selected={(tempFilters.minBitrate ?? 0) >= 192}
-                  onPress={() => setTempFilters({ ...tempFilters, minBitrate: 192 })}
+                  label={`HD · ${HD_MIN_BITRATE}+ kbps`}
+                  selected={tempFilters.minBitrate === HD_MIN_BITRATE}
+                  onPress={() => setTempFilters({ ...tempFilters, minBitrate: HD_MIN_BITRATE })}
+                />
+                <FilterChip
+                  label={`Highest · ${ULTRA_MIN_BITRATE}+ kbps`}
+                  selected={(tempFilters.minBitrate ?? 0) >= ULTRA_MIN_BITRATE}
+                  onPress={() => setTempFilters({ ...tempFilters, minBitrate: ULTRA_MIN_BITRATE })}
                 />
               </View>
             </View>

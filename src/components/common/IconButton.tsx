@@ -1,10 +1,18 @@
 import React from 'react';
-import { TouchableOpacity, StyleSheet, ActivityIndicator, ViewStyle, TouchableOpacityProps } from 'react-native';
+import {
+  TouchableOpacity,
+  StyleProp,
+  StyleSheet,
+  ActivityIndicator,
+  ViewStyle,
+  TouchableOpacityProps,
+} from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { borderRadius, spacing } from '@theme/tokens';
 import { GlassSurface } from './GlassSurface';
 
-interface IconButtonProps extends TouchableOpacityProps {
+interface IconButtonProps extends Omit<TouchableOpacityProps, 'style'> {
+  style?: StyleProp<ViewStyle>;
   icon: React.ReactNode;
   loading?: boolean;
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'glass';

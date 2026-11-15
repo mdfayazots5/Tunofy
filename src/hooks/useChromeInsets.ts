@@ -1,0 +1,38 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { spacing } from '../theme/tokens';
+import { usePlayerStore } from '../store/usePlayerStore';
+import {
+  HEADER_HEIGHT,
+  MINI_PLAYER_HEIGHT,
+  MINI_PLAYER_MARGIN,
+  TAB_BAR_HEIGHT,
+  tabBarBottomOffset,
+} from '../constants/layout';
+
+/**
+ * How much room the floating glass takes at the top and bottom of a screen inside the tabs.
+ * Content scrolls behind the header, tab bar and mini player, so scroll views add these as
+ * padding to keep their first and last items clear.
+ */
+export function useChromeInsets() {
+  const insets = useSafeAreaInsets();
+  const hasStation = usePlayerStore((state) => state.currentStation !== null);
+
+  const tabBarBottom = tabBarBottomOffset(insets.bottom);
+  const miniPlayerBottom = tabBarBottom + TAB_BAR_HEIGHT + MINI_PLAYER_MARGIN;
+
+  return {
+    /** Status bar only — for screens whose header is transparent. */
+    safeTop: insets.top,
+    /** Status bar plus the header. */
+    top: insets.top + HEADER_HEIGHT,
+    /** Tab bar, plus the mini player while a station is loaded. */
+    bottom:
+      tabBarBottom +
+      TAB_BAR_HEIGHT +
+      spacing.md +
+      (hasStation ? MINI_PLAYER_HEIGHT + MINI_PLAYER_MARGIN : 0),
+    tabBarBottom,
+    miniPlayerBottom,
+  };
+}

@@ -8,6 +8,7 @@ import { Play } from 'lucide-react-native';
 
 import { FavoriteToggleAnimated } from '../common/FavoriteToggleAnimated';
 import { StationLogo } from './StationLogo';
+import { HDBadge } from './HDBadge';
 
 interface HorizontalCardProps {
   station: Station;
@@ -39,12 +40,15 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
       <StationLogo uri={station.logo} name={station.name} style={styles.logo} letterSize={22} />
       <View style={styles.content}>
         <View style={styles.textContainer}>
-          <Text
-            style={[styles.name, { color: colors.text.primary, fontSize: typography.body.large.size }]}
-            numberOfLines={1}
-          >
-            {station.name}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text
+              style={[styles.name, { color: colors.text.primary, fontSize: typography.body.large.size }]}
+              numberOfLines={1}
+            >
+              {station.name}
+            </Text>
+            <HDBadge station={station} style={styles.hdBadge} />
+          </View>
           <Text
             style={[styles.genre, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}
             numberOfLines={1}
@@ -101,9 +105,18 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: spacing.sm,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
   name: {
     fontWeight: '600',
-    marginBottom: 2,
+    flexShrink: 1,
+  },
+  hdBadge: {
+    alignSelf: 'center',
+    marginLeft: spacing.sm,
   },
   genre: {
     opacity: 0.8,

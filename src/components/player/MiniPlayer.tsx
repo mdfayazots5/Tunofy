@@ -1,10 +1,5 @@
 import React, { useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -14,15 +9,20 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
-import { usePlayerStore } from '../../store/usePlayerStore';
+import { stationInDirection, usePlayerStore } from '../../store/usePlayerStore';
 import { useAudioPlayer } from '../../services/audioService';
 import { AppRoutes, RootRoutes } from '../../navigation/navigation.constants';
 import { openFullPlayer, useActiveRoute } from '../../navigation/navigationRef';
 import { MiniPlayerArtwork } from './MiniPlayerArtwork';
 import { MiniPlayerControls } from './MiniPlayerControls';
 import { GlassSurface } from '../common/GlassSurface';
-
-import { MINI_PLAYER_HEIGHT, TAB_BAR_HEIGHT, MINI_PLAYER_MARGIN } from '../../constants/layout';
+import {
+  MINI_PLAYER_HEIGHT,
+  MINI_PLAYER_MARGIN,
+  TAB_BAR_HEIGHT,
+  TAB_BAR_SIDE_MARGIN,
+  tabBarBottomOffset,
+} from '../../constants/layout';
 
 const HIDDEN_MINI_PLAYER_ROUTES = new Set<string>([
   RootRoutes.SPLASH,
@@ -31,23 +31,25 @@ const HIDDEN_MINI_PLAYER_ROUTES = new Set<string>([
   AppRoutes.FULL_PLAYER,
 ]);
 
+/** Sits just above the tab bar on every screen inside the tabs while a station is loaded. */
 export const MiniPlayer: React.FC = () => {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const { currentStation, playbackState } = usePlayerStore();
+  const canNext = usePlayerStore((state) => stationInDirection(state, 1) !== null);
+  const canPrevious = usePlayerStore((state) => stationInDirection(state, -1) !== null);
   const routeName = useActiveRoute((state) => state.routeName);
-  const isTabVisible = useActiveRoute((state) => state.isTabVisible);
   const isVisible = currentStation !== null && !HIDDEN_MINI_PLAYER_ROUTES.has(routeName);
 
-  const { togglePlayPause, stop } = useAudioPlayer();
+  const { togglePlayPause, next, previous } = useAudioPlayer();
 
-  const translateY = useSharedValue(MINI_PLAYER_HEIGHT + 100);
+  const translateY = useSharedValue(MINI_PLAYER_HEIGHT + 200);
 
   useEffect(() => {
     if (isVisible) {
-      translateY.value = withSpring(0, { damping: 15 });
+      translateY.value = withSpring(0, { damping: 18 });
     } else {
-      translateY.value = withTiming(MINI_PLAYER_HEIGHT + 100);
+      translateY.value = withTiming(MINI_PLAYER_HEIGHT + 200);
     }
   }, [isVisible, translateY]);
 
@@ -57,28 +59,18 @@ export const MiniPlayer: React.FC = () => {
 
   if (!currentStation) return null;
 
-  const handlePress = () => {
-    openFullPlayer();
-  };
-
-  const safeBottomInset = insets.bottom || 0;
-  const bottomInset = isTabVisible 
-    ? TAB_BAR_HEIGHT + safeBottomInset + MINI_PLAYER_MARGIN 
-    : safeBottomInset + MINI_PLAYER_MARGIN;
+  const bottom = tabBarBottomOffset(insets.bottom) + TAB_BAR_HEIGHT + MINI_PLAYER_MARGIN;
 
   return (
     <Animated.View
-      style={[
-        styles.container,
-        { bottom: bottomInset || spacing.md },
-        animatedStyle,
-      ]}
+      style={[styles.container, { bottom }, animatedStyle]}
+      pointerEvents={isVisible ? 'auto' : 'none'}
     >
-      <GlassSurface style={styles.glass} radius={borderRadius.lg} intensity={58}>
+      <GlassSurface floating style={styles.glass} radius={borderRadius.xl} intensity={70}>
         <View style={styles.content}>
           <TouchableOpacity
             style={styles.leftSection}
-            onPress={handlePress}
+            onPress={openFullPlayer}
             activeOpacity={0.9}
             accessibilityRole="button"
             accessibilityLabel={`Open player for ${currentStation.name}`}
@@ -108,7 +100,10 @@ export const MiniPlayer: React.FC = () => {
           <MiniPlayerControls
             playbackState={playbackState}
             onPlayPause={togglePlayPause}
-            onStop={stop}
+            onNext={next}
+            onPrevious={previous}
+            canNext={canNext}
+            canPrevious={canPrevious}
           />
         </View>
       </GlassSurface>
@@ -119,11 +114,13 @@ export const MiniPlayer: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
+    left: TAB_BAR_SIDE_MARGIN,
+    right: TAB_BAR_SIDE_MARGIN,
     height: MINI_PLAYER_HEIGHT,
-    ...shadows.md,
+    borderRadius: borderRadius.xl,
     zIndex: 1000,
+    // A shadow under a see-through view draws a dark box on Android, so iOS only.
+    ...(Platform.OS === 'ios' ? shadows.md : null),
   },
   glass: { flex: 1 },
   content: {
@@ -131,7 +128,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
+    paddingLeft: spacing.sm + spacing.xs,
+    paddingRight: spacing.sm + spacing.xs,
   },
   leftSection: {
     flex: 1,

@@ -7,7 +7,6 @@ import {
   Dimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
-  ViewToken,
 } from 'react-native';
 import { Banner } from '../../types/home';
 import { FeaturedCard } from '../station/FeaturedCard';
@@ -29,7 +28,7 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
-  const autoplayTimer = useRef<NodeJS.Timeout | null>(null);
+  const autoplayTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const isUserInteracting = useRef(false);
 
   const startAutoplay = () => {
@@ -68,7 +67,7 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
     startAutoplay();
   };
 
-  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
     if (viewableItems[0]) {
       setCurrentIndex(viewableItems[0].index || 0);
     }
@@ -117,15 +116,14 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   slide: {
     width: width,
     paddingHorizontal: spacing.lg,
   },
   pagination: {
-    marginTop: -spacing.xl,
-    marginBottom: spacing.xs,
+    height: 8,
+    marginTop: spacing.sm,
   },
 });

@@ -19,6 +19,14 @@ export enum TabRoutes {
   PROFILE_STACK = 'ProfileStack',
 }
 
+export enum HomeRoutes {
+  HOME = 'Home',
+}
+
+export enum FavoritesRoutes {
+  FAVORITES = 'Favorites',
+}
+
 export enum SearchRoutes {
   SEARCH = 'Search',
   EXPLORE_GENRES = 'ExploreGenres',

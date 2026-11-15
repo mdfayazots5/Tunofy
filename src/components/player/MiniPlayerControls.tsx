@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
-import { Play, Pause, Square } from 'lucide-react-native';
+import { Play, Pause, SkipBack, SkipForward } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { PlaybackState } from '../../types/station';
@@ -8,62 +8,97 @@ import { PlaybackState } from '../../types/station';
 interface MiniPlayerControlsProps {
   playbackState: PlaybackState;
   onPlayPause: () => void;
-  onStop: () => void;
+  onNext: () => void;
+  onPrevious: () => void;
+  /** False while there is no station to move to in that direction. */
+  canNext: boolean;
+  canPrevious: boolean;
 }
 
+const HIT_SLOP = { top: 10, bottom: 10, left: 6, right: 6 };
+
+/**
+ * Previous station, play or pause, next station. There is no stop button: radio is live,
+ * so pause already drops the stream.
+ */
 export const MiniPlayerControls: React.FC<MiniPlayerControlsProps> = ({
   playbackState,
   onPlayPause,
-  onStop,
+  onNext,
+  onPrevious,
+  canNext,
+  canPrevious,
 }) => {
   const { colors } = useTheme();
-
-  const renderPlayPause = () => {
-    if (playbackState === 'loading') {
-      return <ActivityIndicator size="small" color={colors.brand.primary} />;
-    }
-
-    if (playbackState === 'playing') {
-      return <Pause size={24} color={colors.text.primary} fill={colors.text.primary} />;
-    }
-
-    return <Play size={24} color={colors.text.primary} fill={colors.text.primary} />;
-  };
+  const isPlaying = playbackState === 'playing';
+  const previousColor = canPrevious ? colors.text.primary : colors.text.muted;
+  const nextColor = canNext ? colors.text.primary : colors.text.muted;
 
   return (
-    <View style={styles.container}>
+    <View style={styles.row}>
+      <TouchableOpacity
+        onPress={onPrevious}
+        disabled={!canPrevious}
+        style={styles.skip}
+        hitSlop={HIT_SLOP}
+        accessibilityRole="button"
+        accessibilityLabel="Previous station"
+      >
+        <SkipBack size={20} color={previousColor} fill={previousColor} />
+      </TouchableOpacity>
+
       <TouchableOpacity
         onPress={onPlayPause}
-        style={styles.button}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        style={[styles.play, { backgroundColor: colors.brand.primary }]}
+        hitSlop={HIT_SLOP}
         accessibilityRole="button"
-        accessibilityLabel={playbackState === 'playing' ? 'Pause playback' : 'Resume playback'}
+        accessibilityLabel={isPlaying ? 'Pause playback' : 'Start playback'}
       >
-        {renderPlayPause()}
+        {playbackState === 'loading' ? (
+          <ActivityIndicator size="small" color="#FFFFFF" />
+        ) : isPlaying ? (
+          <Pause size={20} color="#FFFFFF" fill="#FFFFFF" />
+        ) : (
+          <Play size={20} color="#FFFFFF" fill="#FFFFFF" style={styles.playNudge} />
+        )}
       </TouchableOpacity>
+
       <TouchableOpacity
-        onPress={onStop}
-        style={styles.button}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        onPress={onNext}
+        disabled={!canNext}
+        style={styles.skip}
+        hitSlop={HIT_SLOP}
         accessibilityRole="button"
-        accessibilityLabel="Stop playback"
+        accessibilityLabel="Next station"
       >
-        <Square size={18} color={colors.text.secondary} fill={colors.text.secondary} />
+        <SkipForward size={20} color={nextColor} fill={nextColor} />
       </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginLeft: spacing.sm,
   },
-  button: {
-    marginLeft: spacing.md,
-    width: 40,
-    height: 40,
+  skip: {
+    width: 36,
+    height: 42,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  play: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: spacing.xs,
+  },
+  // The play triangle looks off-centre unless nudged right.
+  playNudge: {
+    marginLeft: 2,
   },
 });

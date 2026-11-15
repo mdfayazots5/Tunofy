@@ -12,41 +12,94 @@ import { useSearchStore } from '../../store/useSearchStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { waitForHydration } from '../../services/storage';
 
-/** Keep the branded opening visible long enough to feel intentional, not like a flash. */
-const MIN_SPLASH_MS = 900;
-const ACCENT = '#A89EFF';
+/** Long enough for the opening to play once; the app never waits longer than its data needs. */
+const MIN_SPLASH_MS = 1600;
+const WORDMARK = 'TUNOFY'.split('');
+const RING_COUNT = 3;
+const RING_PERIOD_MS = 2400;
+/** Resting heights of the equaliser bars; each one bounces at its own speed. */
+const BARS = [14, 26, 38, 22, 34, 18, 30];
 
+/**
+ * The opening: a glass logo tile sending out sound waves, the name arriving letter by
+ * letter, and a live equaliser. It is the brand moment and the wait for saved data in one.
+ */
 export const SplashScreen = () => {
   const insets = useSafeAreaInsets();
   const setStartupResolved = useAppStore((state) => state.setStartupResolved);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(0.96)).current;
+
+  const mark = useRef(new Animated.Value(0)).current;
+  const rings = useRef(Array.from({ length: RING_COUNT }, () => new Animated.Value(0))).current;
+  const letters = useRef(WORDMARK.map(() => new Animated.Value(0))).current;
+  const bars = useRef(BARS.map(() => new Animated.Value(0.35))).current;
+  const tagline = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 650,
-      useNativeDriver: true,
-      easing: Easing.out(Easing.cubic),
-    }).start();
+    const running: Animated.CompositeAnimation[] = [];
+    const start = (animation: Animated.CompositeAnimation) => {
+      running.push(animation);
+      animation.start();
+    };
 
-    const pulseLoop = Animated.loop(
+    start(
+      Animated.spring(mark, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }),
+    );
+
+    rings.forEach((ring, index) => {
+      start(
+        Animated.sequence([
+          Animated.delay((RING_PERIOD_MS / RING_COUNT) * index),
+          Animated.loop(
+            Animated.timing(ring, {
+              toValue: 1,
+              duration: RING_PERIOD_MS,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }),
+          ),
+        ]),
+      );
+    });
+
+    start(
       Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.04,
-          duration: 1700,
-          useNativeDriver: true,
-          easing: Easing.inOut(Easing.sin),
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 0.96,
-          duration: 1700,
-          useNativeDriver: true,
-          easing: Easing.inOut(Easing.sin),
-        }),
+        Animated.delay(250),
+        Animated.stagger(
+          70,
+          letters.map((letter) =>
+            Animated.timing(letter, {
+              toValue: 1,
+              duration: 420,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: true,
+            }),
+          ),
+        ),
+        Animated.timing(tagline, { toValue: 1, duration: 500, useNativeDriver: true }),
       ]),
     );
-    pulseLoop.start();
+
+    bars.forEach((bar, index) => {
+      const duration = 380 + ((index * 137) % 260);
+      start(
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(bar, {
+              toValue: 1,
+              duration,
+              easing: Easing.inOut(Easing.sin),
+              useNativeDriver: true,
+            }),
+            Animated.timing(bar, {
+              toValue: 0.3,
+              duration,
+              easing: Easing.inOut(Easing.sin),
+              useNativeDriver: true,
+            }),
+          ]),
+        ),
+      );
+    });
 
     // Wait for on-device settings and listening data before routing past the opening screen.
     let cancelled = false;
@@ -65,62 +118,114 @@ export const SplashScreen = () => {
 
     return () => {
       cancelled = true;
-      pulseLoop.stop();
+      running.forEach((animation) => animation.stop());
     };
-  }, [fadeAnim, pulseAnim, setStartupResolved]);
+  }, [mark, rings, letters, bars, tagline, setStartupResolved]);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} accessibilityLabel="Tunofy is starting">
       <LinearGradient
-        colors={['#090811', '#15132B', '#0B0A13']}
-        locations={[0, 0.52, 1]}
+        colors={['#07060F', '#17133A', '#2A1238', '#08070F']}
+        locations={[0, 0.42, 0.7, 1]}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <View style={styles.topGlow} />
-      <View style={styles.bottomGlow} />
 
-      <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
-        <Animated.View style={[styles.markFrame, { transform: [{ scale: pulseAnim }] }]}>
-          <View style={styles.markHalo} />
-          <LinearGradient
-            colors={['#8F83FF', '#6557E8', '#E879AA']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.mark}
-          >
-            <Radio size={66} color="#FFFFFF" strokeWidth={1.6} />
-            <View style={styles.markShine} />
-          </LinearGradient>
-        </Animated.View>
-
-        <Text style={styles.wordmark}>TUNOFY</Text>
-        <View style={styles.wordmarkRule} />
-        <Text style={styles.tagline}>LIVE RADIO. YOUR WORLD.</Text>
-
-        <View style={styles.waveform} accessibilityLabel="Tunofy is starting">
-          {[18, 31, 44, 31, 18].map((height, index) => (
-            <View
+      <View style={styles.content}>
+        <View style={styles.markArea}>
+          {rings.map((ring, index) => (
+            <Animated.View
               key={index}
               style={[
-                styles.waveBar,
+                styles.ring,
                 {
-                  height,
-                  backgroundColor: index === 2 ? '#F39BC0' : ACCENT,
-                  opacity: index === 2 ? 1 : 0.55 + (2 - Math.abs(2 - index)) * 0.12,
+                  opacity: ring.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.5, 0] }),
+                  transform: [
+                    { scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1.9] }) },
+                  ],
+                },
+              ]}
+            />
+          ))}
+
+          <Animated.View
+            style={{
+              opacity: mark,
+              transform: [
+                { scale: mark.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) },
+              ],
+            }}
+          >
+            <LinearGradient
+              colors={['#9A8CFF', '#6C63FF', '#FF6584']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.mark}
+            >
+              <LinearGradient
+                colors={['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.04)', 'transparent']}
+                locations={[0, 0.45, 1]}
+                style={styles.markShine}
+              />
+              <Radio size={58} color="#FFFFFF" strokeWidth={1.7} />
+            </LinearGradient>
+          </Animated.View>
+        </View>
+
+        <View style={styles.wordmark}>
+          {WORDMARK.map((char, index) => (
+            <Animated.Text
+              key={index}
+              style={[
+                styles.letter,
+                {
+                  opacity: letters[index],
+                  transform: [
+                    {
+                      translateY: letters[index].interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [14, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              {char}
+            </Animated.Text>
+          ))}
+        </View>
+
+        <Animated.Text style={[styles.tagline, { opacity: tagline }]}>
+          LIVE RADIO · EVERY STATION · ONE TAP
+        </Animated.Text>
+
+        <View style={styles.equaliser}>
+          {BARS.map((barHeight, index) => (
+            <Animated.View
+              key={index}
+              style={[
+                styles.bar,
+                {
+                  height: barHeight,
+                  backgroundColor: index % 2 === 0 ? '#A89EFF' : '#FF8FB0',
+                  transform: [{ scaleY: bars[index] }],
                 },
               ]}
             />
           ))}
         </View>
-      </Animated.View>
-
-      <View style={[styles.footer, { bottom: Math.max(insets.bottom, spacing.lg) }]}>
-        <View style={styles.footerDot} />
-        <Text style={styles.footerText}>YOUR STATIONS, ONE TAP AWAY</Text>
       </View>
+
+      <Text style={[styles.footer, { bottom: Math.max(insets.bottom, spacing.lg) }]}>
+        Streaming the world’s radio
+      </Text>
     </View>
   );
 };
+
+const MARK_SIZE = 124;
 
 const styles = StyleSheet.create({
   container: {
@@ -128,119 +233,76 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    backgroundColor: '#090811',
-  },
-  topGlow: {
-    position: 'absolute',
-    top: '14%',
-    right: -105,
-    width: 270,
-    height: 270,
-    borderRadius: 135,
-    backgroundColor: '#6C63FF',
-    opacity: 0.09,
-  },
-  bottomGlow: {
-    position: 'absolute',
-    bottom: '8%',
-    left: -120,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: '#E879AA',
-    opacity: 0.07,
+    backgroundColor: '#07060F',
   },
   content: {
     alignItems: 'center',
     marginTop: -spacing.xl,
   },
-  markFrame: {
-    width: 174,
-    height: 174,
+  markArea: {
+    width: 260,
+    height: 260,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xl,
   },
-  markHalo: {
+  ring: {
     position: 'absolute',
-    width: 174,
-    height: 174,
-    borderRadius: 48,
-    backgroundColor: '#8D7CFF',
-    opacity: 0.13,
-    transform: [{ scale: 1.12 }],
+    width: MARK_SIZE,
+    height: MARK_SIZE,
+    borderRadius: 38,
+    borderWidth: 1.5,
+    borderColor: '#A89EFF',
   },
   mark: {
-    width: 150,
-    height: 150,
-    borderRadius: 42,
+    width: MARK_SIZE,
+    height: MARK_SIZE,
+    borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    shadowColor: '#8D7CFF',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.36,
-    shadowRadius: 28,
-    elevation: 16,
+    borderColor: 'rgba(255,255,255,0.35)',
   },
   markShine: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 50,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    height: '60%',
   },
   wordmark: {
-    color: '#FFFFFF',
-    fontSize: 31,
-    fontWeight: '800',
-    letterSpacing: 8,
-    marginLeft: 8,
+    flexDirection: 'row',
+    marginTop: spacing.sm,
   },
-  wordmarkRule: {
-    width: 38,
-    height: 2,
-    borderRadius: 1,
-    marginTop: spacing.md,
-    backgroundColor: '#A89EFF',
+  letter: {
+    color: '#FFFFFF',
+    fontSize: 34,
+    fontWeight: '800',
+    letterSpacing: 9,
   },
   tagline: {
-    color: 'rgba(255,255,255,0.64)',
-    fontSize: 11,
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 10.5,
     fontWeight: '700',
-    letterSpacing: 2.2,
+    letterSpacing: 2.4,
     marginTop: spacing.md,
   },
-  waveform: {
-    height: 48,
+  equaliser: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
     marginTop: spacing.xl,
-    gap: 7,
   },
-  waveBar: {
+  bar: {
     width: 4,
-    borderRadius: 3,
+    borderRadius: 2,
   },
   footer: {
     position: 'absolute',
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  footerDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: '#F39BC0',
-  },
-  footerText: {
-    color: 'rgba(255,255,255,0.46)',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.4,
+    color: 'rgba(255,255,255,0.38)',
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.6,
   },
 });

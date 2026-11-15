@@ -16,11 +16,15 @@ import { useAsync } from '../../hooks/useAsync';
 import { getCountries } from '../../services/radioBrowser';
 import { AppRoutes } from '../../navigation/navigation.constants';
 import { ErrorState } from '../../components/feedback/ErrorState';
-import { ChevronLeft, LayoutGrid, List } from 'lucide-react-native';
+import { LayoutGrid, List } from 'lucide-react-native';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { BackButton } from '../../components/common/BackButton';
 import { IconButton } from '../../components/common/IconButton';
 
 export const ExploreCountriesScreen = ({ navigation }: any) => {
   const { colors, typography } = useTheme();
+  const chrome = useChromeInsets();
   const [query, setQuery] = useState('');
   const source = useAsync(() => getCountries(), []);
   const all = source.data;
@@ -59,22 +63,33 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
     <CountryCard country={item} variant={viewMode} onPress={handleCountryPress} />
   );
 
+  const listPadding = { paddingTop: chrome.top, paddingBottom: chrome.bottom };
   const status = source.loading ? (
     <ActivityIndicator style={{ marginTop: spacing.xl }} size="large" color={colors.brand.primary} />
   ) : source.error ? (
     <ErrorState message={source.error} onRetry={source.reload} />
   ) : null;
 
+  const listHeader = (
+    <>
+      <SearchBar
+        value={query}
+        onChangeText={setQuery}
+        onClear={() => setQuery('')}
+        showFilter={false}
+        placeholder="Search countries..."
+        containerStyle={styles.searchBar}
+      />
+      {status}
+    </>
+  );
+
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
+    <GlassScreen
+      header={
       <AppHeader
         title="Explore Countries"
-        leftAction={
-          <IconButton
-            icon={<ChevronLeft size={24} color={colors.text.primary} />}
-            onPress={() => navigation.goBack()}
-          />
-        }
+        leftAction={<BackButton />}
         rightAction={
           <IconButton
             icon={viewMode === 'grid' ? <List size={24} color={colors.brand.primary} /> : <LayoutGrid size={24} color={colors.brand.primary} />}
@@ -82,15 +97,8 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
           />
         }
       />
-      <SearchBar
-        value={query}
-        onChangeText={setQuery}
-        onClear={() => setQuery('')}
-        showFilter={false}
-        placeholder="Search countries..."
-      />
-
-      {status}
+      }
+    >
       {viewMode === 'grid' ? (
         <FlatList
           data={filteredCountries}
@@ -98,7 +106,9 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
           numColumns={2}
           key="grid"
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, listPadding]}
+          ListHeaderComponent={listHeader}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         />
       ) : (
@@ -114,20 +124,22 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
           )}
           key="list"
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, listPadding]}
+          ListHeaderComponent={listHeader}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         />
       )}
-    </View>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   listContent: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  searchBar: {
+    paddingHorizontal: spacing.xs,
   },
   sectionHeader: {
     paddingHorizontal: spacing.lg,

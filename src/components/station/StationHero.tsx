@@ -7,15 +7,17 @@ import { StationLogo } from './StationLogo';
 interface StationHeroProps {
   logo: string;
   name: string;
+  /** Height of the status bar: the artwork runs behind it and the header buttons. */
+  topInset?: number;
 }
 
 /** The top of the station page: the logo blurred as a backdrop, with the sharp logo over it. */
-export const StationHero: React.FC<StationHeroProps> = ({ logo, name }) => {
+export const StationHero: React.FC<StationHeroProps> = ({ logo, name, topInset = 0 }) => {
   const { colors, spacing } = useTheme();
   const [backdropFailed, setBackdropFailed] = React.useState(false);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { height: HERO_HEIGHT + topInset }]}>
       <LinearGradient
         colors={[colors.brand.primary, colors.brand.accent]}
         style={styles.banner}
@@ -41,13 +43,19 @@ export const StationHero: React.FC<StationHeroProps> = ({ logo, name }) => {
   );
 };
 
+/** Artwork below the status bar. Short on purpose: the station name should be near the top. */
+const HERO_HEIGHT = 150;
+
 const styles = StyleSheet.create({
   container: {
-    height: 225,
     width: '100%',
   },
   banner: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   overlay: {
     position: 'absolute',
@@ -59,8 +67,8 @@ const styles = StyleSheet.create({
   logoContainer: {
     position: 'absolute',
     alignSelf: 'center',
-    width: 108,
-    height: 108,
+    width: 104,
+    height: 104,
     borderRadius: 24,
     padding: 8,
     elevation: 10,

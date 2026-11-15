@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
-import { View, StyleSheet, FlatList } from 'react-native';
+import { FlatList } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
-import { SearchShortcut } from '../../components/home/SearchShortcut';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { HD_MIN_BITRATE } from '../../utils/stationQuality';
 import { HomeSectionRenderer } from '../../components/home/HomeSectionRenderer';
 import {
   AppRoutes,
@@ -24,7 +25,7 @@ const ROW_SIZE = 12;
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { colors } = useTheme();
+  const chrome = useChromeInsets();
   const profile = useProfileStore((state) => state.profile);
   const history = useHistoryStore((state) => state.history);
 
@@ -38,6 +39,10 @@ export const HomeScreen: React.FC = () => {
   );
   const trending = useAsync(() => findStations({ order: 'trending', limit: ROW_SIZE }), []);
   const local = useAsync(() => findStations({ countryCode, limit: ROW_SIZE }), [countryCode]);
+  const hd = useAsync(
+    () => findStations({ countryCode, bitrateMin: HD_MIN_BITRATE, limit: ROW_SIZE }),
+    [countryCode],
+  );
   const inLanguage = useAsync(() => findStations({ language, limit: ROW_SIZE }), [language]);
   const forYou = useAsync(
     favoriteGenre ? () => findStations({ tag: favoriteGenre, limit: ROW_SIZE }) : null,
@@ -81,6 +86,15 @@ export const HomeScreen: React.FC = () => {
         isLoading: local.loading,
         isError: local.error !== null,
         onRetry: local.reload,
+      },
+      {
+        id: 'hd',
+        type: 'hd_stations',
+        title: 'HD Stations',
+        data: hd.data ?? [],
+        isLoading: hd.loading,
+        isError: hd.error !== null,
+        onRetry: hd.reload,
       },
       {
         id: 'language',
@@ -146,6 +160,7 @@ export const HomeScreen: React.FC = () => {
     featured,
     recent,
     local,
+    hd,
     inLanguage,
     forYou,
     trending,
@@ -179,6 +194,9 @@ export const HomeScreen: React.FC = () => {
       case 'local_stations':
         openStationList({ type: 'country', id: countryCode, label: profile?.countryName ?? '' });
         break;
+      case 'hd_stations':
+        openStationList({ type: 'hd', id: countryCode, label: 'HD Stations' });
+        break;
       case 'your_language':
         openStationList({ type: 'language', id: language, label: titleCase(language) });
         break;
@@ -208,13 +226,15 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <AppHeader
-        title={profile ? `Hi, ${profile.name}` : 'Tunofy'}
-        showAvatar
-        onAvatarPress={() => navigation.navigate(TabRoutes.PROFILE_STACK)}
-      />
-      <SearchShortcut onPress={() => navigation.navigate(TabRoutes.SEARCH_STACK)} />
+    <GlassScreen
+      header={
+        <AppHeader
+          title={profile ? `Hi, ${profile.name}` : 'Tunofy'}
+          showAvatar
+          onAvatarPress={() => navigation.navigate(TabRoutes.PROFILE_STACK)}
+        />
+      }
+    >
       <FlatList
         data={sections}
         renderItem={({ item }) => (
@@ -227,18 +247,12 @@ export const HomeScreen: React.FC = () => {
           />
         )}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={{
+          paddingTop: chrome.top + spacing.md,
+          paddingBottom: chrome.bottom,
+        }}
         showsVerticalScrollIndicator={false}
       />
-    </View>
+    </GlassScreen>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  listContent: {
-    paddingBottom: spacing.xl,
-  },
-});

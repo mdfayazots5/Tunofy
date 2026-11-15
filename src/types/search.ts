@@ -1,11 +1,5 @@
 import { Category } from './home';
 
-export interface SearchHistoryItem {
-  id: string;
-  query: string;
-  timestamp: number;
-}
-
 export interface FilterState {
   genres: string[];
   languages: string[];
@@ -28,4 +22,5 @@ export interface ExploreCountry extends Category {
   stationCount: number;
 }
 
-export type StationListType = 'genre' | 'language' | 'country' | 'trending' | 'top';
+/** `hd` lists HD-quality stations; its `id` is an optional country code. */
+export type StationListType = 'genre' | 'language' | 'country' | 'trending' | 'top' | 'hd';

@@ -89,20 +89,52 @@ There is no maintenance or forced-update screen: nothing could trigger one witho
 
 | Tab | Screens |
 | --- | --- |
-| **Home** | Home: featured carousel (trending in the user's country), Recently Played, Popular in <country>, In <language>, Because You Like <genre>, Trending Worldwide, and browse chips for genre, language and country |
-| **Search** | Search (by station name, with genre / language / country / sort filters), Explore Genres, Explore Languages, Explore Countries |
+| **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, HD Stations, In <language>, Because You Like <genre>, Trending Worldwide, and browse chips for genre, language and country |
+| **Search** | Search (by station name, with genre / language / country / quality / sort filters), a "Browse all" grid of colour tiles (HD, Trending, Languages, Countries and every genre), Explore Genres, Explore Languages, Explore Countries. Filters and the typed text reset whenever the user leaves the Search tab. Recent searches are **not** kept (owner, 2026-11-15). |
 | **Favorites** | Favorites (sort by name, recently added, most played) |
 | **Profile** | Profile, Your details (edit), Settings (theme), Listening History, About, Privacy, Terms |
 
 Reachable from any tab: **Station List** (every "view all" and every genre, language or
-country), **Station Details** and the **Full Player**. A **Mini Player** sits above the
-tab bar whenever a station is loaded.
+country), **Station Details** and the **Full Player**. Station List and Station Details
+open *inside* the current tab, so the **tab bar and Mini Player stay on screen** (owner,
+2026-11-15). The **Full Player** is a sheet over the app: pull it down, or tap the arrow, to
+put it away. A **Mini Player** sits above the tab bar whenever a station is loaded; it has
+one button, play or pause.
+
+### Look and feel (owner, 2026-11-15)
+
+- The header, tab bar, mini player, search bars and round buttons are **glass**. Content
+  scrolls behind the header and the floating tab bar.
+- iPhone on iOS 26 or later gets Apple's real **Liquid Glass** (`expo-glass-effect`). Older
+  iPhones and Android 12+ get a real blur; older Android gets a near-solid fill.
+- All of it goes through one component, `src/components/common/GlassSurface.tsx`, and
+  screens are framed by `src/components/layout/GlassScreen.tsx`.
+
+### HD stations (owner, 2026-11-15)
+
+- A station is **HD** when the directory reports **128 kbps or more**
+  (`src/utils/stationQuality.ts`). Stations that report no bitrate are never called HD.
+- HD shows as a gold badge on station cards, the station page and the full player; as an
+  **HD Stations** row on Home (for the user's country); and as an **HD stations** chip and
+  quality filter in Search.
 
 ### Player rules
 
 - One station plays at a time. Starting another station stops the current one.
-- A station is a **live stream**: play, pause and stop only. There is no seek bar, no
-  next/previous and no queue.
+- A station is a **live stream**: there is no seek bar and no queue of songs.
+- **Next and previous switch station** (owner, 2026-11-15). They move through the list the
+  current station was started from (search results, a station list, favorites, history);
+  when it was started on its own, through stations like it from the directory. They are in
+  the Mini Player, the Full Player, **the lock screen and the notification panel** (the
+  last two came with the Expo SDK 58 upgrade, owner decision 2026-11-15).
+- **Repeat for stations** (owner, 2026-11-15): a switch in the Full Player's menu. On (the
+  default), Next after the last station starts again from the first; off, it stops there.
+  The choice lasts until the app is closed.
+- **Notification permission** (owner approved, 2026-11-15): on Android 13+ the app asks to
+  show notifications the first time a station is played, only so the player controls appear
+  in the notification panel and on the lock screen. No other notifications are sent.
+- **Sleep timer** (owner, 2026-11-15): the Full Player's top-right menu can stop the radio
+  after 15, 30, 45, 60 or 90 minutes. There is no "repeat": radio is live.
 - **Pause drops the connection; play reconnects at "now".** Radio is live, so resuming
   never plays old buffered audio.
 - Audio keeps playing in the background and when the phone is on silent.
@@ -117,8 +149,9 @@ tab bar whenever a station is loaded.
 
 | Area | State |
 | --- | --- |
-| Phone setup | Done: Expo SDK 55, mobile entry point, Android + iOS config, app icon and splash. `npx expo-doctor` passes 20/20. |
-| Station data | Real, from the Radio Browser API ([src/services/radioBrowser.ts](src/services/radioBrowser.ts)). No sample data is left. |
+| Phone setup | Done: Expo SDK 58 (upgraded from 55 on 2026-11-15), mobile entry point, Android + iOS config, app icon and splash. `npx expo-doctor` passes 20/20. |
+| Station data | Real, from the Radio Browser API ([src/services/radioBrowser.ts](src/services/radioBrowser.ts)). **One owner-approved exception:** "Radio Mirchi Hyderabad 98.3 FM" is hand-added in [src/constants/curatedStations.ts](src/constants/curatedStations.ts) because the directory does not list it (owner chose to keep it, 2026-11-15). Its stream address is the same one the directory lists as "Radio Mirchi Lucknow", so the city is unconfirmed. Do not add more hand-added stations without the owner's decision. |
+| Glass look | Built with `expo-glass-effect` + `expo-blur`. Checked only on Android so far; real Liquid Glass needs an iPhone on iOS 26. |
 | Saved data | In the app's own storage on the phone (AsyncStorage) through one adapter ([src/services/storage.ts](src/services/storage.ts)). |
 | Audio | `expo-audio`, background playback enabled ([src/services/audioService.ts](src/services/audioService.ts)). |
 | First-launch details | Built ([src/screens/onboarding/YourDetailsScreen.tsx](src/screens/onboarding/YourDetailsScreen.tsx)). |
@@ -129,11 +162,14 @@ tab bar whenever a station is loaded.
 
 ### Known gaps
 
-1. Lock-screen / notification player controls are requested from the audio library, but on
-   Android 13+ they only appear once the user allows notifications. The app does not ask
-   for that permission yet (a new permission needs the owner's approval).
-2. Some stations in the directory have no logo or a dead stream. Logos fall back to the
-   station's first letter; dead streams show the retry error.
+1. The Expo SDK 58 upgrade, the playlist-based audio service and the lock-screen
+   next/previous buttons are **written but not yet tested on a phone**. All playback
+   (start, pause, resume, background, errors) must be re-checked. Fallback if the buttons
+   do not work: React Native Track Player v5 (`@rntp/player`), which needs a paid licence
+   for commercial apps — owner's decision before adding it.
+2. Some stations in the directory have no logo or a dead stream. Logos fall back to one
+   of twenty drawn artworks, picked by the station's name so it always looks the same
+   (`src/constants/logoDesigns.ts`); dead streams show the retry error.
 3. The Privacy Policy and Terms were rewritten to match how the app really works, but they
    are still drafts and need a proper review before a store release.
 4. iOS has not been built (it needs a Mac).
@@ -144,7 +180,7 @@ tab bar whenever a station is loaded.
 
 | Question | Notes |
 | --- | --- |
-| Ask for notification permission on Android? | Needed for lock-screen player controls on Android 13+. See Known gaps in §4. |
+| _None right now._ | |
 
 **Settled, for reference:** no backend and no cloud storage (such as Cloudflare R2) in
 version 1 — nothing needs them while there are no accounts.

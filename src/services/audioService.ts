@@ -1,15 +1,28 @@
-import { AudioPlayer, AudioStatus, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
-import { usePlayerStore } from '../store/usePlayerStore';
+import { PermissionsAndroid, Platform } from 'react-native';
+import {
+  AudioPlaylist,
+  AudioPlaylistStatus,
+  createAudioPlaylist,
+  setAudioModeAsync,
+} from 'expo-audio';
+import { stationInDirection, usePlayerStore } from '../store/usePlayerStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useFavoritesStore } from '../store/useFavoritesStore';
-import { reportStationClick } from './radioBrowser';
+import { getSimilarStations, reportStationClick } from './radioBrowser';
 import { Station } from '../types/station';
 
 /**
  * The only module that touches the audio library. Screens never import `expo-audio`;
  * they call `useAudioPlayer()` and read `usePlayerStore`.
  *
- * A station is a live stream: there is one player, one station at a time, and no seeking.
+ * A station is a live stream: one station plays at a time, and there is no seeking.
+ * "Next" and "previous" switch to another station; they never move within a stream.
+ *
+ * Playback runs on the audio library's *playlist* player, one track per station in
+ * `stationList`. That is not a queue of songs: the library only shows next and previous
+ * buttons on the lock screen and in the notification panel for a playlist, so the list of
+ * stations is handed to it. A press there switches track natively and arrives here as
+ * `trackChanged`.
  */
 
 /** How long a stream may stay silent after "play" before it is reported as failed. */
@@ -23,13 +36,40 @@ export interface PlaybackDiagnostics {
   playerAllocated: boolean;
 }
 
+const lockScreenMetadata = (station: Station) => ({
+  title: station.name,
+  artist: [station.genre, station.country].filter(Boolean).join(' • '),
+  artworkUrl: station.logo || undefined,
+});
+
+const loopMode = (repeat: boolean) => (repeat ? 'all' : 'none');
+
 class AudioService {
-  private player: AudioPlayer | null = null;
-  private subscription: { remove: () => void } | null = null;
+  private playlist: AudioPlaylist | null = null;
+  /** The stations loaded into `playlist`, in track order. */
+  private tracks: Station[] = [];
+  private subscriptions: { remove: () => void }[] = [];
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private audioModeReady: Promise<void> | null = null;
   private wantsToPlay = false;
   private openRequestId = 0;
+  private sleepTimer: ReturnType<typeof setTimeout> | null = null;
+  private askedForNotifications = false;
+
+  /**
+   * Android 13+ only shows the player controls in the notification panel and on the lock
+   * screen once the user allows notifications. Asked once per app start, the first time a
+   * station is played, so the reason is obvious. Tunofy sends no other notifications.
+   * Owner-approved permission, 2026-11-15.
+   */
+  private askForNotifications() {
+    if (this.askedForNotifications) return;
+    this.askedForNotifications = true;
+    if (Platform.OS !== 'android' || Number(Platform.Version) < 33) return;
+    PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
+      // Playback works without it; only the controls outside the app are missing.
+      .catch(() => undefined);
+  }
 
   private prepareAudioMode(): Promise<void> {
     if (!this.audioModeReady) {
@@ -52,10 +92,10 @@ class AudioService {
     }
   }
 
-  private startConnectTimer(player: AudioPlayer) {
+  private startConnectTimer(playlist: AudioPlaylist) {
     this.clearConnectTimer();
     this.connectTimer = setTimeout(() => {
-      if (this.player !== player || !this.wantsToPlay || player.playing) return;
+      if (this.playlist !== playlist || !this.wantsToPlay || playlist.playing) return;
       this.release();
       this.wantsToPlay = false;
       usePlayerStore.getState().setError(STREAM_FAILED);
@@ -64,46 +104,41 @@ class AudioService {
 
   private release() {
     this.clearConnectTimer();
-    this.subscription?.remove();
-    this.subscription = null;
-    const player = this.player;
-    this.player = null;
-    if (!player) return;
+    this.subscriptions.forEach((subscription) => subscription.remove());
+    this.subscriptions = [];
+    const playlist = this.playlist;
+    this.playlist = null;
+    this.tracks = [];
+    if (!playlist) return;
 
     try {
-      player.clearLockScreenControls();
+      playlist.clearLockScreenControls();
     } catch {
       // Lock screen controls may already be detached.
     }
     try {
-      player.pause();
+      playlist.pause();
     } catch {
-      // The player may already be released.
+      // The playlist may already be destroyed.
     }
     try {
-      player.remove();
+      playlist.destroy();
     } catch {
-      // The player may already be removed from the audio module.
-    }
-    try {
-      // remove() unregisters the player; release() frees its native audio resources.
-      player.release();
-    } catch {
-      // The player may already be released.
+      // The playlist may already be destroyed.
     }
   }
 
   getDiagnostics(): PlaybackDiagnostics {
     const station = usePlayerStore.getState().currentStation;
     return {
-      activeStationCount: this.player && this.wantsToPlay ? 1 : 0,
+      activeStationCount: this.playlist && this.wantsToPlay ? 1 : 0,
       currentStation: station?.name ?? null,
-      playerAllocated: this.player !== null,
+      playerAllocated: this.playlist !== null,
     };
   }
 
-  private handleStatus(player: AudioPlayer, status: AudioStatus) {
-    if (this.player !== player || !this.wantsToPlay) return;
+  private handleStatus(playlist: AudioPlaylist, status: AudioPlaylistStatus) {
+    if (this.playlist !== playlist || !this.wantsToPlay) return;
     const store = usePlayerStore.getState();
 
     if (status.playing && !status.isBuffering) {
@@ -115,7 +150,60 @@ class AudioService {
 
     // Asked to play but no sound yet: connecting, or the stream stalled.
     if (!store.isBuffering) store.setBuffering(true);
-    if (!this.connectTimer) this.startConnectTimer(player);
+    if (!this.connectTimer) this.startConnectTimer(playlist);
+  }
+
+  /** Everything that follows a station starting, however it was started. */
+  private noteStationStarted(station: Station) {
+    useHistoryStore.getState().addHistoryEntry(station);
+    useFavoritesStore.getState().recordPlay(station.id);
+    reportStationClick(station.id);
+  }
+
+  /**
+   * The track changed inside the audio library. When the app asked for it, the store
+   * already shows that station and there is nothing to do. Otherwise it was a next or
+   * previous press on the lock screen or in the notification panel, and the app catches up.
+   */
+  private handleTrackChanged(playlist: AudioPlaylist, index: number) {
+    if (this.playlist !== playlist || !this.wantsToPlay) return;
+    const station = this.tracks[index];
+    const store = usePlayerStore.getState();
+    if (!station || store.currentStation?.id === station.id) return;
+
+    store.setStation(station);
+    try {
+      playlist.updateLockScreenMetadata(lockScreenMetadata(station));
+    } catch {
+      // The controls may have been detached while the track was changing.
+    }
+    this.startConnectTimer(playlist);
+    this.noteStationStarted(station);
+  }
+
+  /** True when the loaded playlist already holds exactly these stations, in this order. */
+  private hasTracks(list: Station[]): boolean {
+    return (
+      this.tracks.length === list.length &&
+      this.tracks.every((track, index) => track.id === list[index].id)
+    );
+  }
+
+  private createPlaylist(list: Station[]): AudioPlaylist {
+    const playlist = createAudioPlaylist({
+      sources: list.map((item) => ({ uri: item.streamUrl })),
+      updateInterval: 500,
+      loop: loopMode(usePlayerStore.getState().repeatStations),
+    });
+    this.playlist = playlist;
+    this.tracks = [...list];
+    this.subscriptions = [
+      playlist.addListener('playlistStatusUpdate', (status) => this.handleStatus(playlist, status)),
+      playlist.addListener('trackChanged', ({ currentIndex }) =>
+        this.handleTrackChanged(playlist, currentIndex),
+      ),
+    ];
+    return playlist;
   }
 
   private async open(station: Station): Promise<boolean> {
@@ -124,7 +212,7 @@ class AudioService {
     this.clearConnectTimer();
     this.wantsToPlay = true;
     try {
-      this.player?.pause();
+      this.playlist?.pause();
     } catch {
       // A previous stream may have ended while the new station was selected.
     }
@@ -141,25 +229,25 @@ class AudioService {
         return false;
       }
 
-      const player = this.player ?? createAudioPlayer(null, { updateInterval: 500 });
-      if (!this.player) {
-        this.player = player;
-        this.subscription = player.addListener('playbackStatusUpdate', (status) =>
-          this.handleStatus(player, status),
-        );
+      const stationList = usePlayerStore.getState().stationList;
+      const list = stationList.some((item) => item.id === station.id) ? stationList : [station];
+      const index = list.findIndex((item) => item.id === station.id);
+
+      let playlist = this.playlist;
+      if (!playlist || !this.hasTracks(list)) {
+        this.release();
+        playlist = this.createPlaylist(list);
       }
-      player.replace({ uri: station.streamUrl });
-      player.setActiveForLockScreen(
-        true,
-        {
-          title: station.name,
-          artist: [station.genre, station.country].filter(Boolean).join(' • '),
-          artworkUrl: station.logo || undefined,
-        },
-        { showSeekBackward: false, showSeekForward: false },
-      );
-      player.play();
-      this.startConnectTimer(player);
+      if (playlist.currentIndex !== index) playlist.skipTo(index);
+      playlist.setActiveForLockScreen(true, lockScreenMetadata(station), {
+        showSeekBackward: false,
+        showSeekForward: false,
+        showNextTrack: true,
+        showPreviousTrack: true,
+        isLiveStream: true,
+      });
+      playlist.play();
+      this.startConnectTimer(playlist);
       return true;
     } catch {
       // A stale request must never tear down or overwrite a newer player's state.
@@ -172,8 +260,51 @@ class AudioService {
     }
   }
 
-  /** Starts a station. Stops whatever was playing before. */
-  async playStation(station: Station) {
+  /**
+   * Decides which stations "next" and "previous" move through: the list the station was
+   * started from when there is one, otherwise stations like it from the directory.
+   */
+  private updateStationList(station: Station, list?: Station[]) {
+    const store = usePlayerStore.getState();
+    if (list && list.length > 1 && list.some((item) => item.id === station.id)) {
+      const seen = new Set<string>();
+      store.setStationList(list.filter((item) => !seen.has(item.id) && seen.add(item.id)));
+      return;
+    }
+    if (store.stationList.some((item) => item.id === station.id)) return;
+
+    store.setStationList([station]);
+    getSimilarStations(station)
+      .then((similar) => {
+        const now = usePlayerStore.getState();
+        const untouched = now.stationList.length === 1 && now.stationList[0].id === station.id;
+        if (!untouched || similar.length === 0) return;
+        now.setStationList([station, ...similar]);
+        this.appendTracks(station, similar);
+      })
+      // Without similar stations the next and previous buttons simply stay disabled.
+      .catch(() => undefined);
+  }
+
+  /** Adds stations after the one that is playing alone, without interrupting it. */
+  private appendTracks(playing: Station, more: Station[]) {
+    const playlist = this.playlist;
+    if (!playlist || this.tracks.length !== 1 || this.tracks[0].id !== playing.id) return;
+    try {
+      more.forEach((item) => playlist.add({ uri: item.streamUrl }));
+      this.tracks = [playing, ...more];
+    } catch {
+      // The next play request rebuilds the playlist from the station list.
+    }
+  }
+
+  /**
+   * Starts a station. Stops whatever was playing before. `list` is the list it was chosen
+   * from, which "next" and "previous" then move through.
+   */
+  async playStation(station: Station, list?: Station[]) {
+    this.askForNotifications();
+    this.updateStationList(station, list);
     const store = usePlayerStore.getState();
     const isNewStation = store.currentStation?.id !== station.id;
     if (
@@ -186,11 +317,7 @@ class AudioService {
 
     const opened = await this.open(station);
     if (!opened) return;
-    if (isNewStation) {
-      useHistoryStore.getState().addHistoryEntry(station);
-      useFavoritesStore.getState().recordPlay(station.id);
-      reportStationClick(station.id);
-    }
+    if (isNewStation) this.noteStationStarted(station);
   }
 
   pause() {
@@ -218,8 +345,50 @@ class AudioService {
     }
   }
 
+  /**
+   * Moves to the next (1) or previous (-1) station in the current list. With repeat on it
+   * wraps round at the ends; with repeat off it does nothing there.
+   */
+  async skip(direction: 1 | -1) {
+    const target = stationInDirection(usePlayerStore.getState(), direction);
+    if (target) await this.playStation(target);
+  }
+
+  /** Repeat for stations: whether next and previous wrap round at the ends of the list. */
+  setRepeatStations(repeat: boolean) {
+    usePlayerStore.getState().setRepeatStations(repeat);
+    if (!this.playlist) return;
+    try {
+      // Keeps the lock-screen buttons in step with the buttons inside the app.
+      this.playlist.loop = loopMode(repeat);
+    } catch {
+      // The next play request creates the playlist with the right mode.
+    }
+  }
+
+  /** Pauses playback after the given minutes. `null` turns the timer off. */
+  setSleepTimer(minutes: number | null) {
+    if (this.sleepTimer) {
+      clearTimeout(this.sleepTimer);
+      this.sleepTimer = null;
+    }
+    const store = usePlayerStore.getState();
+    if (minutes === null) {
+      store.setSleepTimerEndsAt(null);
+      return;
+    }
+    const durationMs = minutes * 60 * 1000;
+    store.setSleepTimerEndsAt(new Date(Date.now() + durationMs).toISOString());
+    this.sleepTimer = setTimeout(() => {
+      this.sleepTimer = null;
+      usePlayerStore.getState().setSleepTimerEndsAt(null);
+      this.pause();
+    }, durationMs);
+  }
+
   /** Stops playback and clears the current station (the mini player disappears). */
   stop() {
+    this.setSleepTimer(null);
     this.openRequestId += 1;
     this.wantsToPlay = false;
     this.release();
@@ -230,7 +399,11 @@ class AudioService {
 const audioService = new AudioService();
 
 const controls = {
-  playStation: (station: Station) => audioService.playStation(station),
+  playStation: (station: Station, list?: Station[]) => audioService.playStation(station, list),
+  next: () => audioService.skip(1),
+  previous: () => audioService.skip(-1),
+  setSleepTimer: (minutes: number | null) => audioService.setSleepTimer(minutes),
+  setRepeatStations: (repeat: boolean) => audioService.setRepeatStations(repeat),
   togglePlayPause: () => audioService.togglePlayPause(),
   retry: () => audioService.resume(),
   stop: () => audioService.stop(),

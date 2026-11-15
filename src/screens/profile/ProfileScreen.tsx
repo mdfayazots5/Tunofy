@@ -1,122 +1,398 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { History, Settings, User, Info, Shield, FileText } from 'lucide-react-native';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  ChevronRight,
+  FileText,
+  Heart,
+  History,
+  Info,
+  Music,
+  Pencil,
+  Radio,
+  Settings,
+  Shield,
+  User,
+} from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { useProfileStore } from '../../store/useProfileStore';
-import { ProfileRoutes } from '../../navigation/navigation.constants';
-import { ProfileHeaderCard } from '../../components/profile/ProfileHeaderCard';
-import { PreferenceSummaryCard } from '../../components/profile/PreferenceSummaryCard';
-import { SettingsItemRow } from '../../components/profile/SettingsItemRow';
+import { useFavoritesStore } from '../../store/useFavoritesStore';
+import { useHistoryStore } from '../../store/useHistoryStore';
+import { ProfileRoutes, TabRoutes } from '../../navigation/navigation.constants';
 import { ABOUT_CONTENT } from '../../constants/staticContent';
+import { flagEmoji, genreLabel, titleCase } from '../../constants/catalog';
 
+type IconType = React.ComponentType<{ size?: number; color?: string }>;
+
+interface MenuItem {
+  label: string;
+  hint: string;
+  Icon: IconType;
+  /** Colour of the icon tile. */
+  tint: string;
+  onPress: () => void;
+}
+
+/** The user's own corner: who they are, what they saved, and the app's settings. */
 export const ProfileScreen: React.FC<any> = ({ navigation }) => {
   const { colors, typography } = useTheme();
+  const chrome = useChromeInsets();
   const profile = useProfileStore((state) => state.profile);
-  const iconColor = colors.brand.primary;
+  const favoriteCount = useFavoritesStore((state) => state.favorites.length);
+  const history = useHistoryStore((state) => state.history);
 
-  const renderSection = (title: string, children: React.ReactNode) => (
-    <View style={styles.section}>
-      <Text
-        style={[styles.sectionTitle, { color: colors.text.muted, fontSize: typography.body.small.size }]}
-      >
-        {title}
-      </Text>
-      <View style={[styles.sectionContent, { backgroundColor: colors.surface.card }]}>{children}</View>
-    </View>
+  // Real numbers from what is saved on this phone.
+  const stationsPlayed = useMemo(
+    () => new Set(history.map((entry) => entry.station.id)).size,
+    [history],
   );
 
+  const openEdit = () => navigation.navigate(ProfileRoutes.EDIT_PROFILE);
+
+  const stats: { label: string; value: number; Icon: IconType; onPress: () => void }[] = [
+    {
+      label: 'Favorites',
+      value: favoriteCount,
+      Icon: Heart,
+      onPress: () => navigation.navigate(TabRoutes.FAVORITES),
+    },
+    {
+      label: 'Stations played',
+      value: stationsPlayed,
+      Icon: Radio,
+      onPress: () => navigation.navigate(ProfileRoutes.RECENT_LISTENING),
+    },
+    {
+      label: 'Genres',
+      value: profile?.favoriteGenres.length ?? 0,
+      Icon: Music,
+      onPress: openEdit,
+    },
+  ];
+
+  const groups: { title: string; items: MenuItem[] }[] = [
+    {
+      title: 'You',
+      items: [
+        {
+          label: 'Your details',
+          hint: 'Name, country, language, genres',
+          Icon: User,
+          tint: '#6C63FF',
+          onPress: openEdit,
+        },
+        {
+          label: 'Listening history',
+          hint: 'Stations you played',
+          Icon: History,
+          tint: '#2D7FF9',
+          onPress: () => navigation.navigate(ProfileRoutes.RECENT_LISTENING),
+        },
+        {
+          label: 'Settings',
+          hint: 'Light or dark theme',
+          Icon: Settings,
+          tint: '#1E9E6A',
+          onPress: () => navigation.navigate(ProfileRoutes.SETTINGS),
+        },
+      ],
+    },
+    {
+      title: 'About',
+      items: [
+        {
+          label: 'About Tunofy',
+          hint: `Version ${ABOUT_CONTENT.version}`,
+          Icon: Info,
+          tint: '#E0457B',
+          onPress: () => navigation.navigate(ProfileRoutes.ABOUT),
+        },
+        {
+          label: 'Privacy Policy',
+          hint: 'What stays on your phone',
+          Icon: Shield,
+          tint: '#C98A12',
+          onPress: () => navigation.navigate(ProfileRoutes.PRIVACY),
+        },
+        {
+          label: 'Terms & Conditions',
+          hint: 'Rules for using the app',
+          Icon: FileText,
+          tint: '#7F8C8D',
+          onPress: () => navigation.navigate(ProfileRoutes.TERMS),
+        },
+      ],
+    },
+  ];
+
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <AppHeader title="Profile" />
+    <GlassScreen header={<AppHeader title="Profile" />}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: spacing.xxl }}
+        contentContainerStyle={{
+          paddingTop: chrome.top + spacing.md,
+          paddingBottom: chrome.bottom,
+          paddingHorizontal: spacing.lg,
+        }}
         showsVerticalScrollIndicator={false}
       >
-        <ProfileHeaderCard
-          profile={profile}
-          onPress={() => navigation.navigate(ProfileRoutes.EDIT_PROFILE)}
-        />
-        <PreferenceSummaryCard profile={profile} />
-
-        {renderSection('You', (
-          <>
-            <SettingsItemRow
-              label="Your details"
-              icon={<User size={20} color={iconColor} />}
-              onPress={() => navigation.navigate(ProfileRoutes.EDIT_PROFILE)}
-            />
-            <SettingsItemRow
-              label="Listening History"
-              icon={<History size={20} color={iconColor} />}
-              onPress={() => navigation.navigate(ProfileRoutes.RECENT_LISTENING)}
-            />
-            <SettingsItemRow
-              label="Settings"
-              icon={<Settings size={20} color={iconColor} />}
-              onPress={() => navigation.navigate(ProfileRoutes.SETTINGS)}
-            />
-          </>
-        ))}
-
-        {renderSection('About', (
-          <>
-            <SettingsItemRow
-              label="About Tunofy"
-              icon={<Info size={20} color={iconColor} />}
-              onPress={() => navigation.navigate(ProfileRoutes.ABOUT)}
-            />
-            <SettingsItemRow
-              label="Privacy Policy"
-              icon={<Shield size={20} color={iconColor} />}
-              onPress={() => navigation.navigate(ProfileRoutes.PRIVACY)}
-            />
-            <SettingsItemRow
-              label="Terms & Conditions"
-              icon={<FileText size={20} color={iconColor} />}
-              onPress={() => navigation.navigate(ProfileRoutes.TERMS)}
-            />
-          </>
-        ))}
-
-        <View style={styles.versionContainer}>
-          <Text
-            style={[styles.versionText, { color: colors.text.muted, fontSize: typography.body.small.size }]}
+        {profile && (
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={openEdit}
+            accessibilityRole="button"
+            accessibilityLabel="Edit your details"
           >
-            Tunofy v{ABOUT_CONTENT.version}
-          </Text>
+            <LinearGradient
+              colors={[colors.brand.primary, '#8F5BD8', colors.brand.accent]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.hero}
+            >
+              <View style={styles.heroTop}>
+                <View style={styles.avatar}>
+                  <Text style={styles.initial}>{profile.name.trim().charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={styles.heroText}>
+                  <Text style={[styles.name, { fontSize: typography.heading.large.size }]} numberOfLines={1}>
+                    {profile.name}
+                  </Text>
+                  <Text style={styles.heroMeta} numberOfLines={1}>
+                    {[
+                      `${flagEmoji(profile.countryCode)} ${profile.countryName}`.trim(),
+                      titleCase(profile.language),
+                    ]
+                      .filter(Boolean)
+                      .join('  ·  ')}
+                  </Text>
+                </View>
+                <View style={styles.editButton}>
+                  <Pencil size={16} color="#FFFFFF" />
+                </View>
+              </View>
+
+              {profile.favoriteGenres.length > 0 && (
+                <View style={styles.genres}>
+                  {profile.favoriteGenres.slice(0, 4).map((genre) => (
+                    <View key={genre} style={styles.genreChip}>
+                      <Text style={styles.genreText}>{genreLabel(genre)}</Text>
+                    </View>
+                  ))}
+                  {profile.favoriteGenres.length > 4 && (
+                    <View style={styles.genreChip}>
+                      <Text style={styles.genreText}>+{profile.favoriteGenres.length - 4}</Text>
+                    </View>
+                  )}
+                </View>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
+
+        <View style={styles.stats}>
+          {stats.map(({ label, value, Icon, onPress }) => (
+            <TouchableOpacity
+              key={label}
+              style={[styles.stat, { backgroundColor: colors.surface.card }]}
+              onPress={onPress}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`${value} ${label}`}
+            >
+              <Icon size={18} color={colors.brand.primary} />
+              <Text style={[styles.statValue, { color: colors.text.primary }]}>{value}</Text>
+              <Text
+                style={[styles.statLabel, { color: colors.text.secondary }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
+
+        {groups.map((group) => (
+          <View key={group.title} style={styles.group}>
+            <Text style={[styles.groupTitle, { color: colors.text.muted }]}>{group.title}</Text>
+            <View style={[styles.groupCard, { backgroundColor: colors.surface.card }]}>
+              {group.items.map((item, index) => (
+                <TouchableOpacity
+                  key={item.label}
+                  style={[
+                    styles.row,
+                    index > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: colors.border.main,
+                    },
+                  ]}
+                  onPress={item.onPress}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                >
+                  <View style={[styles.rowIcon, { backgroundColor: item.tint }]}>
+                    <item.Icon size={18} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.rowText}>
+                    <Text
+                      style={[
+                        styles.rowLabel,
+                        { color: colors.text.primary, fontSize: typography.body.large.size },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                    <Text
+                      style={{ color: colors.text.secondary, fontSize: typography.body.small.size }}
+                      numberOfLines={1}
+                    >
+                      {item.hint}
+                    </Text>
+                  </View>
+                  <ChevronRight size={20} color={colors.text.muted} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        ))}
+
+        <Text style={[styles.footnote, { color: colors.text.muted }]}>
+          Everything here is saved on this phone only.
+        </Text>
       </ScrollView>
-    </View>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  hero: {
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
+    ...shadows.md,
   },
-  section: {
-    marginBottom: spacing.xl,
-    paddingHorizontal: spacing.lg,
-  },
-  sectionTitle: {
-    fontWeight: '700',
-    marginBottom: spacing.sm,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  sectionContent: {
-    borderRadius: borderRadius.lg,
-    paddingHorizontal: spacing.lg,
-    ...shadows.sm,
-  },
-  versionContainer: {
+  heroTop: {
+    flexDirection: 'row',
     alignItems: 'center',
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.24)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.55)',
+  },
+  initial: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '800',
+  },
+  heroText: {
+    flex: 1,
+    marginLeft: spacing.md,
+  },
+  name: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
+  heroMeta: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 14,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  editButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    marginLeft: spacing.sm,
+  },
+  genres: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     marginTop: spacing.md,
   },
-  versionText: {
+  genreChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: borderRadius.full,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  genreText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  stats: {
+    flexDirection: 'row',
+    gap: spacing.sm + spacing.xs,
+    marginTop: spacing.md,
+  },
+  stat: {
+    flex: 1,
+    borderRadius: borderRadius.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    ...shadows.sm,
+  },
+  statValue: {
+    fontSize: 22,
+    fontWeight: '800',
+    marginTop: spacing.xs,
+  },
+  statLabel: {
+    fontSize: 12,
     fontWeight: '500',
-    opacity: 0.6,
+    marginTop: 2,
+  },
+  group: {
+    marginTop: spacing.lg,
+  },
+  groupTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: spacing.sm,
+    marginLeft: spacing.xs,
+  },
+  groupCard: {
+    borderRadius: borderRadius.lg,
+    paddingHorizontal: spacing.md,
+    ...shadows.sm,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.sm + spacing.xs,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowText: {
+    flex: 1,
+    marginHorizontal: spacing.md,
+  },
+  rowLabel: {
+    fontWeight: '600',
+  },
+  footnote: {
+    textAlign: 'center',
+    fontSize: 12,
+    marginTop: spacing.lg,
   },
 });

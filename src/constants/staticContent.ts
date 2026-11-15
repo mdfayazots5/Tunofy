@@ -21,7 +21,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '2. What stays on your phone',
       content:
-        "The details you enter when you first open the app (your name, country, language and favourite genres), your favorite stations, your listening history, your recent searches and your theme choice are saved only in the app's own storage on your phone. They are never sent to us or to anyone else. Deleting the app deletes them.",
+        "The details you enter when you first open the app (your name, country, language and favourite genres), your favorite stations, your listening history and your theme choice are saved only in the app's own storage on your phone. They are never sent to us or to anyone else. Deleting the app deletes them.",
     },
     {
       title: '3. What leaves your phone',
@@ -31,7 +31,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '4. Permissions',
       content:
-        'Tunofy needs internet access, and permission to keep playing audio while the screen is off. It does not use your microphone, camera, contacts, photos or location.',
+        'Tunofy needs internet access, and permission to keep playing audio while the screen is off. On Android 13 and later it also asks to show notifications; this is used only to show the player controls (station name, play and pause) in the notification panel and on the lock screen. Tunofy sends no other notifications. It does not use your microphone, camera, contacts, photos or location.',
     },
     {
       title: '5. Changes',

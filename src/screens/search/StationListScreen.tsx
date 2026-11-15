@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
-import { IconButton } from '../../components/common/IconButton';
+import { BackButton } from '../../components/common/BackButton';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { HD_MIN_BITRATE } from '../../utils/stationQuality';
 import { HorizontalCard } from '../../components/station/HorizontalCard';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { AppRoutes } from '../../navigation/navigation.constants';
-import { AppStackParamList, StationListParams } from '../../navigation/navigation.types';
+import { SharedStackParamList, StationListParams } from '../../navigation/navigation.types';
 import { findStations, StationQuery } from '../../services/radioBrowser';
 import { useAudioPlayer } from '../../services/audioService';
 import { useFavoritesStore } from '../../store/useFavoritesStore';
@@ -28,17 +30,20 @@ function toQuery({ type, id }: StationListParams): StationQuery {
       return { countryCode: id };
     case 'trending':
       return { order: 'trending' };
+    case 'hd':
+      return { countryCode: id, bitrateMin: HD_MIN_BITRATE };
     case 'top':
     default:
       return {};
   }
 }
 
-/** A full list of stations for one genre, language, country, or the trending list. */
+/** A full list of stations for one genre, language, country, the trending list or HD. */
 export const StationListScreen: React.FC = () => {
-  const route = useRoute<RouteProp<AppStackParamList, AppRoutes.STATION_LIST>>();
+  const route = useRoute<RouteProp<SharedStackParamList, AppRoutes.STATION_LIST>>();
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
+  const chrome = useChromeInsets();
   const { playStation } = useAudioPlayer();
   const favorites = useFavoritesStore((state) => state.favorites);
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
@@ -89,26 +94,16 @@ export const StationListScreen: React.FC = () => {
   }, [load]);
 
   const favoriteIds = new Set(favorites.map((f) => f.id));
+  const centeredPadding = { paddingTop: chrome.top, paddingBottom: chrome.bottom };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <AppHeader
-        title={params.label}
-        leftAction={
-          <IconButton
-            icon={<ChevronLeft size={24} color={colors.text.primary} />}
-            variant="glass"
-            onPress={() => navigation.goBack()}
-          />
-        }
-      />
-
+    <GlassScreen header={<AppHeader title={params.label} leftAction={<BackButton />} />}>
       {loading ? (
-        <View style={styles.centered}>
+        <View style={[styles.centered, centeredPadding]}>
           <ActivityIndicator size="large" color={colors.brand.primary} />
         </View>
       ) : error ? (
-        <View style={styles.centered}>
+        <View style={[styles.centered, centeredPadding]}>
           <ErrorState message={error} onRetry={() => load(0)} />
         </View>
       ) : (
@@ -119,12 +114,15 @@ export const StationListScreen: React.FC = () => {
             <HorizontalCard
               station={item}
               onPress={() => navigation.navigate(AppRoutes.STATION_DETAILS, { stationId: item.id })}
-              onPlayPress={playStation}
+              onPlayPress={(station) => playStation(station, stations)}
               isFavorite={favoriteIds.has(item.id)}
               onFavoritePress={toggleFavorite}
             />
           )}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingTop: chrome.top + spacing.md, paddingBottom: chrome.bottom },
+          ]}
           onEndReachedThreshold={0.5}
           onEndReached={() => {
             if (hasMore && !loadingMore) load(stations.length);
@@ -132,7 +130,7 @@ export const StationListScreen: React.FC = () => {
           ListFooterComponent={
             loadingMore ? (
               <ActivityIndicator style={styles.footer} color={colors.brand.primary} />
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             <EmptyState
@@ -142,23 +140,19 @@ export const StationListScreen: React.FC = () => {
           }
         />
       )}
-    </View>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
   },
   listContent: {
-    padding: spacing.lg,
-    paddingBottom: 120,
+    paddingHorizontal: spacing.lg,
   },
   footer: {
     marginVertical: spacing.lg,

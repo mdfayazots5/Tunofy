@@ -4,6 +4,7 @@ import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius } from '@theme/tokens';
 import { Station } from '../../types/home';
 import { StationLogo } from './StationLogo';
+import { HDBadge } from './HDBadge';
 
 interface CompactListRowProps {
   station: Station;
@@ -37,6 +38,7 @@ export const CompactListRow: React.FC<CompactListRowProps> = ({
           {station.genre}
         </Text>
       </View>
+      <HDBadge station={station} style={styles.hdBadge} />
     </TouchableOpacity>
   );
 };
@@ -56,6 +58,10 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  hdBadge: {
+    alignSelf: 'center',
+    marginLeft: spacing.sm,
   },
   name: {
     fontWeight: '600',

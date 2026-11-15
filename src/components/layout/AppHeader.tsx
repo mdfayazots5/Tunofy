@@ -5,6 +5,7 @@ import { spacing } from '@theme/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { User } from 'lucide-react-native';
 import { GlassSurface } from '../common/GlassSurface';
+import { HEADER_HEIGHT } from '../../constants/layout';
 
 interface AppHeaderProps {
   title?: string;
@@ -12,11 +13,16 @@ interface AppHeaderProps {
   rightAction?: React.ReactNode;
   containerStyle?: ViewStyle;
   titleStyle?: TextStyle;
+  /** No glass behind the header: only its buttons float over the content. */
   transparent?: boolean;
   showAvatar?: boolean;
   onAvatarPress?: () => void;
 }
 
+/**
+ * The glass header. It floats over the screen (see `GlassScreen`), so content scrolls
+ * behind it; screens pad their scroll views with `useChromeInsets().top`.
+ */
 export const AppHeader: React.FC<AppHeaderProps> = ({
   title,
   leftAction,
@@ -30,79 +36,91 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const renderAvatar = () => {
-    if (!showAvatar) return null;
+  const content = (
+    <View style={styles.content}>
+      <View style={styles.leftContainer}>
+        {leftAction}
+        {title ? (
+          <Text
+            style={[
+              styles.title,
+              {
+                color: colors.text.primary,
+                fontSize: typography.heading.medium.size,
+                fontWeight: typography.heading.medium.weight,
+                marginLeft: leftAction ? spacing.sm : 0,
+              },
+              titleStyle,
+            ]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {title}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.rightContainer}>
+        {rightAction}
+        {showAvatar && (
+          <TouchableOpacity
+            onPress={onAvatarPress}
+            style={[styles.avatarContainer, { backgroundColor: colors.surface.card }]}
+            accessibilityRole="button"
+            accessibilityLabel="Open profile"
+          >
+            <User size={20} color={colors.text.secondary} />
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
 
+  const frame = [styles.container, { paddingTop: insets.top }, containerStyle];
+
+  if (transparent) {
     return (
-      <TouchableOpacity
-        onPress={onAvatarPress}
-        style={[styles.avatarContainer, { backgroundColor: colors.surface.card }]}
-      >
-        <User size={20} color={colors.text.secondary} />
-      </TouchableOpacity>
+      <View style={frame} pointerEvents="box-none">
+        {content}
+      </View>
     );
-  };
-
-  const safeTopInset = insets.top || 0;
+  }
 
   return (
     <GlassSurface
       style={[
-        styles.container,
-        {
-          paddingTop: safeTopInset + spacing.sm,
-          borderWidth: 0,
-          borderBottomColor: colors.border.main + '80',
-          borderBottomWidth: transparent ? 0 : StyleSheet.hairlineWidth,
-        },
-        containerStyle,
+        frame,
+        styles.glass,
+        { borderBottomColor: colors.border.main + '80' },
       ]}
       radius={0}
-      intensity={42}
+      intensity={60}
     >
-      <View style={styles.content}>
-        <View style={styles.leftContainer}>
-          {leftAction}
-          {title && (
-            <Text
-              style={[
-                styles.title,
-                {
-                  color: colors.text.primary,
-                  fontSize: typography.heading.medium.size,
-                  fontWeight: typography.heading.medium.weight as any,
-                },
-                titleStyle,
-              ]}
-              numberOfLines={1}
-            >
-              {title}
-            </Text>
-          )}
-        </View>
-        <View style={styles.rightContainer}>
-          {rightAction}
-          {renderAvatar()}
-        </View>
-      </View>
+      {content}
     </GlassSurface>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
+  },
+  glass: {
+    borderWidth: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 44,
+    height: HEADER_HEIGHT,
   },
   leftContainer: {
     flex: 1,
-    flexShrink: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
@@ -111,9 +129,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
+    marginLeft: spacing.sm,
   },
   title: {
-    marginLeft: spacing.xs,
     flexShrink: 1,
     minWidth: 0,
   },

@@ -1,27 +1,23 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Text, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft } from 'lucide-react-native';
+import { View, StyleSheet, ScrollView, Text } from 'react-native';
+import { AppHeader } from '../../components/layout/AppHeader';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { BackButton } from '../../components/common/BackButton';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { StaticInfoHeader } from '../../components/common/StaticInfoHeader';
 import { ABOUT_CONTENT } from '../../constants/staticContent';
 
-export const AboutScreen: React.FC<any> = ({ navigation }) => {
+export const AboutScreen: React.FC = () => {
   const { colors, typography } = useTheme();
-  const insets = useSafeAreaInsets();
+  const chrome = useChromeInsets();
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <ChevronLeft size={28} color={colors.text.primary} />
-        </TouchableOpacity>
-      </View>
-
+    <GlassScreen header={<AppHeader title="About Tunofy" leftAction={<BackButton />} />}>
       <ScrollView 
         style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
+        contentContainerStyle={{ paddingTop: chrome.top, paddingBottom: chrome.bottom }}
         showsVerticalScrollIndicator={false}
       >
         <StaticInfoHeader 
@@ -48,26 +44,11 @@ export const AboutScreen: React.FC<any> = ({ navigation }) => {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
-  },
-  backButton: {
-    padding: spacing.sm,
-  },
   scrollView: {
     flex: 1,
   },

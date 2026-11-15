@@ -1,29 +1,48 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Dimensions,
   Image,
+  PanResponder,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronDown, Heart, Play, Pause, Share2 } from 'lucide-react-native';
+import {
+  ChevronDown,
+  Heart,
+  MoonStar,
+  MoreVertical,
+  Play,
+  Pause,
+  Share2,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react-native';
+import { openStationPage } from '../../navigation/navigationRef';
+import { PlayerOptionsSheet } from '../../components/player/PlayerOptionsSheet';
 import { useTheme } from '../../theme/ThemeProvider';
 import { shareStation } from '../../utils/shareHelper';
-import { usePlayerStore } from '../../store/usePlayerStore';
+import { stationInDirection, usePlayerStore } from '../../store/usePlayerStore';
 import { useFavoritesStore } from '../../store/useFavoritesStore';
 import { useAudioPlayer } from '../../services/audioService';
 import { LiveBadge } from '../../components/player/LiveBadge';
 import { PlayerArtwork } from '../../components/player/PlayerArtwork';
 import { PlayerControlButton } from '../../components/player/PlayerControlButton';
 import { PlayerStatusState } from '../../components/player/PlayerStatusState';
+import { HDBadge } from '../../components/station/HDBadge';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
+/** Pull the sheet down further than this, or flick it, and it closes. */
+const CLOSE_DISTANCE = 140;
+const CLOSE_VELOCITY = 1.1;
 
 export const FullPlayerScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -31,11 +50,41 @@ export const FullPlayerScreen: React.FC = () => {
   const { colors, spacing, typography } = useTheme();
 
   const { currentStation: station, playbackState, isBuffering, error } = usePlayerStore();
-  const { togglePlayPause, retry } = useAudioPlayer();
+  const { togglePlayPause, retry, next, previous, setSleepTimer, setRepeatStations } =
+    useAudioPlayer();
+  const canNext = usePlayerStore((state) => stationInDirection(state, 1) !== null);
+  const canPrevious = usePlayerStore((state) => stationInDirection(state, -1) !== null);
+  const repeatStations = usePlayerStore((state) => state.repeatStations);
+  const sleepTimerEndsAt = usePlayerStore((state) => state.sleepTimerEndsAt);
+  const [optionsVisible, setOptionsVisible] = useState(false);
   const isStationFavorite = useFavoritesStore((state) =>
     station ? state.favorites.some((f) => f.id === station.id) : false,
   );
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
+
+  // The player is a sheet: drag it down to put it away, like the big player in music apps.
+  const dragY = useRef(new Animated.Value(0)).current;
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.5,
+      onPanResponderMove: (_, gesture) => dragY.setValue(Math.max(0, gesture.dy)),
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dy > CLOSE_DISTANCE || gesture.vy > CLOSE_VELOCITY) {
+          Animated.timing(dragY, {
+            toValue: height,
+            duration: 200,
+            useNativeDriver: true,
+          }).start(() => navigation.goBack());
+        } else {
+          Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+      },
+    }),
+  ).current;
 
   if (!station) {
     return (
@@ -52,7 +101,11 @@ export const FullPlayerScreen: React.FC = () => {
   const meta = [station.genre, station.country].filter(Boolean).join(' • ');
 
   return (
-    <View style={[styles.container, { backgroundColor: '#0F0F14' }]}>
+    <Animated.View
+      style={[styles.container, styles.sheet, { transform: [{ translateY: dragY }] }]}
+      {...panResponder.panHandlers}
+    >
+      <StatusBar style="light" />
       {station.logo !== '' && (
         <Image source={{ uri: station.logo }} style={StyleSheet.absoluteFill} blurRadius={20} />
       )}
@@ -63,8 +116,9 @@ export const FullPlayerScreen: React.FC = () => {
       />
 
       <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingHorizontal: spacing.lg }]}
+        style={[styles.header, { paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg }]}
       >
+        <View style={styles.grabber} />
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.closeButton}
@@ -73,7 +127,19 @@ export const FullPlayerScreen: React.FC = () => {
           <ChevronDown size={32} color="#FFF" />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { fontSize: typography.size.sm }]}>NOW PLAYING</Text>
-        <View style={{ width: 40 }} />
+        <TouchableOpacity
+          onPress={() => setOptionsVisible(true)}
+          style={styles.menuButton}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Sleep timer and more"
+        >
+          {sleepTimerEndsAt ? (
+            <MoonStar size={24} color={colors.brand.primary} />
+          ) : (
+            <MoreVertical size={24} color="#FFF" />
+          )}
+        </TouchableOpacity>
       </View>
 
       <View style={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}>
@@ -91,9 +157,7 @@ export const FullPlayerScreen: React.FC = () => {
               {meta}
             </Text>
           )}
-          <Text style={[styles.stationCount, { color: 'rgba(255,255,255,0.72)' }]}>
-            Stations playing: {isActive ? 1 : 0}
-          </Text>
+          <HDBadge station={station} style={styles.hdBadge} />
         </View>
 
         <View style={styles.statusContainer}>
@@ -115,15 +179,14 @@ export const FullPlayerScreen: React.FC = () => {
 
         <View style={[styles.controls, { gap: spacing.xl }]}>
           <TouchableOpacity
-            onPress={() => toggleFavorite(station)}
+            onPress={previous}
+            disabled={!canPrevious}
             hitSlop={12}
-            accessibilityLabel={isStationFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            style={!canPrevious && styles.disabled}
+            accessibilityRole="button"
+            accessibilityLabel="Previous station"
           >
-            <Heart
-              size={28}
-              color={isStationFavorite ? colors.error : '#FFF'}
-              fill={isStationFavorite ? colors.error : 'transparent'}
-            />
+            <SkipBack size={34} color="#FFF" fill="#FFF" />
           </TouchableOpacity>
 
           <PlayerControlButton
@@ -140,21 +203,75 @@ export const FullPlayerScreen: React.FC = () => {
           />
 
           <TouchableOpacity
+            onPress={next}
+            disabled={!canNext}
+            hitSlop={12}
+            style={!canNext && styles.disabled}
+            accessibilityRole="button"
+            accessibilityLabel="Next station"
+          >
+            <SkipForward size={34} color="#FFF" fill="#FFF" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.secondary, { marginTop: spacing.xl }]}>
+          <TouchableOpacity
+            onPress={() => toggleFavorite(station)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={isStationFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          >
+            <Heart
+              size={26}
+              color={isStationFavorite ? colors.error : '#FFF'}
+              fill={isStationFavorite ? colors.error : 'transparent'}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
             onPress={() => shareStation(station)}
             hitSlop={12}
+            accessibilityRole="button"
             accessibilityLabel="Share station"
           >
-            <Share2 size={28} color="#FFF" />
+            <Share2 size={26} color="#FFF" />
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+
+      <PlayerOptionsSheet
+        visible={optionsVisible}
+        onClose={() => setOptionsVisible(false)}
+        sleepTimerEndsAt={sleepTimerEndsAt}
+        onSetSleepTimer={setSleepTimer}
+        repeatStations={repeatStations}
+        onSetRepeatStations={setRepeatStations}
+        onOpenStationPage={() => openStationPage(station.id)}
+        onShare={() => shareStation(station)}
+      />
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  sheet: {
+    backgroundColor: '#0F0F14',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    overflow: 'hidden',
+  },
+  grabber: {
+    position: 'absolute',
+    top: 8,
+    alignSelf: 'center',
+    left: '50%',
+    marginLeft: -20,
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.45)',
   },
   centered: {
     flex: 1,
@@ -170,6 +287,19 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 40,
     padding: 4,
+  },
+  menuButton: {
+    width: 40,
+    alignItems: 'flex-end',
+    padding: 4,
+  },
+  disabled: {
+    opacity: 0.35,
+  },
+  secondary: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 72,
   },
   headerTitle: {
     color: '#FFF',
@@ -201,13 +331,12 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
     fontWeight: '500',
   },
-  stationCount: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 8,
+  hdBadge: {
+    alignSelf: 'center',
+    marginTop: 10,
   },
   statusContainer: {
-    height: 100,
+    height: 84,
     justifyContent: 'center',
     alignItems: 'center',
     marginVertical: 12,

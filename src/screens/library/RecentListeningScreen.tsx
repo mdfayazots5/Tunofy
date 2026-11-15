@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, SectionList, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Trash2 } from 'lucide-react-native';
+import { SectionList } from 'react-native';
+import { Trash2 } from 'lucide-react-native';
+import { AppHeader } from '../../components/layout/AppHeader';
+import { IconButton } from '../../components/common/IconButton';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { BackButton } from '../../components/common/BackButton';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { groupHistory, useHistoryStore } from '../../store/useHistoryStore';
@@ -16,8 +20,8 @@ import { Station } from '../../types/station';
 
 /** What the user listened to, newest first. Kept on this phone only. */
 export const RecentListeningScreen: React.FC<any> = ({ navigation }) => {
-  const { colors, typography } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const chrome = useChromeInsets();
   const { playStation } = useAudioPlayer();
   const history = useHistoryStore((state) => state.history);
   const clearHistory = useHistoryStore((state) => state.clearHistory);
@@ -27,43 +31,32 @@ export const RecentListeningScreen: React.FC<any> = ({ navigation }) => {
   const sections = useMemo(() => groupHistory(history), [history]);
 
   const handlePlayPress = (station: Station) => {
-    playStation(station);
+    playStation(
+      station,
+      history.map((entry) => entry.station),
+    );
     navigation.navigate(AppRoutes.FULL_PLAYER);
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <View
-        style={[
-          styles.header,
-          { paddingTop: insets.top + spacing.md, borderBottomColor: colors.border.subtle },
-        ]}
-      >
-        <View style={styles.headerLeft}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.iconButton}
-            accessibilityLabel="Back"
-          >
-            <ChevronLeft size={28} color={colors.text.primary} />
-          </TouchableOpacity>
-          <Text
-            style={[styles.headerTitle, { color: colors.text.primary, fontSize: typography.heading.h2.size }]}
-          >
-            History
-          </Text>
-        </View>
-        {sections.length > 0 && (
-          <TouchableOpacity
-            style={[styles.iconButton, { backgroundColor: colors.surface.card }]}
-            onPress={() => setClearSheetVisible(true)}
-            accessibilityLabel="Clear history"
-          >
-            <Trash2 size={20} color={colors.error} />
-          </TouchableOpacity>
-        )}
-      </View>
-
+    <GlassScreen
+      header={
+        <AppHeader
+          title="History"
+          leftAction={<BackButton />}
+          rightAction={
+            sections.length > 0 ? (
+              <IconButton
+                icon={<Trash2 size={20} color={colors.error} />}
+                variant="glass"
+                onPress={() => setClearSheetVisible(true)}
+                accessibilityLabel="Clear history"
+              />
+            ) : undefined
+          }
+        />
+      }
+    >
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
@@ -80,7 +73,11 @@ export const RecentListeningScreen: React.FC<any> = ({ navigation }) => {
         )}
         renderSectionHeader={({ section: { title } }) => <RecentSectionHeader title={title} />}
         contentContainerStyle={[
-          { paddingBottom: insets.bottom + spacing.xxl, paddingHorizontal: spacing.lg },
+          {
+            paddingTop: chrome.top + spacing.sm,
+            paddingBottom: chrome.bottom,
+            paddingHorizontal: spacing.lg,
+          },
           sections.length === 0 && { flex: 1 },
         ]}
         ListEmptyComponent={
@@ -96,35 +93,6 @@ export const RecentListeningScreen: React.FC<any> = ({ navigation }) => {
         onClose={() => setClearSheetVisible(false)}
         onConfirm={clearHistory}
       />
-    </View>
+    </GlassScreen>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontWeight: '800',
-    marginLeft: spacing.xs,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-});

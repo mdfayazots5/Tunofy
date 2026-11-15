@@ -7,14 +7,17 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
-import { ChevronLeft, Play, Pause } from 'lucide-react-native';
+import { Play, Pause } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { IconButton } from '../../components/common/IconButton';
+import { BackButton } from '../../components/common/BackButton';
+import { GlassScreen } from '../../components/layout/GlassScreen';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { HDBadge } from '../../components/station/HDBadge';
 import { AppRoutes } from '../../navigation/navigation.constants';
-import { AppStackParamList } from '../../navigation/navigation.types';
+import { SharedStackParamList } from '../../navigation/navigation.types';
 import { StationHero } from '../../components/station/StationHero';
 import { StationMetaChips } from '../../components/station/StationMetaChips';
 import { StationActionRow } from '../../components/station/StationActionRow';
@@ -30,12 +33,14 @@ import { getSimilarStations, getStation } from '../../services/radioBrowser';
 import { useAsync } from '../../hooks/useAsync';
 import { titleCase } from '../../constants/catalog';
 
-type StationDetailsRouteProp = RouteProp<AppStackParamList, AppRoutes.STATION_DETAILS>;
+type StationDetailsRouteProp = RouteProp<SharedStackParamList, AppRoutes.STATION_DETAILS>;
 
 export const StationDetailsScreen: React.FC = () => {
   const route = useRoute<StationDetailsRouteProp>();
   const navigation = useNavigation<any>();
-  const insets = useSafeAreaInsets();
+  const chrome = useChromeInsets();
+  // The header is clear over the artwork and turns to glass once the page is scrolled.
+  const [scrolled, setScrolled] = React.useState(false);
   const { colors, spacing, typography } = useTheme();
   const { stationId } = route.params;
 
@@ -55,37 +60,28 @@ export const StationDetailsScreen: React.FC = () => {
   const isPlaying =
     isCurrentStation && (playbackState === 'playing' || playbackState === 'loading');
 
-  const backAction = (
-    <IconButton
-      icon={<ChevronLeft size={24} color={colors.text.primary} />}
-      variant="glass"
-      onPress={() => navigation.goBack()}
-      accessibilityLabel="Back"
-    />
-  );
+  const backAction = <BackButton />;
 
   if (details.loading) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-        <AppHeader title="Station" leftAction={backAction} />
+      <GlassScreen header={<AppHeader title="Station" leftAction={backAction} />}>
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.brand.primary} />
         </View>
-      </View>
+      </GlassScreen>
     );
   }
 
   if (!station) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-        <AppHeader title="Station" leftAction={backAction} />
+      <GlassScreen header={<AppHeader title="Station" leftAction={backAction} />}>
         <View style={styles.centered}>
           <ErrorState
             message={details.error ?? 'This station could not be loaded.'}
             onRetry={details.reload}
           />
         </View>
-      </View>
+      </GlassScreen>
     );
   }
 
@@ -93,7 +89,7 @@ export const StationDetailsScreen: React.FC = () => {
     if (isCurrentStation) {
       togglePlayPause();
     } else {
-      playStation(station);
+      playStation(station, [station, ...(similar.data ?? [])]);
       navigation.navigate(AppRoutes.FULL_PLAYER);
     }
   };
@@ -107,9 +103,11 @@ export const StationDetailsScreen: React.FC = () => {
     .join(' ');
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
+    <GlassScreen
+      header={
       <AppHeader
-        title={station.name}
+        title={scrolled ? station.name : undefined}
+        transparent={!scrolled}
         leftAction={backAction}
         rightAction={
           <IconButton
@@ -126,26 +124,34 @@ export const StationDetailsScreen: React.FC = () => {
           />
         }
       />
-
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
-        <StationHero logo={station.logo} name={station.name} />
+      }
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: chrome.bottom }}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={32}
+        onScroll={(event) => {
+          const next = event.nativeEvent.contentOffset.y > 96;
+          if (next !== scrolled) setScrolled(next);
+        }}
+      >
+        <StationHero logo={station.logo} name={station.name} topInset={chrome.safeTop} />
 
         <View
           style={[
             styles.content,
             {
               paddingHorizontal: spacing.lg,
-              paddingTop: spacing.md,
+              paddingTop: spacing.lg,
               paddingBottom: spacing.lg,
-              marginTop: spacing.sm,
             },
           ]}
         >
-          <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.size.xxl }]}>
+          <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.size.xl }]}>
             {station.name}
           </Text>
 
-          <View style={{ marginVertical: spacing.md }}>
+          <View style={{ marginVertical: spacing.sm }}>
             <StationMetaChips
               genre={station.genre}
               language={station.language}
@@ -161,7 +167,7 @@ export const StationDetailsScreen: React.FC = () => {
             </Text>
           )}
 
-          <View style={{ marginVertical: spacing.lg }}>
+          <View style={{ marginVertical: spacing.md }}>
             <StationActionRow
               isPlaying={isPlaying}
               isFavorite={isStationFavorite}
@@ -173,6 +179,7 @@ export const StationDetailsScreen: React.FC = () => {
           </View>
 
           <View style={[styles.tagsRow, { gap: spacing.sm, marginBottom: spacing.lg }]}>
+            <HDBadge station={station} style={styles.hdBadge} />
             <QualityBadge bitrate={station.bitrate} codec={station.codec} />
             <ScrollView
               horizontal
@@ -212,13 +219,13 @@ export const StationDetailsScreen: React.FC = () => {
           )}
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  hdBadge: {
+    alignSelf: 'center',
   },
   centered: {
     flex: 1,
@@ -226,10 +233,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  content: {
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-  },
+  content: {},
   title: {
     fontWeight: '800',
     letterSpacing: -0.5,

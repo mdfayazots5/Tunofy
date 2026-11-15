@@ -1,5 +1,13 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
-import { AppRoutes, ProfileRoutes, RootRoutes, SearchRoutes, TabRoutes } from './navigation.constants';
+import {
+  AppRoutes,
+  FavoritesRoutes,
+  HomeRoutes,
+  ProfileRoutes,
+  RootRoutes,
+  SearchRoutes,
+  TabRoutes,
+} from './navigation.constants';
 import { StationListType } from '../types/search';
 
 export type RootStackParamList = {
@@ -16,28 +24,40 @@ export type StationListParams = {
   label: string;
 };
 
-export type AppStackParamList = {
-  [AppRoutes.TABS]: NavigatorScreenParams<TabParamList>;
+/** Screens every tab can open while keeping the tab bar on screen. */
+export type SharedStackParamList = {
   [AppRoutes.STATION_LIST]: StationListParams;
   [AppRoutes.STATION_DETAILS]: { stationId: string };
+};
+
+export type AppStackParamList = {
+  [AppRoutes.TABS]: NavigatorScreenParams<TabParamList>;
   [AppRoutes.FULL_PLAYER]: undefined;
 };
 
 export type TabParamList = {
-  [TabRoutes.HOME]: undefined;
+  [TabRoutes.HOME]: NavigatorScreenParams<HomeStackParamList>;
   [TabRoutes.SEARCH_STACK]: NavigatorScreenParams<SearchStackParamList>;
-  [TabRoutes.FAVORITES]: undefined;
+  [TabRoutes.FAVORITES]: NavigatorScreenParams<FavoritesStackParamList>;
   [TabRoutes.PROFILE_STACK]: NavigatorScreenParams<ProfileStackParamList>;
 };
 
-export type SearchStackParamList = {
+export type HomeStackParamList = SharedStackParamList & {
+  [HomeRoutes.HOME]: undefined;
+};
+
+export type FavoritesStackParamList = SharedStackParamList & {
+  [FavoritesRoutes.FAVORITES]: undefined;
+};
+
+export type SearchStackParamList = SharedStackParamList & {
   [SearchRoutes.SEARCH]: undefined;
   [SearchRoutes.EXPLORE_GENRES]: undefined;
   [SearchRoutes.EXPLORE_LANGUAGES]: undefined;
   [SearchRoutes.EXPLORE_COUNTRIES]: undefined;
 };
 
-export type ProfileStackParamList = {
+export type ProfileStackParamList = SharedStackParamList & {
   [ProfileRoutes.PROFILE]: undefined;
   [ProfileRoutes.EDIT_PROFILE]: undefined;
   [ProfileRoutes.SETTINGS]: undefined;

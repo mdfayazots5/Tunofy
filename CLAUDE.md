@@ -50,12 +50,19 @@ role when a change is non-trivial, then act.
 
 ## 2. Tech stack
 
-- **Expo SDK 55** + **React Native 0.83** + **React 19** + **TypeScript** (strict).
+- **Expo SDK 58** + **React Native 0.88** + **React 19** + **TypeScript 6** (strict).
+  Upgraded from SDK 55 on 2026-11-15 (owner decision) to get lock-screen next/previous.
 - **React Navigation 7**: native stack + bottom tabs (`src/navigation/`).
 - **Zustand** stores with `persist` (`src/store/`), saved through **AsyncStorage**.
-- **expo-audio** for playback, with background playback enabled in `app.json`.
+- **expo-audio** for playback, with background playback enabled in `app.json`. It runs on
+  the library's *playlist* player (one track per station), because that is the only way it
+  shows next and previous on the lock screen and in the notification panel.
 - **lucide-react-native** for icons; **react-native-reanimated** for motion;
   **@gorhom/bottom-sheet** for sheets. Forms use plain React state.
+- **Glass:** `expo-glass-effect` (Apple Liquid Glass, iOS 26+) and `expo-blur` (older iOS,
+  Android 12+). Never use either directly: go through `GlassSurface`
+  (`src/components/common/`), and frame every screen inside the tabs with `GlassScreen`
+  (`src/components/layout/`), padding scroll views with `useChromeInsets()`.
 - Path aliases (`@components`, `@screens`, `@store`, `@theme`, `@utils`, `@navigation`,
   `@hooks`, `@constants`, `@services`, `@assets`) are defined in `babel.config.js` and `tsconfig.json`.
 - Lint gate: `npm run lint` (ESLint + Prettier: single quotes, semicolons, 100 columns).
@@ -95,7 +102,9 @@ role when a change is non-trivial, then act.
 ## 4. Data and storage rules
 
 - **Radio only.** Everything playable is a `Station` with one live `streamUrl`. Do not add
-  song, album, artist, playlist, queue or download concepts.
+  song, album, artist, playlist, queue or download concepts. "Next" and "previous" switch
+  to another *station* in the list the current one was started from (`stationList` in the
+  player store) — never to a song.
 - **Stations come from the Radio Browser API** (https://www.radio-browser.info) — free,
   public, no key. Map its response to the app's `Station` type inside `src/services/`;
   the rest of the app never sees the raw API shape. Follow its usage rules: send a clear
@@ -106,8 +115,10 @@ role when a change is non-trivial, then act.
 - **First-launch details are not an account.** The details form (name, etc. — see
   `PROJECT_OVERVIEW.md` §2) saves to the device only. Never send those details off the
   phone, and never add a field to the form without the owner's approval.
-- **No Alerts tab, no notifications, no Feedback or Contact screens** in version 1.
-- **On-device data** (onboarding seen, your details, favorites, history, recent searches,
+- **No Alerts tab, no notifications, no Feedback or Contact screens** in version 1. The
+  Android notification permission is asked for one reason only: showing the player
+  controls in the notification panel and on the lock screen (owner approved, 2026-11-15).
+- **On-device data** (onboarding seen, your details, favorites, history, search filters,
   theme) goes through `src/services/storage.ts`, which keeps it in the app's own private
   storage on the phone. Nothing the user enters or saves is sent off the phone.
 - **Wait for saved data before deciding anything.** Storage loads asynchronously; the
@@ -122,6 +133,11 @@ role when a change is non-trivial, then act.
   (`StreamErrorState`, `ErrorState`). Never substitute sample data for a failed request.
 - **No sample data.** Every station on screen comes from the directory or from what the
   user saved. Never add placeholder stations, fake counts or made-up descriptions.
+  The single exception is the owner-approved hand-added station in
+  `src/constants/curatedStations.ts` (see `PROJECT_OVERVIEW.md` §4); do not add to it
+  without the owner's decision.
+- **HD** means 128 kbps or more, worked out by `isHdStation()` in
+  `src/utils/stationQuality.ts`. Never label a station HD any other way.
 - IDs are strings. Timestamps are ISO strings (`new Date().toISOString()`).
 
 ---
