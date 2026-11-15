@@ -17,12 +17,19 @@ const CONNECT_TIMEOUT_MS = 20000;
 
 const STREAM_FAILED = 'This station is not responding right now. Try again or pick another one.';
 
+export interface PlaybackDiagnostics {
+  activeStationCount: 0 | 1;
+  currentStation: string | null;
+  playerAllocated: boolean;
+}
+
 class AudioService {
   private player: AudioPlayer | null = null;
   private subscription: { remove: () => void } | null = null;
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private audioModeReady: Promise<void> | null = null;
   private wantsToPlay = false;
+  private openRequestId = 0;
 
   private prepareAudioMode(): Promise<void> {
     if (!this.audioModeReady) {
@@ -50,6 +57,7 @@ class AudioService {
     this.connectTimer = setTimeout(() => {
       if (this.player !== player || !this.wantsToPlay || player.playing) return;
       this.release();
+      this.wantsToPlay = false;
       usePlayerStore.getState().setError(STREAM_FAILED);
     }, CONNECT_TIMEOUT_MS);
   }
@@ -58,15 +66,40 @@ class AudioService {
     this.clearConnectTimer();
     this.subscription?.remove();
     this.subscription = null;
-    if (this.player) {
-      try {
-        this.player.clearLockScreenControls();
-        this.player.remove();
-      } catch {
-        // The player is already gone; nothing left to free.
-      }
-      this.player = null;
+    const player = this.player;
+    this.player = null;
+    if (!player) return;
+
+    try {
+      player.clearLockScreenControls();
+    } catch {
+      // Lock screen controls may already be detached.
     }
+    try {
+      player.pause();
+    } catch {
+      // The player may already be released.
+    }
+    try {
+      player.remove();
+    } catch {
+      // The player may already be removed from the audio module.
+    }
+    try {
+      // remove() unregisters the player; release() frees its native audio resources.
+      player.release();
+    } catch {
+      // The player may already be released.
+    }
+  }
+
+  getDiagnostics(): PlaybackDiagnostics {
+    const station = usePlayerStore.getState().currentStation;
+    return {
+      activeStationCount: this.player && this.wantsToPlay ? 1 : 0,
+      currentStation: station?.name ?? null,
+      playerAllocated: this.player !== null,
+    };
   }
 
   private handleStatus(player: AudioPlayer, status: AudioStatus) {
@@ -85,22 +118,37 @@ class AudioService {
     if (!this.connectTimer) this.startConnectTimer(player);
   }
 
-  private async open(station: Station) {
+  private async open(station: Station): Promise<boolean> {
+    const requestId = ++this.openRequestId;
     const store = usePlayerStore.getState();
-    this.release();
+    this.clearConnectTimer();
     this.wantsToPlay = true;
+    try {
+      this.player?.pause();
+    } catch {
+      // A previous stream may have ended while the new station was selected.
+    }
     store.setStation(station);
 
     try {
       await this.prepareAudioMode();
-      // Another station may have been chosen while the audio mode was being set.
-      if (usePlayerStore.getState().currentStation?.id !== station.id || !this.wantsToPlay) return;
+      // A newer play, pause, or stop request may have happened while audio mode was set.
+      if (
+        requestId !== this.openRequestId ||
+        usePlayerStore.getState().currentStation?.id !== station.id ||
+        !this.wantsToPlay
+      ) {
+        return false;
+      }
 
-      const player = createAudioPlayer({ uri: station.streamUrl }, { updateInterval: 500 });
-      this.player = player;
-      this.subscription = player.addListener('playbackStatusUpdate', (status) =>
-        this.handleStatus(player, status),
-      );
+      const player = this.player ?? createAudioPlayer(null, { updateInterval: 500 });
+      if (!this.player) {
+        this.player = player;
+        this.subscription = player.addListener('playbackStatusUpdate', (status) =>
+          this.handleStatus(player, status),
+        );
+      }
+      player.replace({ uri: station.streamUrl });
       player.setActiveForLockScreen(
         true,
         {
@@ -112,16 +160,32 @@ class AudioService {
       );
       player.play();
       this.startConnectTimer(player);
+      return true;
     } catch {
-      this.release();
-      usePlayerStore.getState().setError(STREAM_FAILED);
+      // A stale request must never tear down or overwrite a newer player's state.
+      if (requestId === this.openRequestId) {
+        this.wantsToPlay = false;
+        this.release();
+        usePlayerStore.getState().setError(STREAM_FAILED);
+      }
+      return false;
     }
   }
 
   /** Starts a station. Stops whatever was playing before. */
   async playStation(station: Station) {
-    const isNewStation = usePlayerStore.getState().currentStation?.id !== station.id;
-    await this.open(station);
+    const store = usePlayerStore.getState();
+    const isNewStation = store.currentStation?.id !== station.id;
+    if (
+      !isNewStation &&
+      this.wantsToPlay &&
+      (store.playbackState === 'playing' || store.playbackState === 'loading')
+    ) {
+      return;
+    }
+
+    const opened = await this.open(station);
+    if (!opened) return;
     if (isNewStation) {
       useHistoryStore.getState().addHistoryEntry(station);
       useFavoritesStore.getState().recordPlay(station.id);
@@ -132,6 +196,7 @@ class AudioService {
   pause() {
     const store = usePlayerStore.getState();
     if (!store.currentStation) return;
+    this.openRequestId += 1;
     this.wantsToPlay = false;
     // Radio is live, so pausing drops the connection; resuming reconnects at "now".
     this.release();
@@ -155,6 +220,7 @@ class AudioService {
 
   /** Stops playback and clears the current station (the mini player disappears). */
   stop() {
+    this.openRequestId += 1;
     this.wantsToPlay = false;
     this.release();
     usePlayerStore.getState().clearPlayer();
@@ -168,6 +234,7 @@ const controls = {
   togglePlayPause: () => audioService.togglePlayPause(),
   retry: () => audioService.resume(),
   stop: () => audioService.stop(),
+  getDiagnostics: () => audioService.getDiagnostics(),
 };
 
 /** Playback controls for screens and components. Safe to call from any number of them. */

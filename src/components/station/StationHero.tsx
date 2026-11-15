@@ -33,7 +33,7 @@ export const StationHero: React.FC<StationHeroProps> = ({ logo, name }) => {
       )}
       <LinearGradient colors={['transparent', colors.surface.main]} style={styles.overlay} />
       <View
-        style={[styles.logoContainer, { backgroundColor: colors.surface.card, bottom: -spacing.xl }]}
+        style={[styles.logoContainer, { backgroundColor: colors.surface.card, bottom: -spacing.md }]}
       >
         <StationLogo uri={logo} name={name} style={styles.logo} letterSize={44} />
       </View>
@@ -43,7 +43,7 @@ export const StationHero: React.FC<StationHeroProps> = ({ logo, name }) => {
 
 const styles = StyleSheet.create({
   container: {
-    height: 250,
+    height: 225,
     width: '100%',
   },
   banner: {
@@ -59,8 +59,8 @@ const styles = StyleSheet.create({
   logoContainer: {
     position: 'absolute',
     alignSelf: 'center',
-    width: 120,
-    height: 120,
+    width: 108,
+    height: 108,
     borderRadius: 24,
     padding: 8,
     elevation: 10,

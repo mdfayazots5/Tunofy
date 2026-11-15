@@ -207,19 +207,14 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
-  const renderHeader = () => (
-    <View>
+  return (
+    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
       <AppHeader
         title={profile ? `Hi, ${profile.name}` : 'Tunofy'}
         showAvatar
         onAvatarPress={() => navigation.navigate(TabRoutes.PROFILE_STACK)}
       />
       <SearchShortcut onPress={() => navigation.navigate(TabRoutes.SEARCH_STACK)} />
-    </View>
-  );
-
-  return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
       <FlatList
         data={sections}
         renderItem={({ item }) => (
@@ -232,7 +227,6 @@ export const HomeScreen: React.FC = () => {
           />
         )}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={renderHeader}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />

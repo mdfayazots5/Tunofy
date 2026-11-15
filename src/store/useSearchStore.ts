@@ -18,6 +18,7 @@ const initialFilters: FilterState = {
   languages: [],
   countries: [],
   sortBy: 'popularity',
+  minBitrate: 0,
 };
 
 export const useSearchStore = create<SearchState>()(

@@ -91,6 +91,9 @@ export const FullPlayerScreen: React.FC = () => {
               {meta}
             </Text>
           )}
+          <Text style={[styles.stationCount, { color: 'rgba(255,255,255,0.72)' }]}>
+            Stations playing: {isActive ? 1 : 0}
+          </Text>
         </View>
 
         <View style={styles.statusContainer}>
@@ -197,6 +200,11 @@ const styles = StyleSheet.create({
   stationMeta: {
     color: 'rgba(255,255,255,0.6)',
     fontWeight: '500',
+  },
+  stationCount: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 8,
   },
   statusContainer: {
     height: 100,

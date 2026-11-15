@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle, TextStyle, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ViewStyle, TextStyle, TouchableOpacity } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
-import { spacing, borderRadius } from '@theme/tokens';
+import { spacing } from '@theme/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { User } from 'lucide-react-native';
+import { GlassSurface } from '../common/GlassSurface';
 
 interface AppHeaderProps {
   title?: string;
@@ -45,17 +46,19 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const safeTopInset = insets.top || 0;
 
   return (
-    <View
+    <GlassSurface
       style={[
         styles.container,
         {
           paddingTop: safeTopInset + spacing.sm,
-          backgroundColor: transparent ? 'transparent' : colors.surface.main,
-          borderBottomColor: colors.border.main,
-          borderBottomWidth: transparent ? 0 : 1,
+          borderWidth: 0,
+          borderBottomColor: colors.border.main + '80',
+          borderBottomWidth: transparent ? 0 : StyleSheet.hairlineWidth,
         },
         containerStyle,
       ]}
+      radius={0}
+      intensity={42}
     >
       <View style={styles.content}>
         <View style={styles.leftContainer}>
@@ -82,7 +85,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           {renderAvatar()}
         </View>
       </View>
-    </View>
+    </GlassSurface>
   );
 };
 
@@ -99,15 +102,20 @@ const styles = StyleSheet.create({
   },
   leftContainer: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
   },
   rightContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
   },
   title: {
     marginLeft: spacing.xs,
+    flexShrink: 1,
+    minWidth: 0,
   },
   avatarContainer: {
     width: 36,

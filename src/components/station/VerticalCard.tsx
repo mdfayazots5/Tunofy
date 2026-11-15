@@ -7,6 +7,7 @@ import { Heart } from 'lucide-react-native';
 
 import { FavoriteToggleAnimated } from '../common/FavoriteToggleAnimated';
 import { StationLogo } from './StationLogo';
+import { GlassSurface } from '../common/GlassSurface';
 
 interface VerticalCardProps {
   station: Station;
@@ -23,14 +24,14 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
 
   return (
     <TouchableOpacity
-      style={[styles.container, { backgroundColor: colors.surface.card }]}
+      style={styles.container}
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
     >
       <View style={styles.imageContainer}>
         <StationLogo uri={station.logo} name={station.name} style={styles.image} letterSize={40} />
       </View>
-      <View style={styles.content}>
+      <GlassSurface style={styles.content} radius={0} intensity={24}>
         <Text
           style={[styles.name, { color: colors.text.primary, fontSize: typography.body.medium.size }]}
           numberOfLines={1}
@@ -43,7 +44,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         >
           {station.genre}
         </Text>
-      </View>
+      </GlassSurface>
     </TouchableOpacity>
   );
 };
@@ -52,7 +53,8 @@ const styles = StyleSheet.create({
   container: {
     width: 120,
     borderRadius: borderRadius.md,
-    marginRight: spacing.md,
+    marginRight: spacing.sm,
+    overflow: 'hidden',
     ...shadows.sm,
   },
   imageContainer: {

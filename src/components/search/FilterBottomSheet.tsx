@@ -61,6 +61,7 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
       languages: [],
       countries: [],
       sortBy: 'popularity',
+      minBitrate: 0,
     });
   };
 
@@ -110,6 +111,24 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
             {renderSection('Genres', GENRES, 'genres')}
             {renderSection('Language', (languages.data ?? []).slice(0, 16), 'languages')}
             {renderSection('Country', (countries.data ?? []).slice(0, 16), 'countries')}
+
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
+                Audio Quality
+              </Text>
+              <View style={styles.chipContainer}>
+                <FilterChip
+                  label="Any quality"
+                  selected={!tempFilters.minBitrate}
+                  onPress={() => setTempFilters({ ...tempFilters, minBitrate: 0 })}
+                />
+                <FilterChip
+                  label="High quality · 192+ kbps"
+                  selected={(tempFilters.minBitrate ?? 0) >= 192}
+                  onPress={() => setTempFilters({ ...tempFilters, minBitrate: 192 })}
+                />
+              </View>
+            </View>
 
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>

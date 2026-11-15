@@ -34,6 +34,14 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
           onError={() => setBackdropFailed(true)}
         />
       )}
+      <LinearGradient
+        pointerEvents="none"
+        colors={['rgba(255,255,255,0.24)', 'rgba(255,255,255,0.04)', 'transparent']}
+        locations={[0, 0.18, 0.48]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.gloss}
+      />
       <LinearGradient colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.85)']} style={styles.gradient}>
         <StationLogo uri={banner.imageUrl} name={banner.title} style={styles.logo} letterSize={28} />
         <View>
@@ -66,6 +74,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
     padding: spacing.lg,
+  },
+  gloss: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '65%',
   },
   logo: {
     width: 64,

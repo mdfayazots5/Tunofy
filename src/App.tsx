@@ -10,14 +10,17 @@ import { RootNavigator } from '@navigation/RootNavigator';
 import { MiniPlayer } from './components/player/MiniPlayer';
 import { NoInternetState } from './components/common/NoInternetState';
 import { useNetworkStatus } from './hooks/useNetworkStatus';
+import { navigationRef, syncActiveRoute } from './navigation/navigationRef';
+import { useAppStore } from './store/useAppStore';
 
 const AppContent = () => {
   const { isDark, colors } = useTheme();
   const { isConnected } = useNetworkStatus();
+  const startupResolved = useAppStore((state) => state.startupResolved);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style={!startupResolved || isDark ? 'light' : 'dark'} />
       <RootNavigator />
       <MiniPlayer />
 
@@ -36,7 +39,11 @@ export default function App() {
     <GestureHandlerRootView style={styles.container}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <ThemeProvider>
-          <NavigationContainer>
+          <NavigationContainer
+            ref={navigationRef}
+            onReady={syncActiveRoute}
+            onStateChange={syncActiveRoute}
+          >
             <AppContent />
           </NavigationContainer>
         </ThemeProvider>

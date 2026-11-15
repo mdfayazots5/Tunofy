@@ -125,7 +125,8 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
 
 const styles = StyleSheet.create({
   sectionContainer: {
-    marginVertical: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
   horizontalListContent: {
     paddingHorizontal: spacing.lg,

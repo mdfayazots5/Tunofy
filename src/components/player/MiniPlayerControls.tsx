@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
-import { Play, Pause, X } from 'lucide-react-native';
+import { Play, Pause, Square } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { PlaybackState } from '../../types/station';
@@ -36,6 +36,8 @@ export const MiniPlayerControls: React.FC<MiniPlayerControlsProps> = ({
         onPress={onPlayPause}
         style={styles.button}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityRole="button"
+        accessibilityLabel={playbackState === 'playing' ? 'Pause playback' : 'Resume playback'}
       >
         {renderPlayPause()}
       </TouchableOpacity>
@@ -43,8 +45,10 @@ export const MiniPlayerControls: React.FC<MiniPlayerControlsProps> = ({
         onPress={onStop}
         style={styles.button}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityRole="button"
+        accessibilityLabel="Stop playback"
       >
-        <X size={20} color={colors.text.secondary} />
+        <Square size={18} color={colors.text.secondary} fill={colors.text.secondary} />
       </TouchableOpacity>
     </View>
   );

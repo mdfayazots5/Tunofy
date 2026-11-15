@@ -52,7 +52,8 @@ export const BrowseChipStrip: React.FC<BrowseChipStripProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginVertical: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
   listContent: {
     paddingHorizontal: spacing.lg,

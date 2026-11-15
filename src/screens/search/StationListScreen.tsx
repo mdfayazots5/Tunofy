@@ -97,7 +97,7 @@ export const StationListScreen: React.FC = () => {
         leftAction={
           <IconButton
             icon={<ChevronLeft size={24} color={colors.text.primary} />}
-            variant="ghost"
+            variant="glass"
             onPress={() => navigation.goBack()}
           />
         }

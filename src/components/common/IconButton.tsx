@@ -2,18 +2,19 @@ import React from 'react';
 import { TouchableOpacity, StyleSheet, ActivityIndicator, ViewStyle, TouchableOpacityProps } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { borderRadius, spacing } from '@theme/tokens';
+import { GlassSurface } from './GlassSurface';
 
 interface IconButtonProps extends TouchableOpacityProps {
   icon: React.ReactNode;
   loading?: boolean;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'glass';
   size?: 'sm' | 'md' | 'lg';
 }
 
 export const IconButton: React.FC<IconButtonProps> = ({
   icon,
   loading,
-  variant = 'primary',
+  variant = 'glass',
   size = 'md',
   disabled,
   style,
@@ -35,6 +36,12 @@ export const IconButton: React.FC<IconButtonProps> = ({
         };
       case 'ghost':
         return { backgroundColor: 'transparent' };
+      case 'glass':
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.border.main,
+        };
       default:
         return { backgroundColor: colors.brand.primary };
     }
@@ -55,6 +62,21 @@ export const IconButton: React.FC<IconButtonProps> = ({
 
   const variantStyles = getVariantStyles();
   const sizeStyles = getSizeStyles();
+
+  if (variant === 'glass') {
+    return (
+      <GlassSurface style={[styles.glassContainer, sizeStyles, style]} radius={borderRadius.full} intensity={52}>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          disabled={disabled || loading}
+          style={[styles.glassButton, disabled && { opacity: 0.5 }]}
+          {...props}
+        >
+          {loading ? <ActivityIndicator color={colors.brand.primary} /> : icon}
+        </TouchableOpacity>
+      </GlassSurface>
+    );
+  }
 
   return (
     <TouchableOpacity
@@ -77,6 +99,14 @@ export const IconButton: React.FC<IconButtonProps> = ({
 const styles = StyleSheet.create({
   container: {
     borderRadius: borderRadius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  glassContainer: {
+    padding: 0,
+  },
+  glassButton: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

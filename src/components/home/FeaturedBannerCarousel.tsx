@@ -117,7 +117,8 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginVertical: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
   slide: {
     width: width,
@@ -125,6 +126,6 @@ const styles = StyleSheet.create({
   },
   pagination: {
     marginTop: -spacing.xl,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
 });

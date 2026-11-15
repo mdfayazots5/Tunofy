@@ -4,6 +4,7 @@ import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Station } from '../../types/home';
 import { StationLogo } from './StationLogo';
+import { GlassSurface } from '../common/GlassSurface';
 
 interface TrendingCardProps {
   station: Station;
@@ -18,7 +19,7 @@ export const TrendingCard: React.FC<TrendingCardProps> = ({
 
   return (
     <TouchableOpacity
-      style={[styles.container, { backgroundColor: colors.surface.card }]}
+      style={styles.container}
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
     >
@@ -32,7 +33,7 @@ export const TrendingCard: React.FC<TrendingCardProps> = ({
           </View>
         )}
       </View>
-      <View style={styles.content}>
+      <GlassSurface style={styles.content} radius={0} intensity={24}>
         <Text
           style={[styles.name, { color: colors.text.primary, fontSize: typography.body.medium.size }]}
           numberOfLines={1}
@@ -45,7 +46,7 @@ export const TrendingCard: React.FC<TrendingCardProps> = ({
         >
           {station.genre}
         </Text>
-      </View>
+      </GlassSurface>
     </TouchableOpacity>
   );
 };
@@ -54,7 +55,8 @@ const styles = StyleSheet.create({
   container: {
     width: 120,
     borderRadius: borderRadius.md,
-    marginRight: spacing.md,
+    marginRight: spacing.sm,
+    overflow: 'hidden',
     ...shadows.sm,
   },
   imageContainer: {

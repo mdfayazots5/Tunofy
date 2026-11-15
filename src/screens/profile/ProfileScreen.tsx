@@ -1,9 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { History, Settings, User, Info, Shield, FileText } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
+import { AppHeader } from '../../components/layout/AppHeader';
 import { useProfileStore } from '../../store/useProfileStore';
 import { ProfileRoutes } from '../../navigation/navigation.constants';
 import { ProfileHeaderCard } from '../../components/profile/ProfileHeaderCard';
@@ -13,7 +13,6 @@ import { ABOUT_CONTENT } from '../../constants/staticContent';
 
 export const ProfileScreen: React.FC<any> = ({ navigation }) => {
   const { colors, typography } = useTheme();
-  const insets = useSafeAreaInsets();
   const profile = useProfileStore((state) => state.profile);
   const iconColor = colors.brand.primary;
 
@@ -30,8 +29,9 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
+      <AppHeader title="Profile" />
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: spacing.xxl }}
+        contentContainerStyle={{ paddingBottom: spacing.xxl }}
         showsVerticalScrollIndicator={false}
       >
         <ProfileHeaderCard

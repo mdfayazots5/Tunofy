@@ -1,6 +1,7 @@
 import { Station } from '../types/station';
 import { ExploreCountry, ExploreLanguage } from '../types/search';
 import { flagEmoji, titleCase } from '../constants/catalog';
+import { CURATED_STATIONS } from '../constants/curatedStations';
 
 /**
  * The only module that talks to the Radio Browser API (https://www.radio-browser.info).
@@ -52,6 +53,7 @@ type Params = Record<string, string | number | boolean | undefined>;
 let servers: string[] | null = null;
 const responseCache = new Map<string, { at: number; value: unknown }>();
 const stationCache = new Map<string, Station>();
+CURATED_STATIONS.forEach(({ station }) => stationCache.set(station.id, station));
 
 async function fetchJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
@@ -196,27 +198,84 @@ export interface StationQuery {
   tags?: string[];
   countryCode?: string;
   language?: string;
+  bitrateMin?: number;
   order?: StationOrder;
   limit?: number;
   offset?: number;
 }
 
+function curatedMatches(query: StationQuery): Station[] {
+  const searchTerms = query.name
+    ?.toLocaleLowerCase()
+    .split(/\s+/)
+    .filter((term) => !['fm', 'live', 'online', 'radio', 'station'].includes(term))
+    .filter(Boolean);
+
+  // Keep curated stations out of generic trending/recent lists. Include them when the
+  // user searches by name or narrows results to a station attribute.
+  const hasSearchIntent = Boolean(
+    searchTerms?.length || query.tag || query.tags?.length || query.countryCode || query.language,
+  );
+  if (!hasSearchIntent) return [];
+
+  return CURATED_STATIONS.filter(({ station, searchTerms: aliases }) => {
+    const fields = [station.name, station.genre, station.country, station.language, ...station.tags, ...aliases]
+      .join(' ')
+      .toLocaleLowerCase();
+    const isDirectNameMatch = Boolean(
+      searchTerms?.some((term) => ['mirchi', 'hyderabad', 'telangana', '98.3', '983'].includes(term)) &&
+        searchTerms.every((term) => fields.includes(term)),
+    );
+    if (searchTerms?.length && !isDirectNameMatch) return false;
+
+    // A direct station-name search is stronger than saved discovery filters. Keep the
+    // station discoverable, then let the screen disclose any language/quality mismatch.
+    if (isDirectNameMatch) return true;
+
+    if (query.countryCode && station.countryCode.toLowerCase() !== query.countryCode.toLowerCase()) {
+      return false;
+    }
+    if (query.language && !station.language.toLowerCase().includes(query.language.toLowerCase())) {
+      return false;
+    }
+    if (query.tag && !station.tags.some((tag) => tag.includes(query.tag!.toLowerCase()))) return false;
+    if (query.tags?.some((tag) => !station.tags.includes(tag.toLowerCase()))) return false;
+    if (query.bitrateMin && station.bitrate < query.bitrateMin) return false;
+    return true;
+  }).map(({ station }) => station);
+}
+
 /** Lists stations. Broken streams are always left out. */
 export async function findStations(query: StationQuery = {}): Promise<Station[]> {
   const { order, reverse } = ORDER_PARAMS[query.order ?? 'popularity'];
-  const raw = await request<RawStation[]>('/json/stations/search', {
-    name: query.name?.trim(),
-    tag: query.tag,
-    tagList: query.tags && query.tags.length > 0 ? query.tags.join(',') : undefined,
-    countrycode: query.countryCode,
-    language: query.language?.toLowerCase(),
-    order,
-    reverse,
-    limit: query.limit ?? 30,
-    offset: query.offset ?? 0,
-    hidebroken: true,
-  });
-  return mapStations(raw);
+  const curated = curatedMatches(query);
+  let raw: RawStation[];
+  try {
+    raw = await request<RawStation[]>('/json/stations/search', {
+      name: query.name?.trim(),
+      tag: query.tag,
+      tagList: query.tags && query.tags.length > 0 ? query.tags.join(',') : undefined,
+      countrycode: query.countryCode,
+      language: query.language?.toLowerCase(),
+      bitrateMin: query.bitrateMin && query.bitrateMin > 0 ? query.bitrateMin : undefined,
+      order,
+      reverse,
+      limit: query.limit ?? 30,
+      offset: query.offset ?? 0,
+      hidebroken: true,
+    });
+  } catch (error) {
+    if (curated.length > 0) return curated.slice(0, query.limit ?? 30);
+    throw error;
+  }
+
+  const directoryStations = mapStations(raw);
+  const curatedIds = new Set(curated.map((station) => station.id));
+  const combined = [...curated, ...directoryStations.filter((station) => !curatedIds.has(station.id))];
+  if (query.order === 'name') {
+    combined.sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return combined.slice(0, query.limit ?? 30);
 }
 
 /** One station by id. Uses what was already loaded when it can. */

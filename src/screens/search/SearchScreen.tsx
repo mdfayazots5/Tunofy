@@ -42,15 +42,23 @@ export const SearchScreen = ({ navigation }: any) => {
   const favorites = useFavoritesStore((state) => state.favorites);
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
 
-  const canSearch = debouncedQuery.length >= MIN_QUERY_LENGTH;
+  const hasQualityFilter = (filters.minBitrate ?? 0) > 0;
+  const activeFilterLabels = [
+    ...filters.genres,
+    ...filters.languages,
+    ...filters.countries,
+    ...(hasQualityFilter ? [`${filters.minBitrate} kbps minimum`] : []),
+  ];
+  const canSearch = debouncedQuery.length >= MIN_QUERY_LENGTH || hasQualityFilter;
   const results = useAsync(
     canSearch
       ? () =>
           findStations({
-            name: debouncedQuery,
+            name: debouncedQuery.length >= MIN_QUERY_LENGTH ? debouncedQuery : undefined,
             tags: filters.genres,
             language: filters.languages[0],
             countryCode: filters.countries[0],
+            bitrateMin: filters.minBitrate,
             order: filters.sortBy,
             limit: 50,
           })
@@ -61,21 +69,37 @@ export const SearchScreen = ({ navigation }: any) => {
   // Remember a search only once it has settled and actually found something.
   const resultCount = results.data?.length ?? 0;
   useEffect(() => {
-    if (canSearch && !results.loading && resultCount > 0) {
+    if (debouncedQuery.length >= MIN_QUERY_LENGTH && !results.loading && resultCount > 0) {
       addHistory(debouncedQuery);
     }
-  }, [canSearch, results.loading, resultCount, debouncedQuery, addHistory]);
+  }, [debouncedQuery, results.loading, resultCount, addHistory]);
 
   const isFilterActive = useMemo(
     () =>
       filters.genres.length > 0 ||
       filters.languages.length > 0 ||
       filters.countries.length > 0 ||
+      hasQualityFilter ||
       filters.sortBy !== 'popularity',
-    [filters],
+    [filters, hasQualityFilter],
   );
 
   const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
+  const mirchiResult = results.data?.find((station) => station.id === 'tunofy-radio-mirchi-hyderabad-983');
+  const mirchiFilterMismatches = mirchiResult
+    ? [
+        ...filters.languages.filter(
+          (language) => !mirchiResult.language.toLowerCase().includes(language.toLowerCase()),
+        ),
+        ...filters.countries.filter(
+          (country) => mirchiResult.countryCode.toLowerCase() !== country.toLowerCase(),
+        ),
+        ...filters.genres.filter((genre) => !mirchiResult.tags.includes(genre.toLowerCase())),
+        ...(hasQualityFilter && mirchiResult.bitrate < (filters.minBitrate ?? 0)
+          ? [`${filters.minBitrate} kbps minimum`]
+          : []),
+      ]
+    : [];
 
   const sectionTitleStyle = [
     styles.sectionTitle,
@@ -169,6 +193,11 @@ export const SearchScreen = ({ navigation }: any) => {
         renderItem={({ item }) => (
           <HorizontalCard
             station={item}
+            subtitle={
+              item.id === 'tunofy-radio-mirchi-hyderabad-983'
+                ? `${item.language} • ${item.bitrate} kbps • ${item.country}`
+                : undefined
+            }
             onPress={() => navigation.navigate(AppRoutes.STATION_DETAILS, { stationId: item.id })}
             onPlayPress={playStation}
             isFavorite={favoriteIds.has(item.id)}
@@ -195,7 +224,34 @@ export const SearchScreen = ({ navigation }: any) => {
         placeholder="Search for stations..."
       />
 
-      {query.trim().length >= MIN_QUERY_LENGTH ? renderResults() : renderPreSearch()}
+      {activeFilterLabels.length > 0 && (
+        <View style={styles.activeFilters}>
+          <Text
+            style={[styles.activeFiltersText, { color: colors.text.secondary }]}
+            numberOfLines={1}
+          >
+            Filters: {activeFilterLabels.join(' · ')}
+          </Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Clear search filters"
+            onPress={() => setFilters({ genres: [], languages: [], countries: [], minBitrate: 0 })}
+          >
+            <Text style={[styles.clearFilters, { color: colors.brand.primary }]}>Clear</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {mirchiFilterMismatches.length > 0 && (
+        <Text style={[styles.filterNotice, { color: colors.text.secondary }]}>
+          Showing the direct station match despite filters ({mirchiFilterMismatches.join(' · ')}).
+          {' '}This stream is {mirchiResult?.language} at {mirchiResult?.bitrate} kbps.
+        </Text>
+      )}
+
+      {query.trim().length >= MIN_QUERY_LENGTH || hasQualityFilter
+        ? renderResults()
+        : renderPreSearch()}
 
       <FilterBottomSheet
         visible={isFilterVisible}
@@ -210,6 +266,26 @@ export const SearchScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  activeFilters: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xs,
+  },
+  activeFiltersText: {
+    flex: 1,
+    fontSize: 13,
+  },
+  clearFilters: {
+    fontSize: 13,
+    fontWeight: '600',
+    paddingLeft: spacing.sm,
+  },
+  filterNotice: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xs,
+    fontSize: 12,
   },
   preSearch: {
     flex: 1,

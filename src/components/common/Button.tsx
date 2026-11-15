@@ -14,7 +14,7 @@ import { borderRadius, spacing } from '@theme/tokens';
 interface ButtonProps extends TouchableOpacityProps {
   label?: string;
   loading?: boolean;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'glass';
   size?: 'sm' | 'md' | 'lg';
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
@@ -57,6 +57,15 @@ export const Button: React.FC<ButtonProps> = ({
       case 'ghost':
         return {
           container: { backgroundColor: 'transparent' },
+          text: { color: colors.brand.primary },
+        };
+      case 'glass':
+        return {
+          container: {
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderWidth: 1,
+            borderColor: colors.border.main,
+          },
           text: { color: colors.brand.primary },
         };
       default:

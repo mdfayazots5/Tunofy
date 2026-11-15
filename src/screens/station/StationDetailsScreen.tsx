@@ -1,18 +1,18 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import {
   ActivityIndicator,
-  Animated,
   Linking,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { ChevronLeft, Play, Pause } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { AppHeader } from '../../components/layout/AppHeader';
+import { IconButton } from '../../components/common/IconButton';
 import { AppRoutes } from '../../navigation/navigation.constants';
 import { AppStackParamList } from '../../navigation/navigation.types';
 import { StationHero } from '../../components/station/StationHero';
@@ -51,44 +51,40 @@ export const StationDetailsScreen: React.FC = () => {
   const station = details.data;
   const similar = useAsync(station ? () => getSimilarStations(station) : null, [station?.id]);
 
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const headerOpacity = scrollY.interpolate({
-    inputRange: [150, 200],
-    outputRange: [0, 1],
-    extrapolate: 'clamp',
-  });
-
   const isCurrentStation = currentStationId === stationId;
   const isPlaying =
     isCurrentStation && (playbackState === 'playing' || playbackState === 'loading');
 
-  const backButton = (
-    <TouchableOpacity
-      style={[styles.backButton, { top: insets.top + 8 }]}
+  const backAction = (
+    <IconButton
+      icon={<ChevronLeft size={24} color={colors.text.primary} />}
+      variant="glass"
       onPress={() => navigation.goBack()}
       accessibilityLabel="Back"
-    >
-      <ChevronLeft size={28} color="#FFF" />
-    </TouchableOpacity>
+    />
   );
 
   if (details.loading) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.surface.main }]}>
-        {backButton}
-        <ActivityIndicator size="large" color={colors.brand.primary} />
+      <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
+        <AppHeader title="Station" leftAction={backAction} />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.brand.primary} />
+        </View>
       </View>
     );
   }
 
   if (!station) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.surface.main }]}>
-        {backButton}
-        <ErrorState
-          message={details.error ?? 'This station could not be loaded.'}
-          onRetry={details.reload}
-        />
+      <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
+        <AppHeader title="Station" leftAction={backAction} />
+        <View style={styles.centered}>
+          <ErrorState
+            message={details.error ?? 'This station could not be loaded.'}
+            onRetry={details.reload}
+          />
+        </View>
       </View>
     );
   }
@@ -112,49 +108,39 @@ export const StationDetailsScreen: React.FC = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-      <Animated.View
-        style={[
-          styles.stickyHeader,
-          {
-            backgroundColor: colors.surface.card,
-            opacity: headerOpacity,
-            paddingTop: insets.top,
-            height: insets.top + 56,
-          },
-        ]}
-      >
-        <View style={styles.headerContent}>
-          <Text
-            style={[styles.headerTitle, { color: colors.text.primary, fontSize: typography.size.md }]}
-            numberOfLines={1}
-          >
-            {station.name}
-          </Text>
-          <TouchableOpacity
+      <AppHeader
+        title={station.name}
+        leftAction={backAction}
+        rightAction={
+          <IconButton
+            icon={
+              isPlaying ? (
+                <Pause size={20} color="#FFF" fill="#FFF" />
+              ) : (
+                <Play size={20} color="#FFF" fill="#FFF" />
+              )
+            }
+            variant="primary"
             onPress={handlePlayPress}
-            style={[styles.headerPlay, { backgroundColor: colors.brand.primary }]}
-          >
-            {isPlaying ? (
-              <Pause size={16} color="#FFF" fill="#FFF" />
-            ) : (
-              <Play size={16} color="#FFF" fill="#FFF" />
-            )}
-          </TouchableOpacity>
-        </View>
-      </Animated.View>
+            accessibilityLabel={isPlaying ? 'Pause station' : 'Play station'}
+          />
+        }
+      />
 
-      {backButton}
-
-      <Animated.ScrollView
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
-          useNativeDriver: true,
-        })}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
-      >
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
         <StationHero logo={station.logo} name={station.name} />
 
-        <View style={[styles.content, { padding: spacing.lg, marginTop: spacing.xl }]}>
+        <View
+          style={[
+            styles.content,
+            {
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.md,
+              paddingBottom: spacing.lg,
+              marginTop: spacing.sm,
+            },
+          ]}
+        >
           <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.size.xxl }]}>
             {station.name}
           </Text>
@@ -225,7 +211,7 @@ export const StationDetailsScreen: React.FC = () => {
             </View>
           )}
         </View>
-      </Animated.ScrollView>
+      </ScrollView>
     </View>
   );
 };
@@ -239,43 +225,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
-  },
-  stickyHeader: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
-    justifyContent: 'center',
-    paddingHorizontal: 60,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerTitle: {
-    fontWeight: '700',
-    flex: 1,
-  },
-  headerPlay: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 12,
-  },
-  backButton: {
-    position: 'absolute',
-    left: 16,
-    zIndex: 20,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.35)',
   },
   content: {
     borderTopLeftRadius: 32,

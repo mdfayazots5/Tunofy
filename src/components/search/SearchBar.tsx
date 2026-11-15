@@ -4,6 +4,7 @@ import Animated, { FadeIn, FadeOut, Layout } from 'react-native-reanimated';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius } from '@theme/tokens';
 import { Search, X, SlidersHorizontal } from 'lucide-react-native';
+import { GlassSurface } from '../common/GlassSurface';
 
 interface SearchBarProps {
   value: string;
@@ -31,15 +32,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const { colors, typography } = useTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface.main }, containerStyle]}>
-      <View
+    <View style={[styles.container, containerStyle]}>
+      <GlassSurface
         style={[
           styles.inputContainer,
           {
-            backgroundColor: colors.surface.card,
-            borderColor: colors.border.main,
+            borderColor: colors.border.main + 'A0',
           },
         ]}
+        radius={borderRadius.lg}
+        intensity={38}
       >
         <Search size={20} color={colors.text.secondary} style={styles.searchIcon} />
         <TextInput
@@ -89,7 +91,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             </View>
           )}
         </View>
-      </View>
+      </GlassSurface>
     </View>
   );
 };

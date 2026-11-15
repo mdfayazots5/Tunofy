@@ -11,6 +11,8 @@ export interface FilterState {
   languages: string[];
   countries: string[];
   sortBy: 'popularity' | 'name' | 'recent';
+  /** Minimum listed stream bitrate in kbps. 0 means no bitrate filter. */
+  minBitrate?: number;
 }
 
 export interface ExploreGenre extends Category {

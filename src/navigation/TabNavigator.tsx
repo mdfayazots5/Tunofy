@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, Search, Heart, User } from 'lucide-react-native';
@@ -12,6 +13,7 @@ import { FavoritesScreen } from '../screens/favorites/FavoritesScreen';
 import { SearchStack } from './stacks/SearchStack';
 import { ProfileStack } from './stacks/ProfileStack';
 import { TabIcon } from '../components/common/TabIcon';
+import { GlassSurface } from '../components/common/GlassSurface';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -26,11 +28,22 @@ export const TabNavigator = () => {
         headerShown: false,
         tabBarActiveTintColor: colors.brand.primary,
         tabBarInactiveTintColor: colors.text.muted,
+        tabBarBackground: () => (
+          <GlassSurface
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            radius={0}
+            intensity={58}
+          />
+        ),
         tabBarStyle: {
-          backgroundColor: colors.surface.main,
-          borderTopColor: colors.border.subtle,
+          backgroundColor: 'transparent',
+          borderTopColor: colors.border.subtle + '80',
+          borderTopWidth: StyleSheet.hairlineWidth,
           height: TAB_BAR_HEIGHT + insets.bottom,
-          paddingBottom: insets.bottom + 6,
+          paddingTop: Platform.OS === 'ios' ? 6 : 0,
+          paddingBottom: insets.bottom + (Platform.OS === 'ios' ? 0 : 6),
+          elevation: 0,
         },
         sceneStyle: {
           paddingBottom: isVisible ? MINI_PLAYER_HEIGHT + MINI_PLAYER_MARGIN * 2 : 0,
