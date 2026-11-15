@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
-import { GENRES } from '../../mocks/profileOptions';
+import { GENRES } from '../../constants/catalog';
 
 interface MultiSelectGenrePickerProps {
   selectedGenres: string[];
@@ -21,7 +21,7 @@ export const MultiSelectGenrePicker: React.FC<MultiSelectGenrePickerProps> = ({
   return (
     <View style={styles.container}>
       <Text style={[styles.label, { color: colors.text.muted, fontSize: typography.body.small.size }]}>
-        FAVORITE GENRES
+        FAVOURITE GENRES (OPTIONAL)
       </Text>
       <View style={styles.grid}>
         {GENRES.map((genre) => {
@@ -48,7 +48,7 @@ export const MultiSelectGenrePicker: React.FC<MultiSelectGenrePickerProps> = ({
                   },
                 ]}
               >
-                {genre.label}
+                {genre.name}
               </Text>
               {isSelected && <Check size={14} color="#FFF" style={styles.check} />}
             </TouchableOpacity>

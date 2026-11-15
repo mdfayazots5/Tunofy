@@ -1,24 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import NetInfo, { NetInfoState } from '@react-native-community/netinfo';
 import { NetworkStatus } from '../types/edgeStates';
 
+/** `isConnected` is `null` until the phone has reported its state; treat that as "unknown". */
 export const useNetworkStatus = (): NetworkStatus => {
   const [status, setStatus] = useState<NetworkStatus>({
-    isConnected: true,
-    isInternetReachable: true,
+    isConnected: null,
+    isInternetReachable: null,
     type: null,
   });
 
   useEffect(() => {
-    // For demo purposes, we'll keep it connected
     const unsubscribe = NetInfo.addEventListener((state: NetInfoState) => {
       setStatus({
-        isConnected: true, // Force true
-        isInternetReachable: true, // Force true
+        isConnected: state.isConnected,
+        isInternetReachable: state.isInternetReachable,
         type: state.type,
       });
     });
-
     return () => unsubscribe();
   }, []);
 

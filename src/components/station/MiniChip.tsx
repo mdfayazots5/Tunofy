@@ -1,12 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Category } from '../../types/home';
 import { ChevronRight } from 'lucide-react-native';
 
 interface MiniChipProps {
-  item: Category | { id: string; name: string; icon?: any };
+  item: Category | { id: string; name: string };
   onPress?: (item: any) => void;
   isViewAll?: boolean;
 }
@@ -31,12 +31,6 @@ export const MiniChip: React.FC<MiniChipProps> = ({
       onPress={() => onPress?.(item)}
       activeOpacity={0.7}
     >
-      {!isViewAll && item.icon && (
-        <View style={styles.iconContainer}>
-          {/* Placeholder for icon if needed, or just use a generic one */}
-          <View style={[styles.placeholderIcon, { backgroundColor: colors.brand.secondary }]} />
-        </View>
-      )}
       <Text
         style={[
           styles.name,

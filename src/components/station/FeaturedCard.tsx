@@ -1,49 +1,55 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ImageBackground } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Banner } from '../../types/home';
-import { LinearGradient } from 'expo-linear-gradient';
+import { StationLogo } from './StationLogo';
 
 interface FeaturedCardProps {
   banner: Banner;
   onPress?: (banner: Banner) => void;
 }
 
-export const FeaturedCard: React.FC<FeaturedCardProps> = ({
-  banner,
-  onPress,
-}) => {
+/**
+ * A wide card for a featured station. Station logos are small, so the logo is used twice:
+ * blurred as the backdrop and sharp in the corner.
+ */
+export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) => {
   const { colors, typography } = useTheme();
+  const [backdropFailed, setBackdropFailed] = React.useState(false);
 
   return (
     <TouchableOpacity
-      style={[styles.container, { backgroundColor: colors.surface.card }]}
+      style={[styles.container, { backgroundColor: colors.brand.primary }]}
       onPress={() => onPress?.(banner)}
       activeOpacity={0.9}
     >
-      <ImageBackground
-        source={{ uri: banner.imageUrl }}
-        style={styles.image}
-        resizeMode="cover"
-      >
-        <LinearGradient
-          colors={['transparent', 'rgba(0,0,0,0.8)']}
-          style={styles.gradient}
-        >
-          <View style={styles.badge}>
-            <Text style={[styles.badgeText, { fontSize: typography.caption.size }]}>
+      {banner.imageUrl !== '' && !backdropFailed && (
+        <Image
+          source={{ uri: banner.imageUrl }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          blurRadius={24}
+          onError={() => setBackdropFailed(true)}
+        />
+      )}
+      <LinearGradient colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.85)']} style={styles.gradient}>
+        <StationLogo uri={banner.imageUrl} name={banner.title} style={styles.logo} letterSize={28} />
+        <View>
+          <View style={[styles.badge, { backgroundColor: colors.brand.primary }]}>
+            <Text style={[styles.badgeText, { fontSize: typography.caption.size }]} numberOfLines={1}>
               {banner.genre}
             </Text>
           </View>
-          <Text style={[styles.title, { color: '#FFFFFF', fontSize: typography.h2.size }]}>
+          <Text style={[styles.title, { fontSize: typography.h3.size }]} numberOfLines={1}>
             {banner.title}
           </Text>
-          <Text style={[styles.subtitle, { color: 'rgba(255,255,255,0.8)', fontSize: typography.body.medium.size }]}>
+          <Text style={[styles.subtitle, { fontSize: typography.body.medium.size }]} numberOfLines={1}>
             {banner.subtitle}
           </Text>
-        </LinearGradient>
-      </ImageBackground>
+        </View>
+      </LinearGradient>
     </TouchableOpacity>
   );
 };
@@ -56,17 +62,17 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadows.md,
   },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
   gradient: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     padding: spacing.lg,
   },
+  logo: {
+    width: 64,
+    height: 64,
+    borderRadius: borderRadius.md,
+  },
   badge: {
-    backgroundColor: 'rgba(242, 125, 38, 0.9)', // colors.brand.primary with opacity
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
@@ -79,10 +85,11 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   title: {
+    color: '#FFFFFF',
     fontWeight: 'bold',
     marginBottom: 4,
   },
   subtitle: {
-    opacity: 0.9,
+    color: 'rgba(255,255,255,0.85)',
   },
 });

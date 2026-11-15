@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { mmkvStorage } from './mmkvStorage';
+import { persist } from 'zustand/middleware';
+import { appStorage } from '../services/storage';
 import { SearchHistoryItem, FilterState } from '../types/search';
 
 interface SearchState {
@@ -46,7 +46,7 @@ export const useSearchStore = create<SearchState>()(
     }),
     {
       name: 'tunofy-search-storage',
-      storage: createJSONStorage(() => mmkvStorage),
+      storage: appStorage,
     }
   )
 );

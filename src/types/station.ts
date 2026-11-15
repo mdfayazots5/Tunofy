@@ -1,23 +1,26 @@
-import { Station } from './index';
-
-export interface StationDetail extends Station {
-  banner?: string;
-  description: string;
-  bitrate?: string;
-  quality?: 'SD' | 'HD' | 'Ultra';
-  tags: string[];
-  isFavorite?: boolean;
-  relatedStationIds: string[];
-  moreLikeThisIds: string[];
+export interface Station {
+  /** Radio Browser `stationuuid`. */
+  id: string;
+  name: string;
+  /** Station logo URL. Empty string when the station has none. */
+  logo: string;
+  /** First tag of the station, shown as its genre. */
+  genre: string;
+  country: string;
+  countryCode: string;
+  language: string;
+  /** The live stream address. */
   streamUrl: string;
+  homepage?: string;
+  tags: string[];
+  /** Bitrate in kbps; 0 when unknown. */
+  bitrate: number;
+  codec?: string;
+  votes: number;
+  rank?: number;
 }
+
+/** Kept as a name for screens that show one station in full. */
+export type StationDetail = Station;
 
 export type PlaybackState = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
-
-export interface PlaybackStatus {
-  state: PlaybackState;
-  isBuffering: boolean;
-  error?: string;
-  position?: number;
-  duration?: number;
-}

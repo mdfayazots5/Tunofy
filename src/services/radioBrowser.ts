@@ -1,0 +1,283 @@
+import { Station } from '../types/station';
+import { ExploreCountry, ExploreLanguage } from '../types/search';
+import { flagEmoji, titleCase } from '../constants/catalog';
+
+/**
+ * The only module that talks to the Radio Browser API (https://www.radio-browser.info).
+ * It is a free, public station directory and needs no key. Everything it returns is
+ * mapped to the app's own types here, so no screen ever sees the raw API shape.
+ */
+
+const USER_AGENT = 'Tunofy/1.0.0';
+const SERVER_LIST_URL = 'https://all.api.radio-browser.info/json/servers';
+const FALLBACK_SERVERS = [
+  'de1.api.radio-browser.info',
+  'de2.api.radio-browser.info',
+  'fi1.api.radio-browser.info',
+  'nl1.api.radio-browser.info',
+];
+const REQUEST_TIMEOUT_MS = 12000;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface RawStation {
+  stationuuid: string;
+  name: string;
+  url: string;
+  url_resolved: string;
+  homepage: string;
+  favicon: string;
+  tags: string;
+  country: string;
+  countrycode: string;
+  language: string;
+  votes: number;
+  codec: string;
+  bitrate: number;
+}
+
+interface RawCountry {
+  name: string;
+  iso_3166_1: string;
+  stationcount: number;
+}
+
+interface RawLanguage {
+  name: string;
+  iso_639: string | null;
+  stationcount: number;
+}
+
+type Params = Record<string, string | number | boolean | undefined>;
+
+let servers: string[] | null = null;
+const responseCache = new Map<string, { at: number; value: unknown }>();
+const stationCache = new Map<string, Station>();
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`Station directory answered ${response.status}`);
+    }
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/** The API asks clients to pick a server from its list instead of hard-coding one. */
+async function getServers(): Promise<string[]> {
+  if (servers) return servers;
+  try {
+    const list = await fetchJson<{ name: string }[]>(SERVER_LIST_URL);
+    const names = Array.from(new Set(list.map((entry) => entry.name).filter(Boolean)));
+    servers = names.length > 0 ? shuffle(names) : FALLBACK_SERVERS;
+  } catch {
+    servers = FALLBACK_SERVERS;
+  }
+  return servers;
+}
+
+function buildQuery(params: Params): string {
+  const parts = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+  return parts.length > 0 ? `?${parts.join('&')}` : '';
+}
+
+async function request<T>(path: string, params: Params = {}, useCache = true): Promise<T> {
+  const suffix = `${path}${buildQuery(params)}`;
+  const cached = responseCache.get(suffix);
+  if (useCache && cached && Date.now() - cached.at < CACHE_TTL_MS) {
+    return cached.value as T;
+  }
+
+  const hosts = await getServers();
+  let lastError: unknown = null;
+  for (const host of hosts) {
+    try {
+      const value = await fetchJson<T>(`https://${host}${suffix}`);
+      if (useCache) responseCache.set(suffix, { at: Date.now(), value });
+      return value;
+    } catch (e) {
+      lastError = e;
+    }
+  }
+
+  const aborted = lastError instanceof Error && lastError.name === 'AbortError';
+  throw new Error(
+    aborted
+      ? 'The station directory took too long to answer. Check your connection and try again.'
+      : 'Could not reach the station directory. Check your connection and try again.',
+  );
+}
+
+const PLAYLIST_FILE = /\.(m3u|pls|asx|xspf)(\?.*)?$/i;
+
+/**
+ * Picks the address to save for a station. `url_resolved` is the direct stream, which is
+ * what the player needs — but some hosts put a token in it that expires within minutes,
+ * which would break a saved favorite. When that is the case and the station's own `url`
+ * is a plain stream address (it simply redirects), the stable `url` is used instead.
+ */
+function pickStreamUrl(raw: RawStation): string {
+  const resolved = raw.url_resolved || raw.url;
+  const original = raw.url;
+  const resolvedHasQuery = resolved.includes('?');
+  if (original && resolvedHasQuery && !original.includes('?') && !PLAYLIST_FILE.test(original)) {
+    return original;
+  }
+  return resolved;
+}
+
+function mapStation(raw: RawStation): Station {
+  const tags = raw.tags
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  const station: Station = {
+    id: raw.stationuuid,
+    name: raw.name.trim() || 'Unnamed station',
+    logo: raw.favicon?.startsWith('http') ? raw.favicon : '',
+    genre: tags.length > 0 ? titleCase(tags[0]) : 'Radio',
+    country: raw.country || '',
+    countryCode: raw.countrycode || '',
+    language: titleCase((raw.language || '').split(',')[0].trim()),
+    streamUrl: pickStreamUrl(raw),
+    homepage: raw.homepage || undefined,
+    tags,
+    bitrate: raw.bitrate || 0,
+    codec: raw.codec || undefined,
+    votes: raw.votes || 0,
+  };
+  stationCache.set(station.id, station);
+  return station;
+}
+
+function mapStations(rawList: RawStation[]): Station[] {
+  const seen = new Set<string>();
+  const result: Station[] = [];
+  for (const raw of rawList) {
+    if (!raw.stationuuid || seen.has(raw.stationuuid)) continue;
+    if (!(raw.url_resolved || raw.url)) continue;
+    seen.add(raw.stationuuid);
+    result.push(mapStation(raw));
+  }
+  return result;
+}
+
+export type StationOrder = 'popularity' | 'trending' | 'name' | 'recent';
+
+const ORDER_PARAMS: Record<StationOrder, { order: string; reverse: boolean }> = {
+  popularity: { order: 'clickcount', reverse: true },
+  trending: { order: 'clicktrend', reverse: true },
+  name: { order: 'name', reverse: false },
+  recent: { order: 'changetimestamp', reverse: true },
+};
+
+export interface StationQuery {
+  name?: string;
+  tag?: string;
+  /** Several tags; a station must carry all of them. */
+  tags?: string[];
+  countryCode?: string;
+  language?: string;
+  order?: StationOrder;
+  limit?: number;
+  offset?: number;
+}
+
+/** Lists stations. Broken streams are always left out. */
+export async function findStations(query: StationQuery = {}): Promise<Station[]> {
+  const { order, reverse } = ORDER_PARAMS[query.order ?? 'popularity'];
+  const raw = await request<RawStation[]>('/json/stations/search', {
+    name: query.name?.trim(),
+    tag: query.tag,
+    tagList: query.tags && query.tags.length > 0 ? query.tags.join(',') : undefined,
+    countrycode: query.countryCode,
+    language: query.language?.toLowerCase(),
+    order,
+    reverse,
+    limit: query.limit ?? 30,
+    offset: query.offset ?? 0,
+    hidebroken: true,
+  });
+  return mapStations(raw);
+}
+
+/** One station by id. Uses what was already loaded when it can. */
+export async function getStation(id: string): Promise<Station> {
+  const cached = stationCache.get(id);
+  if (cached) return cached;
+  const raw = await request<RawStation[]>(`/json/stations/byuuid/${encodeURIComponent(id)}`);
+  const [station] = mapStations(raw);
+  if (!station) {
+    throw new Error('This station is no longer listed in the directory.');
+  }
+  return station;
+}
+
+/** Stations that share the given station's first tag, without the station itself. */
+export async function getSimilarStations(station: Station, limit = 12): Promise<Station[]> {
+  const tag = station.tags[0];
+  const list = tag
+    ? await findStations({ tag, limit: limit + 1 })
+    : await findStations({ countryCode: station.countryCode, limit: limit + 1 });
+  return list.filter((other) => other.id !== station.id).slice(0, limit);
+}
+
+export async function getCountries(): Promise<ExploreCountry[]> {
+  const raw = await request<RawCountry[]>('/json/countries', {
+    order: 'stationcount',
+    reverse: true,
+    hidebroken: true,
+  });
+  return raw
+    .filter((country) => country.name && country.iso_3166_1 && country.stationcount > 0)
+    .map((country) => ({
+      id: country.iso_3166_1.toUpperCase(),
+      name: country.name,
+      type: 'country' as const,
+      flag: flagEmoji(country.iso_3166_1),
+      stationCount: country.stationcount,
+    }));
+}
+
+export async function getLanguages(limit = 120): Promise<ExploreLanguage[]> {
+  const raw = await request<RawLanguage[]>('/json/languages', {
+    order: 'stationcount',
+    reverse: true,
+    hidebroken: true,
+    limit,
+  });
+  return raw
+    .filter((language) => language.name && language.stationcount > 0)
+    .map((language) => ({
+      id: language.name,
+      name: titleCase(language.name),
+      type: 'language' as const,
+      stationCount: language.stationcount,
+    }));
+}
+
+/**
+ * Tells the directory a station was played. The API asks every client to do this; it is
+ * what keeps the popularity lists meaningful. A failure here never affects playback.
+ */
+export function reportStationClick(id: string): void {
+  request<unknown>(`/json/url/${encodeURIComponent(id)}`, {}, false).catch(() => undefined);
+}

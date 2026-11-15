@@ -43,7 +43,7 @@ export const SearchCategoryCard: React.FC<SearchCategoryCardProps> = ({
       onPress={onPress}
       activeOpacity={0.7}
     >
-      <View style={[styles.iconContainer, { backgroundColor: colors.brand.secondary }]}>
+      <View style={[styles.iconContainer, { backgroundColor: colors.brand.accent }]}>
         {getIcon()}
       </View>
       <Text style={[styles.label, { color: colors.text.primary, fontSize: typography.body.medium.size }]}>

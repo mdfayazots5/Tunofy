@@ -1,46 +1,43 @@
 import { useNavigationState } from '@react-navigation/native';
 import { usePlayerStore } from '../store/usePlayerStore';
-import { RootRoutes, AuthRoutes, AppRoutes } from './navigation.constants';
+import { AppRoutes, RootRoutes } from './navigation.constants';
 
 const EXCLUDED_ROUTES: string[] = [
   RootRoutes.SPLASH,
   RootRoutes.ONBOARDING,
-  AuthRoutes.WELCOME,
-  AuthRoutes.LOGIN,
-  AuthRoutes.REGISTER,
-  AuthRoutes.FORGOT_PASSWORD,
-  AuthRoutes.RESET_PASSWORD,
+  RootRoutes.YOUR_DETAILS,
   AppRoutes.FULL_PLAYER,
 ];
 
+interface ActiveRoute {
+  name: string;
+  /** True while the tab bar is on screen. */
+  isTab: boolean;
+}
+
+function getActiveRoute(navState: any): ActiveRoute {
+  const route = navState.routes[navState.index ?? 0];
+  if (route.state) {
+    return getActiveRoute(route.state);
+  }
+  return { name: route.name, isTab: false };
+}
+
+function findTabsState(navState: any): boolean {
+  const route = navState.routes[navState.index ?? 0];
+  if (route.name === AppRoutes.TABS) return true;
+  return route.state ? findTabsState(route.state) : false;
+}
+
 export const useMiniPlayerVisibility = () => {
-  const { currentStation, playbackState } = usePlayerStore();
-  
+  const hasStation = usePlayerStore((state) => state.currentStation !== null);
   const navigationState = useNavigationState((state) => state);
 
   if (!navigationState) return { isVisible: false, isTabVisible: false };
 
-  // Recursive function to find the active route name in nested navigators
-  const getActiveRoute = (navState: any): { name: string; isTab: boolean } => {
-    const route = navState.routes[navState.index];
-    
-    // Check if this route is the 'Tabs' navigator
-    const isTab = route.name === AppRoutes.TABS;
-    
-    if (route.state) {
-      const child = getActiveRoute(route.state);
-      return { name: child.name, isTab: isTab || child.isTab };
-    }
-    return { name: route.name, isTab };
-  };
-
-  const { name: currentRouteName, isTab: isTabVisible } = getActiveRoute(navigationState);
-
-  const isPlaybackActive = currentStation !== null && playbackState !== 'idle';
-  const isRouteAllowed = !EXCLUDED_ROUTES.includes(currentRouteName as any);
-
+  const { name } = getActiveRoute(navigationState);
   return {
-    isVisible: isPlaybackActive && isRouteAllowed,
-    isTabVisible,
+    isVisible: hasStation && !EXCLUDED_ROUTES.includes(name),
+    isTabVisible: findTabsState(navigationState),
   };
 };

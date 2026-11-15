@@ -5,7 +5,6 @@ import { ChevronLeft } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { StaticInfoHeader } from '../../components/common/StaticInfoHeader';
-import { SocialLinkRow } from '../../components/common/SocialLinkRow';
 import { ABOUT_CONTENT } from '../../constants/staticContent';
 
 export const AboutScreen: React.FC<any> = ({ navigation }) => {
@@ -39,10 +38,8 @@ export const AboutScreen: React.FC<any> = ({ navigation }) => {
           <View style={[styles.divider, { backgroundColor: colors.border.subtle }]} />
 
           <Text style={[styles.team, { color: colors.text.muted, fontSize: typography.body.medium.size }]}>
-            {ABOUT_CONTENT.team}
+            {ABOUT_CONTENT.stationSource}
           </Text>
-
-          <SocialLinkRow links={ABOUT_CONTENT.socialLinks} />
 
           <View style={styles.versionContainer}>
             <Text style={[styles.versionLabel, { color: colors.text.muted, fontSize: typography.caption.size }]}>

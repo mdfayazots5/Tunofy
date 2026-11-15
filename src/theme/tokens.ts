@@ -111,11 +111,9 @@ export const lightColors = {
   background: '#F5F5FA',
   card: '#FFFFFF',
   error: '#F44336',
-  success: '#4CAF50',
-  surface: '#F0F0F5',
+  success: '#4CAF50',
   textSecondary: '#5F5F6E',
-  textMuted: '#9E9EAE',
-  border: '#E0E0E6',
+  textMuted: '#9E9EAE',
 } as const;
 
 export const darkColors = {
@@ -150,9 +148,7 @@ export const darkColors = {
   background: '#0F0F14',
   card: '#1A1A24',
   error: '#EF5350',
-  success: '#66BB6A',
-  surface: '#1A1A24',
+  success: '#66BB6A',
   textSecondary: '#A0A0B0',
-  textMuted: '#6E6E7E',
-  border: '#2A2A36',
+  textMuted: '#6E6E7E',
 } as const;

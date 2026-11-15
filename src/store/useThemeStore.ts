@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { mmkvStorage } from '@utils/storage';
+import { persist } from 'zustand/middleware';
+import { appStorage } from '../services/storage';
 import { ThemeMode } from '@theme/types';
 
 interface ThemeState {
@@ -16,7 +16,7 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'theme-storage',
-      storage: createJSONStorage(() => mmkvStorage),
+      storage: appStorage,
     }
   )
 );

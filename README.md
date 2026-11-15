@@ -1,20 +1,27 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Tunofy
 
-# Run and deploy your AI Studio app
+A mobile app (Android and iPhone) for listening to live radio stations from around the
+world. Built with Expo and React Native.
 
-This contains everything you need to run your app locally.
+- No account and no backend. Favorites, listening history and the user's details are saved
+  on the phone only.
+- Stations come from the free [Radio Browser](https://www.radio-browser.info) directory.
 
-View your app in AI Studio: https://ai.studio/apps/4ddd3f52-e563-493b-8613-4a48dd7032d2
+## Run it
 
-## Run Locally
+**You need:** Node.js 20 or newer, Android Studio (for the Android SDK), and an Android
+phone with USB debugging on, or an Android emulator.
 
-**Prerequisites:**  Node.js
+```bash
+npm install
+npm run android
+```
 
+The first build takes several minutes. After that, `npm start` is enough to reload code
+changes onto the installed app.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Project docs
+
+- [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) — what the app is, its flow and screens, and
+  the decisions already made.
+- [CLAUDE.md](CLAUDE.md) — architecture, rules and the working checklist.

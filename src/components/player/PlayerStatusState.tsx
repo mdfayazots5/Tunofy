@@ -16,11 +16,11 @@ export const PlayerStatusState: React.FC<PlayerStatusStateProps> = ({ type, mess
 
   return (
     <View style={[styles.container, { gap: spacing.md }]}>
-      <Icon size={48} color={colors.error} />
-      <Text style={[styles.message, { color: colors.text, fontSize: typography.size.md }]}>{message}</Text>
+      <Icon size={32} color={colors.error} />
+      <Text style={[styles.message, { color: '#FFF', fontSize: typography.size.sm }]}>{message}</Text>
       <TouchableOpacity
         onPress={onRetry}
-        style={[styles.retryButton, { backgroundColor: colors.surface, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm }]}
+        style={[styles.retryButton, { backgroundColor: colors.surface.card, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm }]}
       >
         <RefreshCw size={18} color={colors.primary} style={{ marginRight: spacing.xs }} />
         <Text style={[styles.retryText, { color: colors.primary, fontSize: typography.size.sm }]}>Try Again</Text>

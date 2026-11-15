@@ -1,71 +1,40 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
-import { ThemeProvider } from '@theme/ThemeProvider';
-import { RootNavigator } from '@navigation/RootNavigator';
 import { StatusBar } from 'expo-status-bar';
-import { View, StyleSheet, Text } from 'react-native';
-import { useTheme } from '@theme/ThemeProvider';
+import NetInfo from '@react-native-community/netinfo';
+import { ThemeProvider, useTheme } from '@theme/ThemeProvider';
+import { RootNavigator } from '@navigation/RootNavigator';
 import { MiniPlayer } from './components/player/MiniPlayer';
-
-import { useAppStore } from './store/useAppStore';
-import { useNetworkStatus } from './hooks/useNetworkStatus';
 import { NoInternetState } from './components/common/NoInternetState';
-import { MaintenancePrompt } from './components/common/MaintenancePrompt';
-import { AppUpdatePrompt } from './components/common/AppUpdatePrompt';
-import { SessionExpiredPrompt } from './components/common/SessionExpiredPrompt';
+import { useNetworkStatus } from './hooks/useNetworkStatus';
 
 const AppContent = () => {
-  const { isDark } = useTheme();
+  const { isDark, colors } = useTheme();
   const { isConnected } = useNetworkStatus();
-  const { 
-    isMaintenance, 
-    isUpdateRequired, 
-    isSessionExpired,
-    setUpdateRequired,
-    setSessionExpired
-  } = useAppStore();
-
-  if (!isConnected) {
-    return <NoInternetState onRetry={() => {}} />;
-  }
-
-  if (isMaintenance) {
-    return <MaintenancePrompt onRefresh={() => {}} estimatedTime="2:00 PM" />;
-  }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <RootNavigator />
       <MiniPlayer />
-      
-      <AppUpdatePrompt 
-        visible={isUpdateRequired} 
-        onUpdate={() => {}} 
-        onLater={() => setUpdateRequired(false)} 
-      />
-      
-      <SessionExpiredPrompt 
-        visible={isSessionExpired} 
-        onSignIn={() => setSessionExpired(false)} 
-      />
+
+      {/* Radio needs a connection. Shown over the app so nothing is lost when it returns. */}
+      {isConnected === false && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface.main }]}>
+          <NoInternetState onRetry={() => NetInfo.refresh()} />
+        </View>
+      )}
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-
 export default function App() {
   return (
     <GestureHandlerRootView style={styles.container}>
-      <SafeAreaProvider initialMetrics={initialWindowMetrics} style={styles.container}>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <ThemeProvider>
           <NavigationContainer>
             <AppContent />
@@ -75,3 +44,9 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});

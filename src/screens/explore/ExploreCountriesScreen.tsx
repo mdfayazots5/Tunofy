@@ -3,8 +3,8 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   FlatList,
+  ActivityIndicator,
   SectionList,
 } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
@@ -12,20 +12,25 @@ import { spacing, borderRadius } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { SearchBar } from '../../components/search/SearchBar';
 import { CountryCard } from '../../components/explore/CountryCard';
-import { EXPLORE_COUNTRIES } from '../../mocks/searchData';
+import { useAsync } from '../../hooks/useAsync';
+import { getCountries } from '../../services/radioBrowser';
+import { AppRoutes } from '../../navigation/navigation.constants';
+import { ErrorState } from '../../components/feedback/ErrorState';
 import { ChevronLeft, LayoutGrid, List } from 'lucide-react-native';
 import { IconButton } from '../../components/common/IconButton';
 
 export const ExploreCountriesScreen = ({ navigation }: any) => {
   const { colors, typography } = useTheme();
   const [query, setQuery] = useState('');
+  const source = useAsync(() => getCountries(), []);
+  const all = source.data;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const filteredCountries = useMemo(() => {
-    return EXPLORE_COUNTRIES.filter((c) =>
+    return (all ?? []).filter((c) =>
       c.name.toLowerCase().includes(query.toLowerCase())
     );
-  }, [query]);
+  }, [all, query]);
 
   const groupedCountries = useMemo(() => {
     const groups: { [key: string]: any[] } = {};
@@ -43,7 +48,7 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
   }, [filteredCountries]);
 
   const handleCountryPress = (country: any) => {
-    navigation.navigate('FilteredStationList', {
+    navigation.navigate(AppRoutes.STATION_LIST, {
       type: 'country',
       id: country.id,
       label: country.name,
@@ -54,8 +59,14 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
     <CountryCard country={item} variant={viewMode} onPress={handleCountryPress} />
   );
 
+  const status = source.loading ? (
+    <ActivityIndicator style={{ marginTop: spacing.xl }} size="large" color={colors.brand.primary} />
+  ) : source.error ? (
+    <ErrorState message={source.error} onRetry={source.reload} />
+  ) : null;
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface.main }]}>
+    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
       <AppHeader
         title="Explore Countries"
         leftAction={
@@ -79,6 +90,7 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
         placeholder="Search countries..."
       />
 
+      {status}
       {viewMode === 'grid' ? (
         <FlatList
           data={filteredCountries}
@@ -106,7 +118,7 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
           showsVerticalScrollIndicator={false}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 };
 

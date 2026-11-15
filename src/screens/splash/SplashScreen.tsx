@@ -3,10 +3,19 @@ import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { useAppStore } from '../../store/useAppStore';
+import { useProfileStore } from '../../store/useProfileStore';
+import { useFavoritesStore } from '../../store/useFavoritesStore';
+import { useHistoryStore } from '../../store/useHistoryStore';
+import { useSearchStore } from '../../store/useSearchStore';
+import { useThemeStore } from '../../store/useThemeStore';
+import { waitForHydration } from '../../services/storage';
+
+/** Keep the logo on screen at least this long so it never just flashes. */
+const MIN_SPLASH_MS = 700;
 
 export const SplashScreen = () => {
   const { colors, typography } = useTheme();
-  const { setStartupResolved } = useAppStore();
+  const setStartupResolved = useAppStore((state) => state.setStartupResolved);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -27,26 +36,37 @@ export const SplashScreen = () => {
           toValue: 1.2,
           duration: 1000,
           useNativeDriver: true,
-          easing: Easing.inOut(Easing.sine),
+          easing: Easing.inOut(Easing.sin),
         }),
         Animated.timing(pulseAnim, {
           toValue: 1,
           duration: 1000,
           useNativeDriver: true,
-          easing: Easing.inOut(Easing.sine),
+          easing: Easing.inOut(Easing.sin),
         }),
       ])
     );
     
     pulseLoop.start();
 
-    // Startup logic
-    const timer = setTimeout(() => {
-      setStartupResolved(true);
-    }, 500);
+    // Startup: wait until everything saved on the phone has been read back, so the app
+    // never decides "first launch" before it knows whether the user has been here before.
+    let cancelled = false;
+    const minimumDelay = new Promise<void>((resolve) => setTimeout(resolve, MIN_SPLASH_MS));
+    const savedDataLoaded = waitForHydration([
+      useAppStore,
+      useProfileStore,
+      useFavoritesStore,
+      useHistoryStore,
+      useSearchStore,
+      useThemeStore,
+    ]);
+    Promise.all([minimumDelay, savedDataLoaded]).then(() => {
+      if (!cancelled) setStartupResolved(true);
+    });
 
     return () => {
-      clearTimeout(timer);
+      cancelled = true;
       pulseLoop.stop();
     };
   }, [fadeAnim, pulseAnim, setStartupResolved]);

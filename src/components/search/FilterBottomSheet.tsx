@@ -6,7 +6,6 @@ import {
   Modal,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
@@ -14,7 +13,9 @@ import { X } from 'lucide-react-native';
 import { FilterChip } from './FilterChip';
 import { Button } from '@components/common/Button';
 import { FilterState } from '../../types/search';
-import { GENRES, LANGUAGES, COUNTRIES } from '../../mocks/homeData';
+import { GENRES } from '../../constants/catalog';
+import { useAsync } from '../../hooks/useAsync';
+import { getCountries, getLanguages } from '../../services/radioBrowser';
 
 interface FilterBottomSheetProps {
   visible: boolean;
@@ -31,14 +32,25 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
 }) => {
   const { colors, typography } = useTheme();
   const [tempFilters, setTempFilters] = useState<FilterState>(initialFilters);
+  const languages = useAsync(() => getLanguages(), []);
+  const countries = useAsync(() => getCountries(), []);
+
+  // Start from the saved filters every time the sheet opens.
+  React.useEffect(() => {
+    if (visible) setTempFilters(initialFilters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const toggleFilter = (type: keyof FilterState, value: string) => {
     setTempFilters((prev) => {
       const current = prev[type] as string[];
       const exists = current.includes(value);
+      // Several genres can be combined; language and country are one choice each.
       const next = exists
         ? current.filter((v) => v !== value)
-        : [...current, value];
+        : type === 'genres'
+          ? [...current, value]
+          : [value];
       return { ...prev, [type]: next };
     });
   };
@@ -57,7 +69,8 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
     onClose();
   };
 
-  const renderSection = (title: string, data: any[], type: keyof FilterState) => (
+  const renderSection = (title: string, data: any[], type: keyof FilterState) =>
+    data.length === 0 ? null : (
     <View style={styles.section}>
       <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
         {title}
@@ -67,8 +80,8 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
           <FilterChip
             key={item.id}
             label={item.name}
-            selected={(tempFilters[type] as string[]).includes(item.name)}
-            onPress={() => toggleFilter(type, item.name)}
+            selected={(tempFilters[type] as string[]).includes(item.id)}
+            onPress={() => toggleFilter(type, item.id)}
           />
         ))}
       </View>
@@ -83,7 +96,7 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
       onRequestClose={onClose}
     >
       <View style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.surface.main }]}>
+        <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
           <View style={[styles.header, { borderBottomColor: colors.border.main }]}>
             <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.h2.size }]}>
               Filters
@@ -95,8 +108,8 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
 
           <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
             {renderSection('Genres', GENRES, 'genres')}
-            {renderSection('Languages', LANGUAGES, 'languages')}
-            {renderSection('Countries', COUNTRIES, 'countries')}
+            {renderSection('Language', (languages.data ?? []).slice(0, 16), 'languages')}
+            {renderSection('Country', (countries.data ?? []).slice(0, 16), 'countries')}
 
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
@@ -129,7 +142,7 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
               style={[styles.footerButton, { flex: 2 }]}
             />
           </View>
-        </SafeAreaView>
+        </View>
       </View>
     </Modal>
   );

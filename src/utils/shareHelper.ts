@@ -1,20 +1,14 @@
-import { Share, Platform } from 'react-native';
+import { Share } from 'react-native';
+import { Station } from '../types/station';
 
-export const shareStation = async (name: string, id: string) => {
-  const url = `https://tunofy.app/station/${id}`;
-  const message = Platform.OS === 'ios' 
-    ? `Check out ${name} on Tunofy!` 
-    : `Check out ${name} on Tunofy! Listen live at: ${url}`;
-
+/** Opens the phone's share sheet for a station. Shares the station's own website when it has one. */
+export const shareStation = async (station: Station): Promise<void> => {
+  const message = station.homepage
+    ? `I'm listening to ${station.name} on Tunofy: ${station.homepage}`
+    : `I'm listening to ${station.name} on Tunofy.`;
   try {
-    const result = await Share.share({
-      title: name,
-      message: message,
-      url: url,
-    });
-    return result;
-  } catch (error) {
-    console.error('Error sharing station:', error);
-    return null;
+    await Share.share({ title: station.name, message });
+  } catch {
+    // The user closed the share sheet, or sharing is unavailable. Nothing to recover.
   }
 };

@@ -1,24 +1,17 @@
 import { create } from 'zustand';
-import { StationDetail, PlaybackState } from '../types/station';
+import { PlaybackState, Station } from '../types/station';
 
 interface PlayerState {
-  currentStation: StationDetail | null;
+  currentStation: Station | null;
   playbackState: PlaybackState;
   isBuffering: boolean;
   error: string | null;
-  isMuted: boolean;
-  volume: number;
-  
-  // Actions
-  playStation: (station: StationDetail) => void;
-  pausePlayback: () => void;
-  resumePlayback: () => void;
-  stopPlayback: () => void;
+
+  /** Called by the audio service only. Screens start playback through `useAudioPlayer`. */
+  setStation: (station: Station) => void;
   setPlaybackState: (state: PlaybackState) => void;
   setBuffering: (isBuffering: boolean) => void;
-  setError: (error: string | null) => void;
-  toggleMute: () => void;
-  setVolume: (volume: number) => void;
+  setError: (error: string) => void;
   clearPlayer: () => void;
 }
 
@@ -27,26 +20,12 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   playbackState: 'idle',
   isBuffering: false,
   error: null,
-  isMuted: false,
-  volume: 1.0,
 
-  playStation: (station) => set({ 
-    currentStation: station, 
-    playbackState: 'loading', 
-    error: null 
-  }),
-  pausePlayback: () => set({ playbackState: 'paused' }),
-  resumePlayback: () => set({ playbackState: 'playing' }),
-  stopPlayback: () => set({ playbackState: 'idle' }),
-  setPlaybackState: (state) => set({ playbackState: state }),
+  setStation: (station) =>
+    set({ currentStation: station, playbackState: 'loading', isBuffering: true, error: null }),
+  setPlaybackState: (state) => set({ playbackState: state, error: null }),
   setBuffering: (isBuffering) => set({ isBuffering }),
-  setError: (error) => set({ error, playbackState: error ? 'error' : 'idle' }),
-  toggleMute: () => set((state) => ({ isMuted: !state.isMuted })),
-  setVolume: (volume) => set({ volume }),
-  clearPlayer: () => set({ 
-    currentStation: null, 
-    playbackState: 'idle', 
-    isBuffering: false, 
-    error: null 
-  }),
+  setError: (error) => set({ error, playbackState: 'error', isBuffering: false }),
+  clearPlayer: () =>
+    set({ currentStation: null, playbackState: 'idle', isBuffering: false, error: null }),
 }));

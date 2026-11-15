@@ -3,15 +3,16 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
 import { UserProfile } from '../../types/profile';
+import { genreLabel, titleCase } from '../../constants/catalog';
 
 interface PreferenceSummaryCardProps {
-  user: UserProfile | null;
+  profile: UserProfile | null;
 }
 
-export const PreferenceSummaryCard: React.FC<PreferenceSummaryCardProps> = ({ user }) => {
+export const PreferenceSummaryCard: React.FC<PreferenceSummaryCardProps> = ({ profile }) => {
   const { colors, typography } = useTheme();
 
-  if (!user) return null;
+  if (!profile) return null;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface.card }]}>
@@ -21,7 +22,7 @@ export const PreferenceSummaryCard: React.FC<PreferenceSummaryCardProps> = ({ us
             Language
           </Text>
           <Text style={[styles.value, { color: colors.text.primary, fontSize: typography.body.medium.size }]}>
-            {user.preferredLanguage}
+            {titleCase(profile.language)}
           </Text>
         </View>
         <View style={[styles.divider, { backgroundColor: colors.border.subtle }]} />
@@ -30,7 +31,7 @@ export const PreferenceSummaryCard: React.FC<PreferenceSummaryCardProps> = ({ us
             Country
           </Text>
           <Text style={[styles.value, { color: colors.text.primary, fontSize: typography.body.medium.size }]}>
-            {user.preferredCountry}
+            {profile.countryName}
           </Text>
         </View>
       </View>
@@ -42,10 +43,15 @@ export const PreferenceSummaryCard: React.FC<PreferenceSummaryCardProps> = ({ us
           Favorite Genres
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.genresScroll}>
-          {user.favoriteGenres.map((genre) => (
+          {profile.favoriteGenres.length === 0 && (
+            <Text style={{ color: colors.text.secondary, fontSize: typography.body.small.size }}>
+              None chosen yet
+            </Text>
+          )}
+          {profile.favoriteGenres.map((genre) => (
             <View key={genre} style={[styles.genreChip, { backgroundColor: colors.brand.primary + '15' }]}>
               <Text style={[styles.genreText, { color: colors.brand.primary, fontSize: typography.body.small.size }]}>
-                {genre}
+                {genreLabel(genre)}
               </Text>
             </View>
           ))}

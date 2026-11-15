@@ -1,12 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, FlatList, Dimensions, Animated, ViewToken } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Dimensions, Animated, ViewToken } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@theme/ThemeProvider';
-import { spacing } from '@theme/tokens';
+import { spacing, lightColors } from '@theme/tokens';
 import { Button } from '@components/common/Button';
 import { useAppStore } from '../../store/useAppStore';
 import { Music, Globe, Radio } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
+const ICON_COLOR = lightColors.brand.primary;
 
 interface OnboardingItem {
   id: string;
@@ -19,26 +21,27 @@ const ONBOARDING_DATA: OnboardingItem[] = [
   {
     id: '1',
     title: 'Thousands of Radio Stations',
-    description: 'Access over 50,000 radio stations from all around the world in one place.',
-    icon: <Radio size={120} color="#F27D26" />,
+    description: 'Tens of thousands of live radio stations from all around the world, in one place.',
+    icon: <Radio size={120} color={ICON_COLOR} />,
   },
   {
     id: '2',
     title: 'Discover by Genre, Country & Language',
-    description: 'Find exactly what you want to hear with our powerful search and discovery tools.',
-    icon: <Globe size={120} color="#F27D26" />,
+    description: 'Find what you want to hear by genre, by country or by language.',
+    icon: <Globe size={120} color={ICON_COLOR} />,
   },
   {
     id: '3',
     title: 'Listen Live, Anywhere',
-    description: 'Enjoy high-quality audio streaming wherever you are, on any device.',
-    icon: <Music size={120} color="#F27D26" />,
+    description: 'Keep listening with the screen off, and save your favorite stations on your phone.',
+    icon: <Music size={120} color={ICON_COLOR} />,
   },
 ];
 
 export const OnboardingScreen = () => {
   const { colors, typography } = useTheme();
-  const { setOnboardingSeen } = useAppStore();
+  const insets = useSafeAreaInsets();
+  const setOnboardingSeen = useAppStore((state) => state.setOnboardingSeen);
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
@@ -80,7 +83,12 @@ export const OnboardingScreen = () => {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface.main }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface.main, paddingTop: insets.top, paddingBottom: insets.bottom },
+      ]}
+    >
       <View style={styles.header}>
         <Button
           label="Skip"
@@ -140,7 +148,7 @@ export const OnboardingScreen = () => {
           style={styles.nextButton}
         />
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 

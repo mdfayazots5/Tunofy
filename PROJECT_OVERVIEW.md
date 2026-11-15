@@ -1,0 +1,158 @@
+# Tunofy — Project Overview & Canonical Flow
+
+> **This file is the single source of truth for what Tunofy is and how it behaves.**
+> Read it before implementing or clarifying any flow, navigation, access or scope
+> question. If the code and this file disagree, **fix the code to match this file, or
+> update this file deliberately — never let them silently diverge.**
+
+_Last confirmed with the product owner: 2026-11-15 (scope = **radio only**, **mobile app
+only — no web**, stations from the **Radio Browser API**, **no login in version 1**,
+favorites and history **saved on the device**, **first-launch details form**, **no Alerts
+tab**, **no Feedback or Contact screens**)._
+
+---
+
+## 1. What Tunofy is
+
+Tunofy is a **mobile app for listening to live radio stations** (FM and internet radio).
+People browse stations by genre, country and language, search, play a live stream, save
+favorites and see what they listened to recently.
+
+**Locked decisions (owner, 2026-11-15):**
+
+| Decision | Value |
+| --- | --- |
+| Scope | **Radio only.** No songs, albums, artists, playlists, queue or downloads. |
+| Platform | **Mobile app only** — Android and iPhone, built with Expo / React Native. There is no web version. |
+| Station source | **Radio Browser API** (free, public, no key): https://www.radio-browser.info |
+| Login | **None in version 1.** No accounts, no register, no password screens, no backend. |
+| First-launch details | The first time the app opens it asks for the user's **name, country, language** (required) and **favourite genres** (optional), and keeps them **in the app's own storage on that phone**. It is not an account. |
+| Alerts tab | **Removed.** No notifications in version 1. |
+| Feedback and Contact | **Removed.** |
+| Favorites and history | **Saved on the device** for everyone. They do not sync between phones. |
+| Web | **Not supported.** The Vite + react-native-web preview from Google AI Studio has been removed. |
+
+Anything outside this scope needs the owner's sign-off before any code is written.
+
+---
+
+## 2. App flow
+
+```
+Splash  (startup check)
+   │
+   ▼
+Onboarding  (first launch only — `onboardingSeen`)
+   │
+   ▼
+Your details  (first launch only — required before entering the app)
+   │
+   ▼
+Main app (4 tabs)
+```
+
+There is **no login in version 1**. Everyone uses the app the same way: browse, search,
+play, save favorites and see recent listening, all without an account.
+
+### First-launch details
+
+- Shown once, after onboarding. The app cannot be entered until the required fields are
+  filled in. There is no "skip".
+- The details are saved **only on the phone**. Nothing is sent anywhere, there is no
+  password, and deleting the app deletes them.
+- They can be changed later from **Profile → Your details**.
+- Fields:
+
+| Field | Required | Used for |
+| --- | --- | --- |
+| Name | Yes | Greeting on Home and the Profile card |
+| Country | Yes | "Popular in <country>" on Home and the featured carousel |
+| Language | Yes | "In <language>" on Home |
+| Favourite genres | No | "Because you like <genre>" on Home (uses the first one chosen) |
+
+  The country and language lists come from the station directory, so they only offer
+  values that really have stations. Email, mobile number and photo are **not** collected:
+  with no backend they have no use, and collecting them would add privacy obligations.
+  Adding a field needs the owner's approval.
+
+### App-wide states (shown over everything)
+
+| State | Trigger | Screen |
+| --- | --- | --- |
+| No internet | The phone reports it is offline | `NoInternetState`, laid over the app so nothing is lost when the connection returns |
+
+There is no maintenance or forced-update screen: nothing could trigger one without a backend.
+
+---
+
+## 3. Tabs and screens
+
+| Tab | Screens |
+| --- | --- |
+| **Home** | Home: featured carousel (trending in the user's country), Recently Played, Popular in <country>, In <language>, Because You Like <genre>, Trending Worldwide, and browse chips for genre, language and country |
+| **Search** | Search (by station name, with genre / language / country / sort filters), Explore Genres, Explore Languages, Explore Countries |
+| **Favorites** | Favorites (sort by name, recently added, most played) |
+| **Profile** | Profile, Your details (edit), Settings (theme), Listening History, About, Privacy, Terms |
+
+Reachable from any tab: **Station List** (every "view all" and every genre, language or
+country), **Station Details** and the **Full Player**. A **Mini Player** sits above the
+tab bar whenever a station is loaded.
+
+### Player rules
+
+- One station plays at a time. Starting another station stops the current one.
+- A station is a **live stream**: play, pause and stop only. There is no seek bar, no
+  next/previous and no queue.
+- **Pause drops the connection; play reconnects at "now".** Radio is live, so resuming
+  never plays old buffered audio.
+- Audio keeps playing in the background and when the phone is on silent.
+- A stream that does not start within 20 seconds shows an error with **Try Again** in the
+  Full Player — never a silent failure.
+- Starting a station adds it to the listening history and tells the station directory it
+  was played (the directory asks every app to do this).
+
+---
+
+## 4. Current status (2026-11-15)
+
+| Area | State |
+| --- | --- |
+| Phone setup | Done: Expo SDK 55, mobile entry point, Android + iOS config, app icon and splash. `npx expo-doctor` passes 20/20. |
+| Station data | Real, from the Radio Browser API ([src/services/radioBrowser.ts](src/services/radioBrowser.ts)). No sample data is left. |
+| Saved data | In the app's own storage on the phone (AsyncStorage) through one adapter ([src/services/storage.ts](src/services/storage.ts)). |
+| Audio | `expo-audio`, background playback enabled ([src/services/audioService.ts](src/services/audioService.ts)). |
+| First-launch details | Built ([src/screens/onboarding/YourDetailsScreen.tsx](src/screens/onboarding/YourDetailsScreen.tsx)). |
+| Login, guest mode, Alerts, Feedback, Contact, web preview | Removed. |
+| Checks | Strict TypeScript: 0 errors. ESLint: 0 errors (unused-import warnings remain in older component files). Android JS bundle builds. |
+| **Tested on a real phone** | **Not yet.** No phone or emulator was connected when this was built. Playback, background audio and the layout on small screens still need a hands-on check. |
+| Tests | None |
+
+### Known gaps
+
+1. Lock-screen / notification player controls are requested from the audio library, but on
+   Android 13+ they only appear once the user allows notifications. The app does not ask
+   for that permission yet (a new permission needs the owner's approval).
+2. Some stations in the directory have no logo or a dead stream. Logos fall back to the
+   station's first letter; dead streams show the retry error.
+3. The Privacy Policy and Terms were rewritten to match how the app really works, but they
+   are still drafts and need a proper review before a store release.
+4. iOS has not been built (it needs a Mac).
+
+---
+
+## 5. Open decisions (not settled — ask the owner, do not assume)
+
+| Question | Notes |
+| --- | --- |
+| Ask for notification permission on Android? | Needed for lock-screen player controls on Android 13+. See Known gaps in §4. |
+
+**Settled, for reference:** no backend and no cloud storage (such as Cloudflare R2) in
+version 1 — nothing needs them while there are no accounts.
+
+---
+
+## 6. Change control
+
+If the owner changes the scope or a flow, **update this file in the same change** and
+change the date at the top. Do not ask the owner to re-explain something already written
+here — read this file first, then ask only about what is undocumented.

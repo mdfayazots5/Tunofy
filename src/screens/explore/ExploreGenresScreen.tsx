@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   FlatList,
   ScrollView,
 } from 'react-native';
@@ -12,7 +11,8 @@ import { spacing } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { SearchBar } from '../../components/search/SearchBar';
 import { GenreCard } from '../../components/explore/GenreCard';
-import { EXPLORE_GENRES } from '../../mocks/searchData';
+import { GENRES } from '../../constants/catalog';
+import { AppRoutes } from '../../navigation/navigation.constants';
 import { ChevronLeft } from 'lucide-react-native';
 import { IconButton } from '../../components/common/IconButton';
 
@@ -21,15 +21,15 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
   const [query, setQuery] = useState('');
 
   const filteredGenres = useMemo(() => {
-    return EXPLORE_GENRES.filter((g) =>
+    return GENRES.filter((g) =>
       g.name.toLowerCase().includes(query.toLowerCase())
     );
   }, [query]);
 
-  const popularGenres = useMemo(() => EXPLORE_GENRES.slice(0, 6), []);
+  const popularGenres = useMemo(() => GENRES.slice(0, 6), []);
 
   const handleGenrePress = (genre: any) => {
-    navigation.navigate('FilteredStationList', {
+    navigation.navigate(AppRoutes.STATION_LIST, {
       type: 'genre',
       id: genre.id,
       label: genre.name,
@@ -37,7 +37,7 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface.main }]}>
+    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
       <AppHeader
         title="Explore Genres"
         leftAction={
@@ -90,7 +90,7 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
           />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

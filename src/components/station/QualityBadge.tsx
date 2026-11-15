@@ -3,19 +3,34 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 
 interface QualityBadgeProps {
-  quality?: 'SD' | 'HD' | 'Ultra';
-  bitrate?: string;
+  /** Bitrate in kbps; 0 when the station does not report one. */
+  bitrate: number;
+  codec?: string;
 }
 
-export const QualityBadge: React.FC<QualityBadgeProps> = ({ quality, bitrate }) => {
+/** Shows the stream's real bitrate and codec, e.g. "128 kbps MP3". Hidden when unknown. */
+export const QualityBadge: React.FC<QualityBadgeProps> = ({ bitrate, codec }) => {
   const { colors, spacing, typography } = useTheme();
+  const label = [bitrate > 0 ? `${bitrate} kbps` : null, codec && codec !== 'UNKNOWN' ? codec : null]
+    .filter(Boolean)
+    .join(' ');
 
-  if (!quality && !bitrate) return null;
+  if (label === '') return null;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }]}>
-      <Text style={[styles.text, { color: colors.primary, fontSize: typography.size.xs }]}>
-        {quality} {bitrate}
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.surface.card,
+          borderColor: colors.border.subtle,
+          paddingHorizontal: spacing.sm,
+          paddingVertical: spacing.xs,
+        },
+      ]}
+    >
+      <Text style={[styles.text, { color: colors.brand.primary, fontSize: typography.size.xs }]}>
+        {label}
       </Text>
     </View>
   );
@@ -25,7 +40,6 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
     alignSelf: 'flex-start',
   },
   text: {

@@ -6,7 +6,7 @@ import { Station } from '../../types/home';
 import { Heart } from 'lucide-react-native';
 
 import { FavoriteToggleAnimated } from '../common/FavoriteToggleAnimated';
-import { StationLogoFallback } from '../station/StationLogoFallback';
+import { StationLogo } from './StationLogo';
 
 interface VerticalCardProps {
   station: Station;
@@ -20,7 +20,6 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
   onFavoritePress,
 }) => {
   const { colors, typography } = useTheme();
-  const [imageError, setImageError] = React.useState(false);
 
   return (
     <TouchableOpacity
@@ -29,27 +28,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
       activeOpacity={0.7}
     >
       <View style={styles.imageContainer}>
-        {!imageError && station.logo ? (
-          <Image
-            source={{ uri: station.logo }}
-            style={styles.image}
-            resizeMode="cover"
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <StationLogoFallback name={station.name} size={120} />
-        )}
-        {onFavoritePress && (
-          <View style={styles.favoriteButtonContainer}>
-            <FavoriteToggleAnimated
-              isFavorite={station.isFavorite}
-              onPress={() => onFavoritePress(station)}
-              size={16}
-              activeColor={colors.brand.primary}
-              inactiveColor="#FFFFFF"
-            />
-          </View>
-        )}
+        <StationLogo uri={station.logo} name={station.name} style={styles.image} letterSize={40} />
       </View>
       <View style={styles.content}>
         <Text

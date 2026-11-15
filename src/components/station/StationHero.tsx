@@ -1,36 +1,41 @@
 import React from 'react';
-import { View, Image, StyleSheet, Dimensions } from 'react-native';
+import { View, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../theme/ThemeProvider';
-
-const { width } = Dimensions.get('window');
+import { StationLogo } from './StationLogo';
 
 interface StationHeroProps {
-  banner?: string;
   logo: string;
+  name: string;
 }
 
-export const StationHero: React.FC<StationHeroProps> = ({ banner, logo }) => {
+/** The top of the station page: the logo blurred as a backdrop, with the sharp logo over it. */
+export const StationHero: React.FC<StationHeroProps> = ({ logo, name }) => {
   const { colors, spacing } = useTheme();
+  const [backdropFailed, setBackdropFailed] = React.useState(false);
 
   return (
     <View style={styles.container}>
-      {banner ? (
-        <Image source={{ uri: banner }} style={styles.banner} />
-      ) : (
-        <LinearGradient
-          colors={[colors.primary, colors.secondary]}
+      <LinearGradient
+        colors={[colors.brand.primary, colors.brand.accent]}
+        style={styles.banner}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      />
+      {logo !== '' && !backdropFailed && (
+        <Image
+          source={{ uri: logo }}
           style={styles.banner}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          resizeMode="cover"
+          blurRadius={30}
+          onError={() => setBackdropFailed(true)}
         />
       )}
-      <LinearGradient
-        colors={['transparent', colors.background]}
-        style={styles.overlay}
-      />
-      <View style={[styles.logoContainer, { backgroundColor: colors.surface, bottom: -spacing.xl }]}>
-        <Image source={{ uri: logo }} style={styles.logo} />
+      <LinearGradient colors={['transparent', colors.surface.main]} style={styles.overlay} />
+      <View
+        style={[styles.logoContainer, { backgroundColor: colors.surface.card, bottom: -spacing.xl }]}
+      >
+        <StationLogo uri={logo} name={name} style={styles.logo} letterSize={44} />
       </View>
     </View>
   );
@@ -38,37 +43,35 @@ export const StationHero: React.FC<StationHeroProps> = ({ banner, logo }) => {
 
 const styles = StyleSheet.create({
   container: {
-    width: width,
-    height: 240,
-    position: 'relative',
+    height: 250,
+    width: '100%',
   },
   banner: {
-    width: '100%',
-    height: '100%',
+    ...StyleSheet.absoluteFillObject,
   },
   overlay: {
     position: 'absolute',
-    bottom: 0,
     left: 0,
     right: 0,
-    height: '50%',
+    bottom: 0,
+    height: 120,
   },
   logoContainer: {
     position: 'absolute',
     alignSelf: 'center',
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    padding: 4,
-    elevation: 8,
+    width: 120,
+    height: 120,
+    borderRadius: 24,
+    padding: 8,
+    elevation: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
-    shadowRadius: 4,
+    shadowRadius: 8,
   },
   logo: {
     width: '100%',
     height: '100%',
-    borderRadius: 46,
+    borderRadius: 16,
   },
 });

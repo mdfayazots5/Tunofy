@@ -1,14 +1,15 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
+  ActivityIndicator,
   FlatList,
   ScrollView,
+  StyleSheet,
+  Text,
   TouchableOpacity,
-  Dimensions,
+  View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { History, Sparkles } from 'lucide-react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { SearchBar } from '../../components/search/SearchBar';
@@ -16,59 +17,83 @@ import { SearchCategoryCard } from '../../components/search/SearchCategoryCard';
 import { FilterChip } from '../../components/search/FilterChip';
 import { FilterBottomSheet } from '../../components/search/FilterBottomSheet';
 import { HorizontalCard } from '../../components/station/HorizontalCard';
-import { useSearchStore } from '../../store/useSearchStore';
-import { useDebounce } from '../../hooks/useDebounce';
-import { SEARCH_STATIONS, TRENDING_SEARCHES } from '../../mocks/searchData';
-import { TabView, SceneMap, TabBar } from 'react-native-tab-view';
-import { TrendingUp, History } from 'lucide-react-native';
-import { EmptyState } from '../../components/feedback/EmptyState';
-
 import { SearchNoResultState } from '../../components/common/SearchNoResultState';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { useSearchStore } from '../../store/useSearchStore';
+import { useFavoritesStore } from '../../store/useFavoritesStore';
+import { useDebounce } from '../../hooks/useDebounce';
+import { useAsync } from '../../hooks/useAsync';
+import { findStations } from '../../services/radioBrowser';
+import { useAudioPlayer } from '../../services/audioService';
+import { AppRoutes, SearchRoutes } from '../../navigation/navigation.constants';
+import { GENRES } from '../../constants/catalog';
 
-const initialLayout = { width: Dimensions.get('window').width };
+const MIN_QUERY_LENGTH = 2;
+const SUGGESTIONS = GENRES.slice(0, 8).map((genre) => genre.name);
 
 export const SearchScreen = ({ navigation }: any) => {
   const { colors, typography } = useTheme();
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
-  const debouncedQuery = useDebounce(query, 300);
+  const debouncedQuery = useDebounce(query.trim(), 400);
   const [isFilterVisible, setIsFilterVisible] = useState(false);
   const { history, addHistory, removeHistory, clearHistory, filters, setFilters } = useSearchStore();
-  const [index, setIndex] = useState(0);
-  const [routes] = useState([
-    { key: 'stations', title: 'Stations' },
-    { key: 'genres', title: 'Genres' },
-    { key: 'countries', title: 'Countries' },
-  ]);
+  const { playStation } = useAudioPlayer();
+  const favorites = useFavoritesStore((state) => state.favorites);
+  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
 
-  const filteredStations = useMemo(() => {
-    if (!debouncedQuery) return [];
-    return SEARCH_STATIONS.filter((s) =>
-      s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
-      s.genre.toLowerCase().includes(debouncedQuery.toLowerCase())
-    );
-  }, [debouncedQuery]);
+  const canSearch = debouncedQuery.length >= MIN_QUERY_LENGTH;
+  const results = useAsync(
+    canSearch
+      ? () =>
+          findStations({
+            name: debouncedQuery,
+            tags: filters.genres,
+            language: filters.languages[0],
+            countryCode: filters.countries[0],
+            order: filters.sortBy,
+            limit: 50,
+          })
+      : null,
+    [debouncedQuery, canSearch, filters],
+  );
 
-  const handleSearch = (text: string) => {
-    setQuery(text);
-    if (text.length > 2) {
-      addHistory(text);
+  // Remember a search only once it has settled and actually found something.
+  const resultCount = results.data?.length ?? 0;
+  useEffect(() => {
+    if (canSearch && !results.loading && resultCount > 0) {
+      addHistory(debouncedQuery);
     }
-  };
+  }, [canSearch, results.loading, resultCount, debouncedQuery, addHistory]);
 
-  const handleClearSearch = () => {
-    setQuery('');
-  };
+  const isFilterActive = useMemo(
+    () =>
+      filters.genres.length > 0 ||
+      filters.languages.length > 0 ||
+      filters.countries.length > 0 ||
+      filters.sortBy !== 'popularity',
+    [filters],
+  );
+
+  const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
+
+  const sectionTitleStyle = [
+    styles.sectionTitle,
+    { color: colors.text.primary, fontSize: typography.heading.small.size },
+  ];
 
   const renderPreSearch = () => (
-    <ScrollView style={styles.preSearch} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.preSearch}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
       {history.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleContainer}>
               <History size={18} color={colors.text.secondary} />
-              <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
-                Recent Searches
-              </Text>
+              <Text style={sectionTitleStyle}>Recent Searches</Text>
             </View>
             <TouchableOpacity onPress={clearHistory}>
               <Text style={[styles.clearAll, { color: colors.brand.primary }]}>Clear All</Text>
@@ -79,7 +104,7 @@ export const SearchScreen = ({ navigation }: any) => {
               <FilterChip
                 key={item.id}
                 label={item.query}
-                onPress={() => handleSearch(item.query)}
+                onPress={() => setQuery(item.query)}
                 showRemove
                 onRemove={() => removeHistory(item.id)}
               />
@@ -90,112 +115,87 @@ export const SearchScreen = ({ navigation }: any) => {
 
       <View style={styles.section}>
         <View style={styles.sectionTitleContainer}>
-          <TrendingUp size={18} color={colors.text.secondary} />
-          <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
-            Trending Searches
-          </Text>
+          <Sparkles size={18} color={colors.text.secondary} />
+          <Text style={sectionTitleStyle}>Try Searching For</Text>
         </View>
         <View style={styles.chipContainer}>
-          {TRENDING_SEARCHES.map((item) => (
-            <FilterChip
-              key={item}
-              label={item}
-              onPress={() => handleSearch(item)}
-            />
+          {SUGGESTIONS.map((item) => (
+            <FilterChip key={item} label={item} onPress={() => setQuery(item)} />
           ))}
         </View>
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size, marginLeft: 0 }]}>
-          Browse Categories
-        </Text>
+        <Text style={[sectionTitleStyle, { marginLeft: 0 }]}>Browse Categories</Text>
         <View style={styles.categoryGrid}>
-          <SearchCategoryCard type="genre" onPress={() => navigation.navigate('ExploreGenres')} />
-          <SearchCategoryCard type="language" onPress={() => navigation.navigate('ExploreLanguages')} />
-          <SearchCategoryCard type="country" onPress={() => navigation.navigate('ExploreCountries')} />
+          <SearchCategoryCard
+            type="genre"
+            onPress={() => navigation.navigate(SearchRoutes.EXPLORE_GENRES)}
+          />
+          <SearchCategoryCard
+            type="language"
+            onPress={() => navigation.navigate(SearchRoutes.EXPLORE_LANGUAGES)}
+          />
+          <SearchCategoryCard
+            type="country"
+            onPress={() => navigation.navigate(SearchRoutes.EXPLORE_COUNTRIES)}
+          />
         </View>
       </View>
     </ScrollView>
   );
 
-  const StationsRoute = () => (
-    <FlatList
-      data={filteredStations}
-      renderItem={({ item }) => (
-        <HorizontalCard
-          station={item}
-          onPress={() => navigation.navigate('StationDetails', { stationId: item.id })}
-        />
-      )}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={styles.resultList}
-      ListEmptyComponent={
-        debouncedQuery ? (
-          <SearchNoResultState
-            query={debouncedQuery}
-            onClear={handleClearSearch}
+  const renderResults = () => {
+    if (!canSearch || results.loading) {
+      return (
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.brand.primary} />
+        </View>
+      );
+    }
+    if (results.error) {
+      return (
+        <View style={styles.centered}>
+          <ErrorState message={results.error} onRetry={results.reload} />
+        </View>
+      );
+    }
+    return (
+      <FlatList
+        data={results.data ?? []}
+        keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.resultList}
+        renderItem={({ item }) => (
+          <HorizontalCard
+            station={item}
+            onPress={() => navigation.navigate(AppRoutes.STATION_DETAILS, { stationId: item.id })}
+            onPlayPress={playStation}
+            isFavorite={favoriteIds.has(item.id)}
+            onFavoritePress={toggleFavorite}
           />
-        ) : null
-      }
-    />
-  );
-
-  const PlaceholderRoute = ({ title }: { title: string }) => (
-    <View style={styles.placeholderRoute}>
-      <EmptyState
-        title={`${title} results`}
-        description={`Search results for ${title} will appear here.`}
+        )}
+        ListEmptyComponent={
+          <SearchNoResultState query={debouncedQuery} onClear={() => setQuery('')} />
+        }
       />
-    </View>
-  );
-
-  const renderScene = SceneMap({
-    stations: StationsRoute,
-    genres: () => <PlaceholderRoute title="Genre" />,
-    countries: () => <PlaceholderRoute title="Country" />,
-  });
-
-  const renderTabBar = (props: any) => (
-    <TabBar
-      {...props}
-      indicatorStyle={{ backgroundColor: colors.brand.primary }}
-      style={{ backgroundColor: colors.surface.main }}
-      labelStyle={{ color: colors.text.primary, fontWeight: 'bold', fontSize: 12 }}
-      activeColor={colors.brand.primary}
-      inactiveColor={colors.text.secondary}
-    />
-  );
-
-  const isFilterActive = useMemo(() => {
-    return filters.genres.length > 0 || 
-           filters.languages.length > 0 || 
-           filters.countries.length > 0 || 
-           filters.sortBy !== 'popularity';
-  }, [filters]);
+    );
+  };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface.main }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.surface.main, paddingTop: insets.top }]}
+    >
       <SearchBar
         value={query}
-        onChangeText={handleSearch}
+        onChangeText={setQuery}
         onClear={() => setQuery('')}
         onFilterPress={() => setIsFilterVisible(true)}
         isFilterActive={isFilterActive}
-        autoFocus
+        placeholder="Search for stations..."
       />
 
-      {query.length > 0 ? (
-        <TabView
-          navigationState={{ index, routes }}
-          renderScene={renderScene}
-          onIndexChange={setIndex}
-          initialLayout={initialLayout}
-          renderTabBar={renderTabBar}
-        />
-      ) : (
-        renderPreSearch()
-      )}
+      {query.trim().length >= MIN_QUERY_LENGTH ? renderResults() : renderPreSearch()}
 
       <FilterBottomSheet
         visible={isFilterVisible}
@@ -203,7 +203,7 @@ export const SearchScreen = ({ navigation }: any) => {
         initialFilters={filters}
         onApply={setFilters}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -245,12 +245,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: spacing.sm,
   },
-  resultList: {
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: spacing.lg,
   },
-  placeholderRoute: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  resultList: {
+    padding: spacing.lg,
+    paddingBottom: 120,
   },
 });

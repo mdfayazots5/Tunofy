@@ -53,7 +53,7 @@ export const LoadingPlaceholder: React.FC<LoadingPlaceholderProps> = ({
           width,
           height,
           borderRadius: borderRadiusValue,
-          backgroundColor: colors.border,
+          backgroundColor: colors.border.main,
           opacity,
         },
         style,

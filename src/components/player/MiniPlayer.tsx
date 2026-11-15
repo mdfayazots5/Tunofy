@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -77,7 +76,7 @@ export const MiniPlayer: React.FC = () => {
         activeOpacity={0.9}
       >
         <View style={styles.leftSection}>
-          <MiniPlayerArtwork logo={currentStation.logo} />
+          <MiniPlayerArtwork logo={currentStation.logo} name={currentStation.name} />
           <View style={styles.info}>
             <Text
               style={[

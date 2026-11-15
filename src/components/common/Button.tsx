@@ -107,8 +107,8 @@ export const Button: React.FC<ButtonProps> = ({
                 styles.text,
                 variantStyles.text,
                 { fontSize: typography.body.large.size, fontWeight: typography.body.large.weight as any },
-                leftIcon && { marginLeft: spacing.sm },
-                rightIcon && { marginRight: spacing.sm },
+                leftIcon ? { marginLeft: spacing.sm } : null,
+                rightIcon ? { marginRight: spacing.sm } : null,
               ]}
             >
               {label}

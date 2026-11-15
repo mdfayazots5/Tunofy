@@ -55,7 +55,7 @@ export const TextArea: React.FC<TextAreaProps> = ({
           styles.inputContainer,
           {
             backgroundColor: colors.surface.card,
-            borderColor: error ? colors.semantic.error : isFocused ? colors.brand.primary : colors.border,
+            borderColor: error ? colors.semantic.error : isFocused ? colors.brand.primary : colors.border.main,
             height: numberOfLines * 24 + spacing.md,
           },
         ]}

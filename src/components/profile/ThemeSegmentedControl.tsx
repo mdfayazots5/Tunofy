@@ -2,17 +2,17 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
-import { AppTheme } from '../../types/profile';
+import { ThemeMode } from '../../theme/types';
 
 interface ThemeSegmentedControlProps {
-  value: AppTheme;
-  onChange: (value: AppTheme) => void;
+  value: ThemeMode;
+  onChange: (value: ThemeMode) => void;
 }
 
 export const ThemeSegmentedControl: React.FC<ThemeSegmentedControlProps> = ({ value, onChange }) => {
   const { colors, typography } = useTheme();
 
-  const options: { id: AppTheme; label: string }[] = [
+  const options: { id: ThemeMode; label: string }[] = [
     { id: 'light', label: 'Light' },
     { id: 'dark', label: 'Dark' },
     { id: 'system', label: 'System' },

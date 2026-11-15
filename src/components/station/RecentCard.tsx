@@ -1,9 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Station } from '../../types/home';
-import { formatRelativeTime } from '../../utils/dateUtils';
+import { StationLogo } from './StationLogo';
 import { Play } from 'lucide-react-native';
 
 interface RecentCardProps {
@@ -24,11 +24,7 @@ export const RecentCard: React.FC<RecentCardProps> = ({
       activeOpacity={0.7}
     >
       <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: station.logo }}
-          style={styles.logo}
-          resizeMode="cover"
-        />
+        <StationLogo uri={station.logo} name={station.name} style={styles.logo} />
         <View style={[styles.playOverlay, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
           <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
         </View>
@@ -48,11 +44,6 @@ export const RecentCard: React.FC<RecentCardProps> = ({
             {station.genre}
           </Text>
         </View>
-        {station.lastPlayedAt && (
-          <Text style={[styles.time, { color: colors.text.secondary, fontSize: typography.caption.size }]}>
-            {formatRelativeTime(station.lastPlayedAt)}
-          </Text>
-        )}
       </View>
     </TouchableOpacity>
   );

@@ -13,13 +13,13 @@ export const StationMetaChips: React.FC<StationMetaChipsProps> = ({ genre, langu
 
   return (
     <View style={[styles.container, { gap: spacing.sm }]}>
-      <View style={[styles.chip, { backgroundColor: colors.surface }]}>
+      <View style={[styles.chip, { backgroundColor: colors.surface.card }]}>
         <Text style={[styles.text, { color: colors.textSecondary, fontSize: typography.size.xs }]}>{genre}</Text>
       </View>
-      <View style={[styles.chip, { backgroundColor: colors.surface }]}>
+      <View style={[styles.chip, { backgroundColor: colors.surface.card }]}>
         <Text style={[styles.text, { color: colors.textSecondary, fontSize: typography.size.xs }]}>{language}</Text>
       </View>
-      <View style={[styles.chip, { backgroundColor: colors.surface }]}>
+      <View style={[styles.chip, { backgroundColor: colors.surface.card }]}>
         <Text style={[styles.text, { color: colors.textSecondary, fontSize: typography.size.xs }]}>{country}</Text>
       </View>
     </View>

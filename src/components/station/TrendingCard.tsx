@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Station } from '../../types/home';
+import { StationLogo } from './StationLogo';
 
 interface TrendingCardProps {
   station: Station;
@@ -22,11 +23,7 @@ export const TrendingCard: React.FC<TrendingCardProps> = ({
       activeOpacity={0.7}
     >
       <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: station.logo }}
-          style={styles.image}
-          resizeMode="cover"
-        />
+        <StationLogo uri={station.logo} name={station.name} style={styles.image} />
         {station.rank && (
           <View style={[styles.rankBadge, { backgroundColor: colors.brand.primary }]}>
             <Text style={[styles.rankText, { fontSize: typography.caption.size }]}>

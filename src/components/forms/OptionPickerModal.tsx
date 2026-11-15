@@ -1,0 +1,204 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Check, Search, X } from 'lucide-react-native';
+import { useTheme } from '@theme/ThemeProvider';
+import { borderRadius, spacing } from '@theme/tokens';
+import { PickerOption } from '../../types/profile';
+import { ErrorState } from '../feedback/ErrorState';
+
+interface OptionPickerModalProps {
+  visible: boolean;
+  title: string;
+  options: PickerOption[];
+  selectedId?: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  onSelect: (option: PickerOption) => void;
+  onClose: () => void;
+}
+
+/** A full-screen, searchable list for picking one option out of many (countries, languages). */
+export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
+  visible,
+  title,
+  options,
+  selectedId,
+  loading,
+  error,
+  onRetry,
+  onSelect,
+  onClose,
+}) => {
+  const { colors, typography } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState('');
+
+  const filtered = useMemo(() => {
+    const text = query.trim().toLowerCase();
+    if (!text) return options;
+    return options.filter((option) => option.label.toLowerCase().includes(text));
+  }, [options, query]);
+
+  const close = () => {
+    setQuery('');
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={close}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.surface.main, paddingTop: insets.top + spacing.sm },
+        ]}
+      >
+        <View style={styles.header}>
+          <Text
+            style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.medium.size }]}
+          >
+            {title}
+          </Text>
+          <TouchableOpacity onPress={close} hitSlop={12} accessibilityLabel="Close">
+            <X size={24} color={colors.text.primary} />
+          </TouchableOpacity>
+        </View>
+
+        <View
+          style={[
+            styles.searchBox,
+            { backgroundColor: colors.surface.card, borderColor: colors.border.main },
+          ]}
+        >
+          <Search size={18} color={colors.text.muted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search"
+            placeholderTextColor={colors.text.muted}
+            autoCorrect={false}
+            style={[styles.searchInput, { color: colors.text.primary, fontSize: typography.body.large.size }]}
+          />
+        </View>
+
+        {loading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color={colors.brand.primary} />
+          </View>
+        ) : error ? (
+          <View style={styles.centered}>
+            <ErrorState message={error} onRetry={onRetry} />
+          </View>
+        ) : (
+          <FlatList
+            data={filtered}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
+            ListEmptyComponent={
+              <Text style={[styles.empty, { color: colors.text.secondary }]}>
+                Nothing matches &quot;{query.trim()}&quot;.
+              </Text>
+            }
+            renderItem={({ item }) => {
+              const selected = item.id === selectedId;
+              return (
+                <TouchableOpacity
+                  style={[styles.row, { borderBottomColor: colors.border.subtle }]}
+                  onPress={() => {
+                    onSelect(item);
+                    close();
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.rowLabel,
+                      {
+                        color: selected ? colors.brand.primary : colors.text.primary,
+                        fontSize: typography.body.large.size,
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {item.label}
+                  </Text>
+                  {item.hint ? (
+                    <Text style={{ color: colors.text.muted, fontSize: typography.caption.size }}>
+                      {item.hint}
+                    </Text>
+                  ) : null}
+                  {selected && <Check size={18} color={colors.brand.primary} style={styles.check} />}
+                </TouchableOpacity>
+              );
+            }}
+          />
+        )}
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  title: {
+    fontWeight: '600',
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    height: 48,
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: spacing.sm,
+    paddingVertical: 0,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  rowLabel: {
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  check: {
+    marginLeft: spacing.sm,
+  },
+  empty: {
+    textAlign: 'center',
+    padding: spacing.xl,
+  },
+});

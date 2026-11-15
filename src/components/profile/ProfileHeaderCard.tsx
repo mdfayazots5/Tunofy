@@ -1,51 +1,42 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
-import { Camera, User } from 'lucide-react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Pencil } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { spacing, borderRadius, shadows } from '../../theme/tokens';
+import { spacing, shadows } from '../../theme/tokens';
 import { UserProfile } from '../../types/profile';
 
 interface ProfileHeaderCardProps {
-  user: UserProfile | null;
-  onAvatarPress?: () => void;
-  showCameraIcon?: boolean;
+  profile: UserProfile | null;
+  onPress?: () => void;
 }
 
-export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
-  user,
-  onAvatarPress,
-  showCameraIcon = false,
-}) => {
+/** The user's name with an initial avatar. Tapping it opens "Your details". */
+export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({ profile, onPress }) => {
   const { colors, typography } = useTheme();
 
-  if (!user) return null;
+  if (!profile) return null;
 
   return (
     <View style={styles.container}>
       <TouchableOpacity
-        style={[styles.avatarContainer, { backgroundColor: colors.surface.card }]}
-        onPress={onAvatarPress}
+        style={[styles.avatar, { backgroundColor: colors.brand.primary }]}
+        onPress={onPress}
         activeOpacity={0.8}
+        accessibilityLabel="Edit your details"
       >
-        {user.avatar ? (
-          <Image source={{ uri: user.avatar }} style={styles.avatar} />
-        ) : (
-          <User size={40} color={colors.brand.primary} />
-        )}
-        {showCameraIcon && (
-          <View style={[styles.cameraIcon, { backgroundColor: colors.brand.primary }]}>
-            <Camera size={16} color="#FFF" />
-          </View>
-        )}
+        <Text style={styles.initial}>{profile.name.charAt(0).toUpperCase()}</Text>
+        <View style={[styles.editBadge, { backgroundColor: colors.surface.card }]}>
+          <Pencil size={14} color={colors.brand.primary} />
+        </View>
       </TouchableOpacity>
-      <Text style={[styles.name, { color: colors.text.primary, fontSize: typography.heading.h3.size }]}>
-        {user.name}
+      <Text
+        style={[styles.name, { color: colors.text.primary, fontSize: typography.heading.h3.size }]}
+        numberOfLines={1}
+      >
+        {profile.name}
       </Text>
-      <Text style={[styles.email, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}>
-        {user.email}
-      </Text>
-      <Text style={[styles.memberSince, { color: colors.text.muted, fontSize: typography.body.small.size }]}>
-        Member since {user.memberSince}
+      <Text style={{ color: colors.text.muted, fontSize: typography.body.small.size }}>
+        Saved on this phone only
       </Text>
     </View>
   );
@@ -54,9 +45,10 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    paddingVertical: spacing.xxl,
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
-  avatarContainer: {
+  avatar: {
     width: 80,
     height: 80,
     borderRadius: 40,
@@ -64,14 +56,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
     ...shadows.sm,
-    position: 'relative',
   },
-  avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  initial: {
+    color: '#FFF',
+    fontSize: 34,
+    fontWeight: '700',
   },
-  cameraIcon: {
+  editBadge: {
     position: 'absolute',
     bottom: 0,
     right: 0,
@@ -80,18 +71,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#FFF',
+    ...shadows.sm,
   },
   name: {
     fontWeight: '700',
     marginBottom: 4,
-  },
-  email: {
-    marginBottom: 4,
-  },
-  memberSince: {
-    fontWeight: '500',
-    opacity: 0.7,
   },
 });

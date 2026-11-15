@@ -56,7 +56,7 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        trackColor={{ false: colors.border, true: colors.brand.primary }}
+        trackColor={{ false: colors.border.main, true: colors.brand.primary }}
         thumbColor={colors.text.inverse}
       />
     </View>

@@ -1,16 +1,6 @@
-export interface Station {
-  id: string;
-  name: string;
-  logo: string;
-  genre: string;
-  country: string;
-  language: string;
-  isFavorite?: boolean;
-  rank?: number;
-  lastPlayedAt?: string;
-  streamUrl?: string;
-  description?: string;
-}
+import { Station } from './station';
+
+export type { Station };
 
 export interface Banner {
   id: string;
@@ -22,25 +12,22 @@ export interface Banner {
 }
 
 export interface Category {
+  /** The value sent to the station source: a tag, a language name or a country code. */
   id: string;
   name: string;
-  icon?: string;
   type: 'genre' | 'language' | 'country';
 }
 
 export type HomeSectionType =
   | 'banner_carousel'
   | 'trending_now'
-  | 'editor_picks'
-  | 'continue_listening'
+  | 'local_stations'
   | 'recently_played'
+  | 'for_you'
+  | 'your_language'
   | 'browse_genre'
   | 'browse_language'
-  | 'browse_country'
-  | 'recommended'
-  | 'new_stations'
-  | 'most_favorited'
-  | 'guest_signin_banner';
+  | 'browse_country';
 
 export interface HomeSection {
   id: string;
@@ -49,5 +36,5 @@ export interface HomeSection {
   data: any[];
   isLoading?: boolean;
   isError?: boolean;
-  isEmpty?: boolean;
+  onRetry?: () => void;
 }

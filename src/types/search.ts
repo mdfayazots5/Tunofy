@@ -1,4 +1,4 @@
-import { Station, Category } from './home';
+import { Category } from './home';
 
 export interface SearchHistoryItem {
   id: string;
@@ -13,14 +13,7 @@ export interface FilterState {
   sortBy: 'popularity' | 'name' | 'recent';
 }
 
-export interface SearchResult {
-  stations: Station[];
-  genres: Category[];
-  countries: Category[];
-}
-
 export interface ExploreGenre extends Category {
-  icon: string;
   color: string;
 }
 
@@ -32,3 +25,5 @@ export interface ExploreCountry extends Category {
   flag: string;
   stationCount: number;
 }
+
+export type StationListType = 'genre' | 'language' | 'country' | 'trending' | 'top';

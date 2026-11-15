@@ -1,14 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Station } from '../../types/home';
-import { Heart } from 'lucide-react-native';
 
 import { Play } from 'lucide-react-native';
 
 import { FavoriteToggleAnimated } from '../common/FavoriteToggleAnimated';
-import { StationLogoFallback } from '../station/StationLogoFallback';
+import { StationLogo } from './StationLogo';
 
 interface HorizontalCardProps {
   station: Station;
@@ -30,7 +29,6 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
   subtitle,
 }) => {
   const { colors, typography } = useTheme();
-  const [imageError, setImageError] = React.useState(false);
 
   return (
     <TouchableOpacity
@@ -38,18 +36,7 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
     >
-      {!imageError && station.logo ? (
-        <Image
-          source={{ uri: station.logo }}
-          style={styles.logo}
-          resizeMode="cover"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <View style={styles.logo}>
-          <StationLogoFallback name={station.name} size={56} />
-        </View>
-      )}
+      <StationLogo uri={station.logo} name={station.name} style={styles.logo} letterSize={22} />
       <View style={styles.content}>
         <View style={styles.textContainer}>
           <Text
@@ -78,8 +65,8 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
 
           {showFavoriteIcon && (
             <FavoriteToggleAnimated
-              isFavorite={isFavorite}
-              onPress={() => onFavoritePress?.(station)}
+              isFavorited={isFavorite}
+              onToggle={() => onFavoritePress?.(station)}
               size={20}
             />
           )}

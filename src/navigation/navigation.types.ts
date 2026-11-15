@@ -1,43 +1,33 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
-import { RootRoutes, AuthRoutes, AppRoutes, TabRoutes, HomeRoutes, SearchRoutes, FavoritesRoutes, NotificationsRoutes, ProfileRoutes } from './navigation.constants';
+import { AppRoutes, ProfileRoutes, RootRoutes, SearchRoutes, TabRoutes } from './navigation.constants';
+import { StationListType } from '../types/search';
 
 export type RootStackParamList = {
   [RootRoutes.SPLASH]: undefined;
   [RootRoutes.ONBOARDING]: undefined;
-  [RootRoutes.AUTH]: NavigatorScreenParams<AuthStackParamList>;
+  [RootRoutes.YOUR_DETAILS]: undefined;
   [RootRoutes.APP]: NavigatorScreenParams<AppStackParamList>;
 };
 
-export type AuthStackParamList = {
-  [AuthRoutes.WELCOME]: undefined;
-  [AuthRoutes.LOGIN]: undefined;
-  [AuthRoutes.REGISTER]: undefined;
-  [AuthRoutes.FORGOT_PASSWORD]: undefined;
-  [AuthRoutes.RESET_PASSWORD]: { token?: string };
+export type StationListParams = {
+  type: StationListType;
+  /** The tag, language name or country code to list. Unused for `trending`. */
+  id?: string;
+  label: string;
 };
 
 export type AppStackParamList = {
-  [AppRoutes.TABS]: NavigatorScreenParams<TabStackParamList>;
+  [AppRoutes.TABS]: NavigatorScreenParams<TabParamList>;
+  [AppRoutes.STATION_LIST]: StationListParams;
   [AppRoutes.STATION_DETAILS]: { stationId: string };
-  [AppRoutes.FULL_PLAYER]: { stationId: string };
-  [AppRoutes.GUEST_RESTRICTED_PROMPT]: undefined;
-  [AppRoutes.APP_UPDATE_PROMPT]: undefined;
+  [AppRoutes.FULL_PLAYER]: undefined;
 };
 
-export type TabStackParamList = {
-  [TabRoutes.HOME_STACK]: NavigatorScreenParams<HomeStackParamList>;
+export type TabParamList = {
+  [TabRoutes.HOME]: undefined;
   [TabRoutes.SEARCH_STACK]: NavigatorScreenParams<SearchStackParamList>;
-  [TabRoutes.FAVORITES_STACK]: NavigatorScreenParams<FavoritesStackParamList>;
-  [TabRoutes.NOTIFICATIONS_STACK]: NavigatorScreenParams<NotificationsStackParamList>;
+  [TabRoutes.FAVORITES]: undefined;
   [TabRoutes.PROFILE_STACK]: NavigatorScreenParams<ProfileStackParamList>;
-};
-
-export type HomeStackParamList = {
-  [HomeRoutes.HOME]: undefined;
-  [HomeRoutes.TRENDING_STATIONS]: undefined;
-  [HomeRoutes.FEATURED_STATIONS]: undefined;
-  [HomeRoutes.STATION_DETAILS]: { stationId: string };
-  [HomeRoutes.FULL_PLAYER]: { stationId: string };
 };
 
 export type SearchStackParamList = {
@@ -45,17 +35,6 @@ export type SearchStackParamList = {
   [SearchRoutes.EXPLORE_GENRES]: undefined;
   [SearchRoutes.EXPLORE_LANGUAGES]: undefined;
   [SearchRoutes.EXPLORE_COUNTRIES]: undefined;
-  [SearchRoutes.STATION_DETAILS]: { stationId: string };
-  [SearchRoutes.FILTERED_STATION_LIST]: { type: 'genre' | 'language' | 'country'; id: string; label: string };
-};
-
-export type FavoritesStackParamList = {
-  [FavoritesRoutes.FAVORITES]: undefined;
-  [FavoritesRoutes.STATION_DETAILS]: { stationId: string };
-};
-
-export type NotificationsStackParamList = {
-  [NotificationsRoutes.NOTIFICATIONS]: undefined;
 };
 
 export type ProfileStackParamList = {
@@ -63,9 +42,7 @@ export type ProfileStackParamList = {
   [ProfileRoutes.EDIT_PROFILE]: undefined;
   [ProfileRoutes.SETTINGS]: undefined;
   [ProfileRoutes.RECENT_LISTENING]: undefined;
-  [ProfileRoutes.FEEDBACK]: undefined;
   [ProfileRoutes.ABOUT]: undefined;
-  [ProfileRoutes.CONTACT]: undefined;
   [ProfileRoutes.PRIVACY]: undefined;
   [ProfileRoutes.TERMS]: undefined;
 };

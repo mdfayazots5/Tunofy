@@ -2,65 +2,73 @@ import { LegalDocument } from '../types/edgeStates';
 
 export const ABOUT_CONTENT = {
   version: '1.0.0',
-  tagline: 'Your world, your music, your Tunofy.',
-  mission: 'Tunofy is dedicated to bringing you the best radio stations from around the globe. Our mission is to connect people through the universal language of music, providing a seamless and high-quality listening experience for everyone, everywhere.',
-  team: 'Built with ❤️ by the Tunofy Team',
-  socialLinks: [
-    { id: 'twitter', label: 'Twitter', url: 'https://twitter.com/tunofy' },
-    { id: 'instagram', label: 'Instagram', url: 'https://instagram.com/tunofy' },
-    { id: 'facebook', label: 'Facebook', url: 'https://facebook.com/tunofy' },
-  ],
-};
-
-export const CONTACT_CONTENT = {
-  email: 'support@tunofy.app',
-  phone: '+1 (555) 123-4567',
-  responseTime: 'We typically respond within 24-48 hours.',
-  office: '123 Music Lane, San Francisco, CA 94103',
+  tagline: 'Live radio from around the world.',
+  mission:
+    'Tunofy brings live radio stations from around the world to your phone. Browse by country, language or genre, save the stations you like, and keep listening with the screen off.',
+  stationSource:
+    'Station listings come from Radio Browser (radio-browser.info), a free community directory. Every station is streamed directly from its own broadcaster.',
 };
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
-  lastUpdated: 'April 2, 2026',
+  lastUpdated: 'November 15, 2026',
   sections: [
     {
-      title: '1. Information We Collect',
-      content: 'We collect information you provide directly to us, such as when you create an account, update your profile, or contact us for support. This may include your name, email address, and preferences.',
+      title: '1. No account',
+      content:
+        'Tunofy has no accounts, no sign-in and no password. We do not run a server that stores information about you.',
     },
     {
-      title: '2. How We Use Your Information',
-      content: 'We use the information we collect to provide, maintain, and improve our services, to communicate with you about updates, and to personalize your experience.',
+      title: '2. What stays on your phone',
+      content:
+        "The details you enter when you first open the app (your name, country, language and favourite genres), your favorite stations, your listening history, your recent searches and your theme choice are saved only in the app's own storage on your phone. They are never sent to us or to anyone else. Deleting the app deletes them.",
     },
     {
-      title: '3. Information Sharing',
-      content: 'We do not share your personal information with third parties except as described in this policy or with your consent.',
+      title: '3. What leaves your phone',
+      content:
+        "To list stations, the app asks Radio Browser (radio-browser.info), a public station directory, for stations by country, language, genre or search text, and tells it when a station is played so its popularity lists stay accurate. To play a station, the app connects directly to that station's own stream. Like any internet connection, these requests reveal your IP address to the directory and to the station. Your name is never included.",
     },
     {
-      title: '4. Data Security',
-      content: 'We take reasonable measures to help protect information about you from loss, theft, misuse, and unauthorized access.',
+      title: '4. Permissions',
+      content:
+        'Tunofy needs internet access, and permission to keep playing audio while the screen is off. It does not use your microphone, camera, contacts, photos or location.',
+    },
+    {
+      title: '5. Changes',
+      content:
+        'If a later version of Tunofy collects anything more, this policy will be updated before that version is released.',
     },
   ],
 };
 
 export const TERMS_AND_CONDITIONS: LegalDocument = {
   title: 'Terms & Conditions',
-  lastUpdated: 'April 2, 2026',
+  lastUpdated: 'November 15, 2026',
   sections: [
     {
       title: '1. Acceptance of Terms',
-      content: 'By accessing or using Tunofy, you agree to be bound by these Terms and Conditions and all applicable laws and regulations.',
+      content:
+        'By using Tunofy, you agree to these Terms and to the laws that apply where you live.',
     },
     {
-      title: '2. Use of Service',
-      content: 'You agree to use the service only for lawful purposes and in accordance with these Terms. You are responsible for maintaining the confidentiality of your account.',
+      title: '2. What Tunofy is',
+      content:
+        'Tunofy is a player for live radio stations that broadcasters make publicly available on the internet. Tunofy does not host, record, store or re-broadcast any station.',
     },
     {
-      title: '3. Intellectual Property',
-      content: 'The service and its original content, features, and functionality are and will remain the exclusive property of Tunofy and its licensors.',
+      title: '3. Stations and their content',
+      content:
+        'Station listings come from Radio Browser, a community directory. Each station is the responsibility of its own broadcaster. We do not control what a station plays and cannot promise that a station will be available, accurate or uninterrupted.',
     },
     {
-      title: '4. Termination',
-      content: 'We may terminate or suspend your account and bar access to the service immediately, without prior notice or liability, for any reason whatsoever.',
+      title: '4. Use of the app',
+      content:
+        'Use the app for personal listening and for lawful purposes only. Do not use it to record or redistribute broadcasts.',
+    },
+    {
+      title: '5. Data charges',
+      content:
+        'Streaming radio uses internet data. Any charges from your mobile or internet provider are yours.',
     },
   ],
 };

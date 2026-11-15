@@ -1,54 +1,23 @@
+/**
+ * The details the app asks for on first launch. They are saved on the device only —
+ * this is not an account.
+ */
 export interface UserProfile {
-  id: string;
   name: string;
-  email: string;
-  avatar?: string;
-  mobile?: string;
-  memberSince: string;
-  preferredLanguage: string;
-  preferredCountry: string;
+  /** ISO 3166-1 code, e.g. "IN". */
+  countryCode: string;
+  countryName: string;
+  /** Language name as the station source spells it, e.g. "hindi". */
+  language: string;
+  /** Genre tags from `GENRES` in constants/catalog. May be empty. */
   favoriteGenres: string[];
+  createdAt: string;
 }
 
-export interface LanguageOption {
+export type ProfileInput = Omit<UserProfile, 'createdAt'>;
+
+export interface PickerOption {
   id: string;
   label: string;
-  code: string;
-}
-
-export interface CountryOption {
-  id: string;
-  label: string;
-  code: string;
-}
-
-export interface GenreOption {
-  id: string;
-  label: string;
-}
-
-export interface PlaybackQualityOption {
-  id: 'auto' | 'low' | 'high';
-  label: string;
-}
-
-export type AppTheme = 'light' | 'dark' | 'system';
-
-export interface AppSettings {
-  pushNotifications: boolean;
-  theme: AppTheme;
-  playbackQuality: PlaybackQualityOption['id'];
-  defaultLanguage: string;
-  defaultCountry: string;
-  appVersion: string;
-}
-
-export type IssueType = 'broken_stream' | 'wrong_details' | 'playback_issue' | 'app_issue' | 'general_feedback';
-
-export interface FeedbackForm {
-  issueType: IssueType;
-  stationId?: string;
-  subject: string;
-  message: string;
-  contactEmail: string;
+  hint?: string;
 }

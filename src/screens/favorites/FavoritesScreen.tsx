@@ -1,88 +1,54 @@
-import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
-} from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Heart, ListFilter, Music } from 'lucide-react-native';
+import { ListFilter } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
-import { useFavoritesStore } from '../../store/useFavoritesStore';
-import { useAuthStore } from '../../store/useAuthStore';
-import { useAppStore } from '../../store/useAppStore';
-import { usePlayerStore } from '../../store/usePlayerStore';
+import { sortFavorites, useFavoritesStore } from '../../store/useFavoritesStore';
+import { useAudioPlayer } from '../../services/audioService';
 import { HorizontalCard } from '../../components/station/HorizontalCard';
 import { EmptyFavoritesState } from '../../components/common/EmptyFavoritesState';
-import { GuestPromptFullScreen } from '../../components/library/GuestPromptFullScreen';
 import { SortBottomSheet } from '../../components/library/SortBottomSheet';
 import { AppRoutes, TabRoutes } from '../../navigation/navigation.constants';
-import { FavoritesSortOption } from '../../types/library';
+import { Station } from '../../types/station';
 
+/** Stations the user saved. They live on this phone only. */
 export const FavoritesScreen: React.FC<any> = ({ navigation }) => {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
-  const { isAuthenticated } = useAuthStore();
-  const { guestMode } = useAppStore();
-  const { playStation } = usePlayerStore();
-  const { 
-    getSortedFavorites, 
-    sortOption, 
-    setSortOption, 
-    removeFavorite 
-  } = useFavoritesStore();
+  const { playStation } = useAudioPlayer();
+  const favorites = useFavoritesStore((state) => state.favorites);
+  const sortOption = useFavoritesStore((state) => state.sortOption);
+  const setSortOption = useFavoritesStore((state) => state.setSortOption);
+  const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
 
-  const [refreshing, setRefreshing] = useState(false);
   const [sortSheetVisible, setSortSheetVisible] = useState(false);
 
-  const favorites = useMemo(() => getSortedFavorites(), [getSortedFavorites, sortOption]);
+  const sorted = useMemo(() => sortFavorites(favorites, sortOption), [favorites, sortOption]);
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
-  };
-
-  const handleStationPress = (station: any) => {
-    navigation.navigate(AppRoutes.STATION_DETAILS, { stationId: station.id });
-  };
-
-  const handlePlayPress = (station: any) => {
+  const handlePlayPress = (station: Station) => {
     playStation(station);
     navigation.navigate(AppRoutes.FULL_PLAYER);
   };
 
-  const handleBrowsePress = () => {
-    navigation.navigate(TabRoutes.SEARCH_STACK);
-  };
-
-  const handleSignInPress = () => {
-    navigation.navigate('Auth');
-  };
-
-  if (!isAuthenticated && !guestMode) {
-    return (
-      <GuestPromptFullScreen
-        title="Your Favorites"
-        description="Sign in to save your favorite stations and access them from any device."
-        onSignInPress={handleSignInPress}
-      />
-    );
-  }
-
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + spacing.md, borderBottomColor: colors.border.subtle }]}>
-        <Text style={[styles.headerTitle, { color: colors.text.primary, fontSize: typography.heading.h2.size }]}>
+    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
+      <View
+        style={[
+          styles.header,
+          { paddingTop: insets.top + spacing.md, borderBottomColor: colors.border.subtle },
+        ]}
+      >
+        <Text
+          style={[styles.headerTitle, { color: colors.text.primary, fontSize: typography.heading.h2.size }]}
+        >
           My Favorites
         </Text>
-        {favorites.length > 0 && (
+        {sorted.length > 1 && (
           <TouchableOpacity
             style={[styles.sortButton, { backgroundColor: colors.surface.card }]}
             onPress={() => setSortSheetVisible(true)}
+            accessibilityLabel="Sort favorites"
           >
             <ListFilter size={20} color={colors.brand.primary} />
           </TouchableOpacity>
@@ -90,29 +56,26 @@ export const FavoritesScreen: React.FC<any> = ({ navigation }) => {
       </View>
 
       <FlatList
-        data={favorites}
+        data={sorted}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <HorizontalCard
             station={item}
-            onPress={() => handleStationPress(item)}
-            onPlayPress={() => handlePlayPress(item)}
+            onPress={() => navigation.navigate(AppRoutes.STATION_DETAILS, { stationId: item.id })}
+            onPlayPress={handlePlayPress}
             showFavoriteIcon
-            isFavorite={true}
+            isFavorite
             onFavoritePress={() => removeFavorite(item.id)}
           />
         )}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: insets.bottom + spacing.xxl, paddingHorizontal: spacing.xl },
-          favorites.length === 0 && { flex: 1 },
+          { paddingBottom: spacing.xxl, paddingHorizontal: spacing.lg },
+          sorted.length === 0 && { flex: 1 },
         ]}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand.primary} />
-        }
         ListEmptyComponent={
           <EmptyFavoritesState
-            onBrowse={handleBrowsePress}
+            onBrowse={() => navigation.navigate(TabRoutes.SEARCH_STACK)}
             isFullScreen={false}
           />
         }
@@ -136,7 +99,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
   },

@@ -1,29 +1,25 @@
 import React from 'react';
-import { View, StyleSheet, FlatList, Text } from 'react-native';
-import { useTheme } from '@theme/ThemeProvider';
+import { View, StyleSheet, FlatList } from 'react-native';
 import { spacing } from '@theme/tokens';
 import { HomeSection, Station, Banner, Category } from '../../types/home';
 import { SectionHeader } from '../layout/SectionHeader';
 import { VerticalCard } from '../station/VerticalCard';
-import { HorizontalCard } from '../station/HorizontalCard';
 import { TrendingCard } from '../station/TrendingCard';
-import { RecentCard } from '../station/RecentCard';
 import { FeaturedBannerCarousel } from './FeaturedBannerCarousel';
 import { BrowseChipStrip } from './BrowseChipStrip';
-import { GuestSignInBanner } from './GuestSignInBanner';
 import { LoadingPlaceholder } from '../feedback/LoadingPlaceholder';
 import { ErrorState } from '../feedback/ErrorState';
-import { useAuthStore } from '../../store/useAuthStore';
-import { useAppStore } from '../../store/useAppStore';
 
 interface HomeSectionRendererProps {
   section: HomeSection;
   onStationPress?: (station: Station) => void;
   onBannerPress?: (banner: Banner) => void;
   onCategoryPress?: (category: Category) => void;
-  onViewAllPress?: (sectionType: string) => void;
-  onSignInPress?: () => void;
+  onViewAllPress?: (section: HomeSection) => void;
 }
+
+const isBrowse = (type: HomeSection['type']) =>
+  type === 'browse_genre' || type === 'browse_language' || type === 'browse_country';
 
 export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
   section,
@@ -31,17 +27,27 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
   onBannerPress,
   onCategoryPress,
   onViewAllPress,
-  onSignInPress,
 }) => {
-  const { colors } = useTheme();
-  const { isAuthenticated } = useAuthStore();
-  const { guestMode } = useAppStore();
-
   if (section.isLoading) {
+    const isBanner = section.type === 'banner_carousel';
     return (
       <View style={styles.sectionContainer}>
-        {section.title && <SectionHeader title={section.title} />}
-        <LoadingPlaceholder variant={section.type === 'banner_carousel' ? 'banner' : 'card'} />
+        {section.title ? <SectionHeader title={section.title} showViewAll={false} /> : null}
+        <View style={styles.loadingRow}>
+          {isBanner ? (
+            <LoadingPlaceholder width="100%" height={200} radius="lg" />
+          ) : (
+            [0, 1, 2].map((i) => (
+              <LoadingPlaceholder
+                key={i}
+                width={120}
+                height={isBrowse(section.type) ? 40 : 160}
+                radius="md"
+                style={styles.loadingCard}
+              />
+            ))
+          )}
+        </View>
       </View>
     );
   }
@@ -49,42 +55,31 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
   if (section.isError) {
     return (
       <View style={styles.sectionContainer}>
-        {section.title && <SectionHeader title={section.title} />}
-        <ErrorState message={`Failed to load ${section.title}`} onRetry={() => {}} />
+        {section.title ? <SectionHeader title={section.title} showViewAll={false} /> : null}
+        <ErrorState
+          title="Couldn't load this"
+          message="Check your connection and try again."
+          onRetry={section.onRetry}
+        />
       </View>
     );
   }
 
-  if (section.isEmpty || !section.data || section.data.length === 0) {
-    return null;
-  }
-
-  // Guest-specific conditional rendering
-  if ((section.type === 'continue_listening' || section.type === 'recently_played') && !isAuthenticated) {
+  if (!section.data || section.data.length === 0) {
     return null;
   }
 
   switch (section.type) {
     case 'banner_carousel':
-      return (
-        <FeaturedBannerCarousel
-          data={section.data as Banner[]}
-          onPress={onBannerPress}
-        />
-      );
+      return <FeaturedBannerCarousel data={section.data as Banner[]} onPress={onBannerPress} />;
 
     case 'trending_now':
       return (
         <View style={styles.sectionContainer}>
-          <SectionHeader
-            title={section.title || 'Trending Now'}
-            onPress={() => onViewAllPress?.(section.type)}
-          />
+          <SectionHeader title={section.title || ''} onPress={() => onViewAllPress?.(section)} />
           <FlatList
             data={section.data as Station[]}
-            renderItem={({ item }) => (
-              <TrendingCard station={item} onPress={onStationPress} />
-            )}
+            renderItem={({ item }) => <TrendingCard station={item} onPress={onStationPress} />}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.horizontalListContent}
@@ -93,60 +88,19 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
         </View>
       );
 
-    case 'editor_picks':
-    case 'recommended':
-    case 'new_stations':
-    case 'most_favorited':
-      return (
-        <View style={styles.sectionContainer}>
-          <SectionHeader
-            title={section.title || ''}
-            onPress={() => onViewAllPress?.(section.type)}
-          />
-          <FlatList
-            data={section.data as Station[]}
-            renderItem={({ item }) => (
-              <VerticalCard station={item} onPress={onStationPress} />
-            )}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalListContent}
-            keyExtractor={(item) => item.id}
-          />
-        </View>
-      );
-
-    case 'continue_listening':
-      return (
-        <View style={styles.sectionContainer}>
-          <SectionHeader
-            title={section.title || 'Continue Listening'}
-            onPress={() => onViewAllPress?.(section.type)}
-          />
-          <FlatList
-            data={section.data as Station[]}
-            renderItem={({ item }) => (
-              <RecentCard station={item} onPress={onStationPress} />
-            )}
-            contentContainerStyle={styles.verticalListContent}
-            keyExtractor={(item) => item.id}
-          />
-        </View>
-      );
-
+    case 'local_stations':
+    case 'your_language':
+    case 'for_you':
     case 'recently_played':
       return (
         <View style={styles.sectionContainer}>
-          <SectionHeader
-            title={section.title || 'Recently Played'}
-            onPress={() => onViewAllPress?.(section.type)}
-          />
+          <SectionHeader title={section.title || ''} onPress={() => onViewAllPress?.(section)} />
           <FlatList
             data={section.data as Station[]}
-            renderItem={({ item }) => (
-              <HorizontalCard station={item} onPress={onStationPress} />
-            )}
-            contentContainerStyle={styles.verticalListContent}
+            renderItem={({ item }) => <VerticalCard station={item} onPress={onStationPress} />}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalListContent}
             keyExtractor={(item) => item.id}
           />
         </View>
@@ -160,13 +114,9 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
           title={section.title || ''}
           data={section.data as Category[]}
           onChipPress={onCategoryPress}
-          onViewAllPress={() => onViewAllPress?.(section.type)}
+          onViewAllPress={() => onViewAllPress?.(section)}
         />
       );
-
-    case 'guest_signin_banner':
-      if (isAuthenticated) return null;
-      return <GuestSignInBanner onSignInPress={onSignInPress} />;
 
     default:
       return null;
@@ -180,7 +130,11 @@ const styles = StyleSheet.create({
   horizontalListContent: {
     paddingHorizontal: spacing.lg,
   },
-  verticalListContent: {
+  loadingRow: {
+    flexDirection: 'row',
     paddingHorizontal: spacing.lg,
+  },
+  loadingCard: {
+    marginRight: spacing.md,
   },
 });

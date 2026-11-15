@@ -1,20 +1,22 @@
 import React from 'react';
-import { View, Image, StyleSheet, Dimensions } from 'react-native';
+import { View, StyleSheet, Dimensions } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { StationLogo } from '../station/StationLogo';
 
 const { width } = Dimensions.get('window');
-const ARTWORK_SIZE = width * 0.7;
+const ARTWORK_SIZE = Math.min(width * 0.7, 320);
 
 interface PlayerArtworkProps {
   logo: string;
+  name: string;
 }
 
-export const PlayerArtwork: React.FC<PlayerArtworkProps> = ({ logo }) => {
+export const PlayerArtwork: React.FC<PlayerArtworkProps> = ({ logo, name }) => {
   const { colors, spacing } = useTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface, padding: spacing.md }]}>
-      <Image source={{ uri: logo }} style={styles.artwork} />
+    <View style={[styles.container, { backgroundColor: colors.surface.card, padding: spacing.md }]}>
+      <StationLogo uri={logo} name={name} style={styles.artwork} letterSize={96} />
     </View>
   );
 };

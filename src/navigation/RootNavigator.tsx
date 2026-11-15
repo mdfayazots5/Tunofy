@@ -4,32 +4,30 @@ import { RootRoutes } from './navigation.constants';
 import { RootStackParamList } from './navigation.types';
 import { SplashScreen } from '../screens/splash/SplashScreen';
 import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
-import { AuthNavigator } from './AuthNavigator';
+import { YourDetailsScreen } from '../screens/onboarding/YourDetailsScreen';
 import { AppNavigator } from './AppNavigator';
 import { useAppStore } from '../store/useAppStore';
-import { useAuthStore } from '../store/useAuthStore';
+import { useProfileStore } from '../store/useProfileStore';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+/**
+ * Splash -> Onboarding (first launch) -> Your details (first launch) -> the app.
+ * There is no login: see PROJECT_OVERVIEW.md, section 2.
+ */
 export const RootNavigator = () => {
-  const { onboardingSeen, guestMode, startupResolved } = useAppStore();
-  const { isAuthenticated } = useAuthStore();
-
-  // If startup hasn't resolved, show the splash screen
-  if (!startupResolved) {
-    return (
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name={RootRoutes.SPLASH} component={SplashScreen} />
-      </Stack.Navigator>
-    );
-  }
+  const startupResolved = useAppStore((state) => state.startupResolved);
+  const onboardingSeen = useAppStore((state) => state.onboardingSeen);
+  const hasProfile = useProfileStore((state) => state.profile !== null);
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {!onboardingSeen ? (
+      {!startupResolved ? (
+        <Stack.Screen name={RootRoutes.SPLASH} component={SplashScreen} />
+      ) : !onboardingSeen ? (
         <Stack.Screen name={RootRoutes.ONBOARDING} component={OnboardingScreen} />
-      ) : !isAuthenticated && !guestMode ? (
-        <Stack.Screen name={RootRoutes.AUTH} component={AuthNavigator} />
+      ) : !hasProfile ? (
+        <Stack.Screen name={RootRoutes.YOUR_DETAILS} component={YourDetailsScreen} />
       ) : (
         <Stack.Screen name={RootRoutes.APP} component={AppNavigator} />
       )}

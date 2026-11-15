@@ -1,39 +1,51 @@
 import React, { useState, useMemo } from 'react';
 import {
   StyleSheet,
-  SafeAreaView,
   FlatList,
+  ActivityIndicator,
+  View,
 } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { SearchBar } from '../../components/search/SearchBar';
 import { LanguageCard } from '../../components/explore/LanguageCard';
-import { EXPLORE_LANGUAGES } from '../../mocks/searchData';
+import { useAsync } from '../../hooks/useAsync';
+import { getLanguages } from '../../services/radioBrowser';
+import { AppRoutes } from '../../navigation/navigation.constants';
+import { ErrorState } from '../../components/feedback/ErrorState';
 import { ChevronLeft, LayoutGrid, List } from 'lucide-react-native';
 import { IconButton } from '../../components/common/IconButton';
 
 export const ExploreLanguagesScreen = ({ navigation }: any) => {
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
+  const source = useAsync(() => getLanguages(), []);
+  const all = source.data;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const filteredLanguages = useMemo(() => {
-    return EXPLORE_LANGUAGES.filter((l) =>
+    return (all ?? []).filter((l) =>
       l.name.toLowerCase().includes(query.toLowerCase())
     );
-  }, [query]);
+  }, [all, query]);
 
   const handleLanguagePress = (language: any) => {
-    navigation.navigate('FilteredStationList', {
+    navigation.navigate(AppRoutes.STATION_LIST, {
       type: 'language',
       id: language.id,
       label: language.name,
     });
   };
 
+  const status = source.loading ? (
+    <ActivityIndicator style={{ marginTop: spacing.xl }} size="large" color={colors.brand.primary} />
+  ) : source.error ? (
+    <ErrorState message={source.error} onRetry={source.reload} />
+  ) : null;
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface.main }]}>
+    <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
       <AppHeader
         title="Explore Languages"
         leftAction={
@@ -57,6 +69,7 @@ export const ExploreLanguagesScreen = ({ navigation }: any) => {
         placeholder="Search languages..."
       />
 
+      {status}
       <FlatList
         data={filteredLanguages}
         renderItem={({ item }) => (
@@ -68,7 +81,7 @@ export const ExploreLanguagesScreen = ({ navigation }: any) => {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 

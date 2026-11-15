@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Play, Heart, Share2, AlertTriangle, Pause } from 'lucide-react-native';
+import { Play, Heart, Share2, Globe, Pause } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 
 interface StationActionRowProps {
@@ -9,7 +9,8 @@ interface StationActionRowProps {
   onPlayPress: () => void;
   onFavoritePress: () => void;
   onSharePress: () => void;
-  onReportPress: () => void;
+  /** Opens the station's own website. Left out when the station has none. */
+  onWebsitePress?: () => void;
 }
 
 export const StationActionRow: React.FC<StationActionRowProps> = ({
@@ -18,45 +19,61 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
   onPlayPress,
   onFavoritePress,
   onSharePress,
-  onReportPress,
+  onWebsitePress,
 }) => {
   const { colors, spacing, typography } = useTheme();
+  const iconButton = [
+    styles.iconButton,
+    { backgroundColor: colors.surface.card, borderColor: colors.border.subtle },
+  ];
 
   return (
     <View style={[styles.container, { gap: spacing.md }]}>
       <TouchableOpacity
-        style={[styles.playButton, { backgroundColor: colors.primary, paddingHorizontal: spacing.xl, paddingVertical: spacing.md }]}
+        style={[
+          styles.playButton,
+          {
+            backgroundColor: colors.brand.primary,
+            paddingHorizontal: spacing.xl,
+            paddingVertical: spacing.md,
+          },
+        ]}
         onPress={onPlayPress}
       >
         {isPlaying ? (
-          <Pause size={24} color={colors.background} fill={colors.background} />
+          <Pause size={24} color="#FFF" fill="#FFF" />
         ) : (
-          <Play size={24} color={colors.background} fill={colors.background} />
+          <Play size={24} color="#FFF" fill="#FFF" />
         )}
-        <Text style={[styles.playText, { color: colors.background, fontSize: typography.size.md, marginLeft: spacing.sm }]}>
+        <Text style={[styles.playText, { fontSize: typography.size.md, marginLeft: spacing.sm }]}>
           {isPlaying ? 'Pause' : 'Play Station'}
         </Text>
       </TouchableOpacity>
 
       <View style={[styles.secondaryActions, { gap: spacing.md }]}>
         <TouchableOpacity
-          style={[styles.iconButton, { backgroundColor: colors.surface }]}
+          style={iconButton}
           onPress={onFavoritePress}
+          accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
         >
-          <Heart size={22} color={isFavorite ? colors.error : colors.textSecondary} fill={isFavorite ? colors.error : 'transparent'} />
+          <Heart
+            size={22}
+            color={isFavorite ? colors.error : colors.text.secondary}
+            fill={isFavorite ? colors.error : 'transparent'}
+          />
         </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.iconButton, { backgroundColor: colors.surface }]}
-          onPress={onSharePress}
-        >
-          <Share2 size={22} color={colors.textSecondary} />
+        <TouchableOpacity style={iconButton} onPress={onSharePress} accessibilityLabel="Share station">
+          <Share2 size={22} color={colors.text.secondary} />
         </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.iconButton, { backgroundColor: colors.surface }]}
-          onPress={onReportPress}
-        >
-          <AlertTriangle size={22} color={colors.textSecondary} />
-        </TouchableOpacity>
+        {onWebsitePress && (
+          <TouchableOpacity
+            style={iconButton}
+            onPress={onWebsitePress}
+            accessibilityLabel="Open the station's website"
+          >
+            <Globe size={22} color={colors.text.secondary} />
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -75,6 +92,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   playText: {
+    color: '#FFF',
     fontWeight: '700',
   },
   secondaryActions: {
@@ -89,6 +107,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
   },
 });

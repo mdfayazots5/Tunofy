@@ -1,4 +1,4 @@
-import { lightColors, spacing, borderRadius, typography, shadows } from './tokens';
+import { spacing, borderRadius, typography, shadows } from './tokens';
 
 export interface Colors {
   brand: {
@@ -27,17 +27,15 @@ export interface Colors {
     light: string;
     subtle: string;
   };
-  // Common aliases to prevent crashes
+  // Flat aliases for the most used colours
   primary: string;
   accent: string;
   background: string;
   card: string;
   error: string;
   success: string;
-  surface: string;
   textSecondary: string;
   textMuted: string;
-  border: string;
 }
 
 export type Spacing = typeof spacing;

@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius } from '@theme/tokens';
 import { Station } from '../../types/home';
+import { StationLogo } from './StationLogo';
 
 interface CompactListRowProps {
   station: Station;
@@ -21,11 +22,7 @@ export const CompactListRow: React.FC<CompactListRowProps> = ({
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
     >
-      <Image
-        source={{ uri: station.logo }}
-        style={styles.logo}
-        resizeMode="cover"
-      />
+      <StationLogo uri={station.logo} name={station.name} style={styles.logo} />
       <View style={styles.content}>
         <Text
           style={[styles.name, { color: colors.text.primary, fontSize: typography.body.medium.size }]}
