@@ -14,18 +14,17 @@ Includes ARM and x86, 32-bit and 64-bit support.
 This is a privately shared release build, not a Google Play listing.
 Android's normal security checks may scan the file before installation.
 
-This APK uses the separate release certificate. It can update phones that
-already installed this release successfully. For the original development
-installation, use the APK in share/install-fix instead: that APK keeps the
-original certificate so Android can preserve the existing app's saved data.
+Every Tunofy APK from version 1.0.2 on is signed with the same permanent
+Tunofy key, so each new version installs over the previous one and keeps
+your saved data.
+
+Older test copies (1.0.1 and before) used a different key. If Android says
+"App not installed", uninstall that old copy once, then install this APK.
 
 Uninstalling Tunofy removes everything it saved on the phone (profile,
 favorites, history, settings). Tunofy opts out of Android backup, so a later
 reinstall always starts clean and nothing is restored from a backup.
 
 An APK installs on Android only. It cannot be installed on an iPhone.
-
-If Android reports a conflict, do not uninstall the existing copy merely to
-bypass it. Use an update signed with that copy's matching certificate.
 
 Android help: https://support.google.com/android/answer/9457058
