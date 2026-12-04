@@ -21,6 +21,12 @@ your saved data.
 Older test copies (1.0.1 and before) used a different key. If Android says
 "App not installed", uninstall that old copy once, then install this APK.
 
+PHONES WITH A GUEST, SECOND SPACE OR OTHER USERS: uninstalling from the home
+screen removes Tunofy only for the person using the phone. Android keeps the
+app while any other user still has it, so it is not really gone and a new
+install can fail with "App not installed". Uninstall it this way instead:
+Settings > Apps > Tunofy > menu (three dots) > Uninstall for all users.
+
 Uninstalling Tunofy removes everything it saved on the phone (profile,
 favorites, history, settings). Tunofy opts out of Android backup, so a later
 reinstall always starts clean and nothing is restored from a backup.

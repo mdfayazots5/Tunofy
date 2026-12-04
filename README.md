@@ -59,6 +59,13 @@ Station artwork templates are generated with `node scripts/generate-artwork.mjs`
 To re-sign an already built, unchanged release without recompiling it, add
 `-SkipBuild`. This fixes packaging only and keeps the existing app version.
 
+**Installing over USB:** use `adb install --user 0 releases/Tunofy-v<version>.apk`.
+Without `--user 0`, adb installs Tunofy for **every** user on the phone (Guest, a second
+space and so on). A later uninstall from the home screen then removes it only for the
+owner, Android keeps the other copies, and the app is not really uninstalled. To remove
+it everywhere use `adb uninstall com.tunofy.app`, or on the phone
+**Settings → Apps → Tunofy → ⋮ → Uninstall for all users**.
+
 **Back up the key.** Without `tunofy-release.jks` and its password, no future update
 can install over Tunofy on any phone. `password.dpapi` is encrypted for the current
 Windows user on this PC only, so a backup must also keep the password itself somewhere
