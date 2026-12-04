@@ -22,6 +22,7 @@ export type HomeSectionType =
   | 'banner_carousel'
   | 'trending_now'
   | 'local_stations'
+  | 'region_stations'
   | 'recently_played'
   | 'hd_stations'
   | 'for_you'

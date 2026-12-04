@@ -10,25 +10,23 @@ export const appStorage = createJSONStorage(() => AsyncStorage);
 interface PersistedStore {
   persist: {
     hasHydrated: () => boolean;
-    onFinishHydration: (listener: () => void) => () => void;
+    rehydrate: () => Promise<void> | void;
   };
 }
 
-/** Resolves once every given store has loaded its saved data from the phone. */
+/** Load saved data or reject so startup can show Retry without discarding it. */
 export function waitForHydration(stores: PersistedStore[]): Promise<void> {
   return Promise.all(
-    stores.map(
-      (store) =>
-        new Promise<void>((resolve) => {
-          if (store.persist.hasHydrated()) {
-            resolve();
-            return;
-          }
-          const unsubscribe = store.persist.onFinishHydration(() => {
-            unsubscribe();
-            resolve();
-          });
-        }),
-    ),
+    stores.map(async (store) => {
+      if (store.persist.hasHydrated()) return;
+      // Zustand consumes hydration errors internally; its promise alone does not
+      // indicate success. A failed read/parse leaves hasHydrated() false.
+      await store.persist.rehydrate();
+      if (!store.persist.hasHydrated()) {
+        throw new Error(
+          'Could not load your saved data. Your data has not been removed. Try again.',
+        );
+      }
+    }),
   ).then(() => undefined);
 }

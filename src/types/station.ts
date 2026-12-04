@@ -20,6 +20,13 @@ export interface Station {
   rank?: number;
 }
 
+/** A directory page: its cursor counts API rows, not curated/displayed stations. */
+export interface StationPage {
+  stations: Station[];
+  nextOffset: number;
+  hasMore: boolean;
+}
+
 /** Kept as a name for screens that show one station in full. */
 export type StationDetail = Station;
 

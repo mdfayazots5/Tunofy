@@ -2,17 +2,12 @@
   "expo": {
     "name": "Tunofy",
     "slug": "tunofy",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "platforms": [
-      "android",
-      "ios"
-    ],
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "platforms": ["android", "ios"],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "bundleIdentifier": "com.tunofy.app",
       "supportsTablet": false,
@@ -24,6 +19,8 @@
     },
     "android": {
       "package": "com.tunofy.app",
+      "versionCode": 2,
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./src/assets/adaptive-icon.png",
         "backgroundColor": "#6C63FF"
@@ -48,6 +45,8 @@
         }
       ],
       "expo-asset",
+      "./plugins/withNoBackup",
+      "./plugins/withNotificationIcon",
       [
         "expo-build-properties",
         {

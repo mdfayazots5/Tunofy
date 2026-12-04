@@ -22,5 +22,31 @@ export interface ExploreCountry extends Category {
   stationCount: number;
 }
 
-/** `hd` lists HD-quality stations; its `id` is an optional country code. */
-export type StationListType = 'genre' | 'language' | 'country' | 'trending' | 'top' | 'hd';
+/**
+ * `hd` lists HD-quality stations; its `id` is an optional country code.
+ * `region` lists one city/state area (see `src/constants/regions.ts`); its `id` is the region id.
+ */
+export type StationListType =
+  | 'genre'
+  | 'language'
+  | 'country'
+  | 'trending'
+  | 'top'
+  | 'hd'
+  | 'region';
+
+/**
+ * A local area whose stations the directory files under several names: by state, by city
+ * in the station name, or by city tag. Listing a region asks for all of them together.
+ */
+export interface Region {
+  id: string;
+  /** Shown as the home row and list title. */
+  label: string;
+  /** ISO country code; stations from other countries are left out (e.g. Hyderabad, Sindh). */
+  countryCode: string;
+  /** State names as the directory spells them. */
+  states: string[];
+  /** City names matched in station names and tags. */
+  cities: string[];
+}

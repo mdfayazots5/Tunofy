@@ -1,7 +1,8 @@
-import { Station } from '../types/station';
-import { ExploreCountry, ExploreLanguage } from '../types/search';
+import { Station, StationPage } from '../types/station';
+import { ExploreCountry, ExploreLanguage, Region } from '../types/search';
 import { flagEmoji, titleCase } from '../constants/catalog';
 import { CURATED_STATIONS } from '../constants/curatedStations';
+import { regionById, regionForTerm } from '../constants/regions';
 
 /**
  * The only module that talks to the Radio Browser API (https://www.radio-browser.info).
@@ -9,7 +10,7 @@ import { CURATED_STATIONS } from '../constants/curatedStations';
  * mapped to the app's own types here, so no screen ever sees the raw API shape.
  */
 
-const USER_AGENT = 'Tunofy/1.0.0';
+const USER_AGENT = 'Tunofy/1.0.1';
 const SERVER_LIST_URL = 'https://all.api.radio-browser.info/json/servers';
 const FALLBACK_SERVERS = [
   'de1.api.radio-browser.info',
@@ -198,6 +199,10 @@ export interface StationQuery {
   tags?: string[];
   countryCode?: string;
   language?: string;
+  /** State or province, as the directory spells it (e.g. "Telangana"). */
+  state?: string;
+  /** A local area from `src/constants/regions.ts`; lists all of its stations in one page. */
+  region?: string;
   bitrateMin?: number;
   order?: StationOrder;
   limit?: number;
@@ -214,17 +219,30 @@ function curatedMatches(query: StationQuery): Station[] {
   // Keep curated stations out of generic trending/recent lists. Include them when the
   // user searches by name or narrows results to a station attribute.
   const hasSearchIntent = Boolean(
-    searchTerms?.length || query.tag || query.tags?.length || query.countryCode || query.language,
+    searchTerms?.length ||
+      query.tag ||
+      query.tags?.length ||
+      query.countryCode ||
+      query.language ||
+      query.state,
   );
   if (!hasSearchIntent) return [];
 
   return CURATED_STATIONS.filter(({ station, searchTerms: aliases }) => {
-    const fields = [station.name, station.genre, station.country, station.language, ...station.tags, ...aliases]
+    const fields = [
+      station.name,
+      station.genre,
+      station.country,
+      station.language,
+      ...station.tags,
+      ...aliases,
+    ]
       .join(' ')
       .toLocaleLowerCase();
     const isDirectNameMatch = Boolean(
-      searchTerms?.some((term) => ['mirchi', 'hyderabad', 'telangana', '98.3', '983'].includes(term)) &&
-        searchTerms.every((term) => fields.includes(term)),
+      searchTerms?.some((term) =>
+        ['mirchi', 'hyderabad', 'telangana', '98.3', '983'].includes(term),
+      ) && searchTerms.every((term) => fields.includes(term)),
     );
     if (searchTerms?.length && !isDirectNameMatch) return false;
 
@@ -232,50 +250,161 @@ function curatedMatches(query: StationQuery): Station[] {
     // station discoverable, then let the screen disclose any language/quality mismatch.
     if (isDirectNameMatch) return true;
 
-    if (query.countryCode && station.countryCode.toLowerCase() !== query.countryCode.toLowerCase()) {
+    if (
+      query.countryCode &&
+      station.countryCode.toLowerCase() !== query.countryCode.toLowerCase()
+    ) {
       return false;
     }
     if (query.language && !station.language.toLowerCase().includes(query.language.toLowerCase())) {
       return false;
     }
-    if (query.tag && !station.tags.some((tag) => tag.includes(query.tag!.toLowerCase()))) return false;
+    if (query.tag && !station.tags.some((tag) => tag.includes(query.tag!.toLowerCase())))
+      return false;
     if (query.tags?.some((tag) => !station.tags.includes(tag.toLowerCase()))) return false;
+    if (query.state && !station.tags.some((tag) => tag === query.state!.toLowerCase()))
+      return false;
     if (query.bitrateMin && station.bitrate < query.bitrateMin) return false;
     return true;
   }).map(({ station }) => station);
 }
 
-/** Lists stations. Broken streams are always left out. */
-export async function findStations(query: StationQuery = {}): Promise<Station[]> {
+const SEARCH_PATH = '/json/stations/search';
+
+/**
+ * Extra first-page matches for a name search. Local stations are often filed under their
+ * state or a city tag instead of having the place in their name, so the search word is
+ * also tried as a state and as a tag, and a city or state word (e.g. "hyderabad") also
+ * brings in its whole region. Every other filter still applies. A failure here never fails
+ * the search: the main name results are already there.
+ */
+async function nameSearchExtras(query: StationQuery, base: Params): Promise<RawStation[]> {
+  const term = query.name?.trim();
+  // Very short words would match a part of nearly every state or tag.
+  if (!term || term.length < 3) return [];
+  const others: Params = { ...base, name: undefined, offset: 0 };
+  const variants: Params[] = [];
+  if (!query.state) variants.push({ ...others, state: term });
+  if (!query.tag) variants.push({ ...others, tag: term.toLowerCase() });
+  if (!query.state) {
+    const regions = new Set(
+      term
+        .split(/\s+/)
+        .map(regionForTerm)
+        .filter((region): region is Region => Boolean(region)),
+    );
+    regions.forEach((region) =>
+      region.states.forEach((state) =>
+        variants.push({ ...others, state, countrycode: query.countryCode ?? region.countryCode }),
+      ),
+    );
+  }
+  const settled = await Promise.allSettled(
+    variants.map((params) => request<RawStation[]>(SEARCH_PATH, params)),
+  );
+  return settled.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
+}
+
+/**
+ * Every station of a local area, in one list: by state, by city in the name and by city
+ * tag, only from the area's country, with the area's hand-added stations first.
+ * Fails only when the directory could not be reached at all and nothing was hand-added.
+ */
+export async function findRegionStations(region: Region, limit = 100): Promise<Station[]> {
+  const common: Params = {
+    countrycode: region.countryCode,
+    order: 'clickcount',
+    reverse: true,
+    limit,
+    hidebroken: true,
+  };
+  const variants: Params[] = [
+    ...region.states.map((state) => ({ ...common, state })),
+    ...region.cities.flatMap((city) => [
+      { ...common, name: city },
+      { ...common, tag: city },
+    ]),
+  ];
+  const settled = await Promise.allSettled(
+    variants.map((params) => request<RawStation[]>(SEARCH_PATH, params)),
+  );
+  const curated = CURATED_STATIONS.map(({ station }) => station).filter(
+    (station) =>
+      station.countryCode === region.countryCode &&
+      region.cities.some((city) => station.tags.includes(city)),
+  );
+  const answered = settled.filter(
+    (result): result is PromiseFulfilledResult<RawStation[]> => result.status === 'fulfilled',
+  );
+  if (answered.length === 0 && curated.length === 0) {
+    const failure = settled.find((result) => result.status === 'rejected');
+    throw failure && failure.status === 'rejected'
+      ? failure.reason
+      : new Error('Could not reach the station directory.');
+  }
+  const curatedIds = new Set(curated.map((station) => station.id));
+  const directory = mapStations(answered.flatMap((result) => result.value)).filter(
+    (station) =>
+      !curatedIds.has(station.id) && station.countryCode.toUpperCase() === region.countryCode,
+  );
+  directory.sort((a, b) => b.votes - a.votes);
+  return [...curated, ...directory];
+}
+
+/** A page keeps the directory cursor independent of curated and duplicate rows. */
+export async function findStationPage(query: StationQuery = {}): Promise<StationPage> {
   const { order, reverse } = ORDER_PARAMS[query.order ?? 'popularity'];
-  const curated = curatedMatches(query);
+  const offset = query.offset ?? 0;
+  const limit = query.limit ?? 30;
+
+  if (query.region) {
+    const region = regionById(query.region);
+    if (!region) throw new Error('This area is not available.');
+    if (offset > 0) return { stations: [], nextOffset: offset, hasMore: false };
+    const stations = await findRegionStations(region);
+    return { stations, nextOffset: stations.length, hasMore: false };
+  }
+
+  const curated = offset === 0 ? curatedMatches(query) : [];
+  const base: Params = {
+    name: query.name?.trim(),
+    tag: query.tag,
+    tagList: query.tags && query.tags.length > 0 ? query.tags.join(',') : undefined,
+    countrycode: query.countryCode,
+    language: query.language?.toLowerCase(),
+    state: query.state,
+    bitrateMin: query.bitrateMin && query.bitrateMin > 0 ? query.bitrateMin : undefined,
+    order,
+    reverse,
+    limit,
+    offset,
+    hidebroken: true,
+  };
+  const extras = offset === 0 ? nameSearchExtras(query, base) : Promise.resolve([]);
   let raw: RawStation[];
   try {
-    raw = await request<RawStation[]>('/json/stations/search', {
-      name: query.name?.trim(),
-      tag: query.tag,
-      tagList: query.tags && query.tags.length > 0 ? query.tags.join(',') : undefined,
-      countrycode: query.countryCode,
-      language: query.language?.toLowerCase(),
-      bitrateMin: query.bitrateMin && query.bitrateMin > 0 ? query.bitrateMin : undefined,
-      order,
-      reverse,
-      limit: query.limit ?? 30,
-      offset: query.offset ?? 0,
-      hidebroken: true,
-    });
+    raw = await request<RawStation[]>(SEARCH_PATH, base);
   } catch (error) {
-    if (curated.length > 0) return curated.slice(0, query.limit ?? 30);
+    if (curated.length > 0) return { stations: curated, nextOffset: offset, hasMore: false };
     throw error;
   }
 
-  const directoryStations = mapStations(raw);
+  const directoryStations = mapStations([...raw, ...(await extras)]);
   const curatedIds = new Set(curated.map((station) => station.id));
-  const combined = [...curated, ...directoryStations.filter((station) => !curatedIds.has(station.id))];
+  const combined = [
+    ...curated,
+    ...directoryStations.filter((station) => !curatedIds.has(station.id)),
+  ];
   if (query.order === 'name') {
     combined.sort((a, b) => a.name.localeCompare(b.name));
   }
-  return combined.slice(0, query.limit ?? 30);
+  return { stations: combined, nextOffset: offset + raw.length, hasMore: raw.length === limit };
+}
+
+/** Fixed-size rows/search results; paginated screens use findStationPage instead. */
+export async function findStations(query: StationQuery = {}): Promise<Station[]> {
+  const page = await findStationPage(query);
+  return page.stations.slice(0, query.limit ?? 30);
 }
 
 /** One station by id. Uses what was already loaded when it can. */

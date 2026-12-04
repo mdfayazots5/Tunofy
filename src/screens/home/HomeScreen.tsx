@@ -18,8 +18,14 @@ import { HomeSection, Station, Banner, Category } from '../../types/home';
 import { useProfileStore } from '../../store/useProfileStore';
 import { recentStations, useHistoryStore } from '../../store/useHistoryStore';
 import { useAsync } from '../../hooks/useAsync';
-import { findStations, getCountries, getLanguages } from '../../services/radioBrowser';
+import {
+  findRegionStations,
+  findStations,
+  getCountries,
+  getLanguages,
+} from '../../services/radioBrowser';
 import { GENRES, genreLabel, titleCase } from '../../constants/catalog';
+import { HYDERABAD_REGION } from '../../constants/regions';
 
 const ROW_SIZE = 12;
 
@@ -39,6 +45,12 @@ export const HomeScreen: React.FC = () => {
   );
   const trending = useAsync(() => findStations({ order: 'trending', limit: ROW_SIZE }), []);
   const local = useAsync(() => findStations({ countryCode, limit: ROW_SIZE }), [countryCode]);
+  // Hyderabad & Telangana: shown to listeners in India (owner request, 2026-12-05).
+  const showRegion = countryCode.toUpperCase() === HYDERABAD_REGION.countryCode;
+  const region = useAsync(
+    showRegion ? () => findRegionStations(HYDERABAD_REGION, ROW_SIZE * 2) : null,
+    [showRegion],
+  );
   const hd = useAsync(
     () => findStations({ countryCode, bitrateMin: HD_MIN_BITRATE, limit: ROW_SIZE }),
     [countryCode],
@@ -87,6 +99,21 @@ export const HomeScreen: React.FC = () => {
         isError: local.error !== null,
         onRetry: local.reload,
       },
+    ];
+
+    if (showRegion) {
+      list.push({
+        id: 'region',
+        type: 'region_stations',
+        title: HYDERABAD_REGION.label,
+        data: (region.data ?? []).slice(0, ROW_SIZE),
+        isLoading: region.loading,
+        isError: region.error !== null,
+        onRetry: region.reload,
+      });
+    }
+
+    list.push(
       {
         id: 'hd',
         type: 'hd_stations',
@@ -105,7 +132,7 @@ export const HomeScreen: React.FC = () => {
         isError: inLanguage.error !== null,
         onRetry: inLanguage.reload,
       },
-    ];
+    );
 
     if (favoriteGenre) {
       list.push({
@@ -160,6 +187,8 @@ export const HomeScreen: React.FC = () => {
     featured,
     recent,
     local,
+    showRegion,
+    region,
     hd,
     inLanguage,
     forYou,
@@ -193,6 +222,13 @@ export const HomeScreen: React.FC = () => {
         break;
       case 'local_stations':
         openStationList({ type: 'country', id: countryCode, label: profile?.countryName ?? '' });
+        break;
+      case 'region_stations':
+        openStationList({
+          type: 'region',
+          id: HYDERABAD_REGION.id,
+          label: HYDERABAD_REGION.label,
+        });
         break;
       case 'hd_stations':
         openStationList({ type: 'hd', id: countryCode, label: 'HD Stations' });

@@ -1,0 +1,9 @@
+// Keep generated C++ object paths within the Windows Ninja path limit.
+// Apply only to the app so cached dependency builds remain reusable.
+gradle.beforeProject { project ->
+    project.plugins.withId('com.android.application') {
+        project.extensions.getByName('android').defaultConfig.externalNativeBuild.cmake.arguments.add(
+            '-DCMAKE_OBJECT_PATH_MAX=250'
+        )
+    }
+}

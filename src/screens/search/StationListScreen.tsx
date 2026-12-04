@@ -13,7 +13,7 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { AppRoutes } from '../../navigation/navigation.constants';
 import { SharedStackParamList, StationListParams } from '../../navigation/navigation.types';
-import { findStations, StationQuery } from '../../services/radioBrowser';
+import { findStationPage, StationQuery } from '../../services/radioBrowser';
 import { useAudioPlayer } from '../../services/audioService';
 import { useFavoritesStore } from '../../store/useFavoritesStore';
 import { Station } from '../../types/station';
@@ -32,6 +32,8 @@ function toQuery({ type, id }: StationListParams): StationQuery {
       return { order: 'trending' };
     case 'hd':
       return { countryCode: id, bitrateMin: HD_MIN_BITRATE };
+    case 'region':
+      return { region: id };
     case 'top':
     default:
       return {};
@@ -54,33 +56,41 @@ export const StationListScreen: React.FC = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const requestId = useRef(0);
+  const nextOffset = useRef(0);
+  const inFlight = useRef(false);
 
   const load = useCallback(
     async (offset: number) => {
+      if (offset > 0 && inFlight.current) return;
+      inFlight.current = true;
       const id = ++requestId.current;
+      setLoadMoreError(null);
       if (offset === 0) {
+        nextOffset.current = 0;
         setLoading(true);
         setError(null);
       } else {
         setLoadingMore(true);
       }
       try {
-        const page = await findStations({ ...toQuery(params), limit: PAGE_SIZE, offset });
+        const page = await findStationPage({ ...toQuery(params), limit: PAGE_SIZE, offset });
         if (id !== requestId.current) return;
         setStations((current) => {
-          if (offset === 0) return page;
+          if (offset === 0) return page.stations;
           const known = new Set(current.map((s) => s.id));
-          return [...current, ...page.filter((s) => !known.has(s.id))];
+          return [...current, ...page.stations.filter((s) => !known.has(s.id))];
         });
-        setHasMore(page.length === PAGE_SIZE);
+        nextOffset.current = page.nextOffset;
+        setHasMore(page.hasMore);
       } catch (e) {
         if (id !== requestId.current) return;
-        // A failed "load more" keeps the stations already shown; only a first load fails loudly.
         if (offset === 0) setError(e instanceof Error ? e.message : 'Something went wrong');
-        else setHasMore(false);
+        else setLoadMoreError(e instanceof Error ? e.message : 'Could not load more stations.');
       } finally {
         if (id === requestId.current) {
+          inFlight.current = false;
           setLoading(false);
           setLoadingMore(false);
         }
@@ -91,6 +101,10 @@ export const StationListScreen: React.FC = () => {
 
   useEffect(() => {
     load(0);
+    return () => {
+      requestId.current += 1;
+      inFlight.current = false;
+    };
   }, [load]);
 
   const favoriteIds = new Set(favorites.map((f) => f.id));
@@ -125,11 +139,18 @@ export const StationListScreen: React.FC = () => {
           ]}
           onEndReachedThreshold={0.5}
           onEndReached={() => {
-            if (hasMore && !loadingMore) load(stations.length);
+            if (hasMore && !loadMoreError) load(nextOffset.current);
           }}
           ListFooterComponent={
             loadingMore ? (
               <ActivityIndicator style={styles.footer} color={colors.brand.primary} />
+            ) : loadMoreError ? (
+              <ErrorState
+                title="Could not load more stations"
+                message={loadMoreError}
+                onRetry={() => load(nextOffset.current)}
+                containerStyle={{ flex: 0 }}
+              />
             ) : undefined
           }
           ListEmptyComponent={

@@ -1,4 +1,8 @@
-import { createNavigationContainerRef, NavigationState } from '@react-navigation/native';
+import {
+  createNavigationContainerRef,
+  NavigationState,
+  StackActions,
+} from '@react-navigation/native';
 import { create } from 'zustand';
 import { AppRoutes, RootRoutes, TabRoutes } from './navigation.constants';
 import { RootStackParamList } from './navigation.types';
@@ -39,12 +43,16 @@ export function syncActiveRoute(): void {
 /** Closes the Full Player and shows the station's page, in the Home tab. */
 export function openStationPage(stationId: string): void {
   if (!navigationRef.isReady()) return;
-  navigationRef.navigate(RootRoutes.APP, {
-    screen: AppRoutes.TABS,
-    params: {
+  const appState = navigationRef
+    .getRootState()
+    ?.routes.find((route) => route.name === RootRoutes.APP)?.state;
+  if (!appState?.key) return;
+  navigationRef.dispatch({
+    ...StackActions.popTo(AppRoutes.TABS, {
       screen: TabRoutes.HOME,
       params: { screen: AppRoutes.STATION_DETAILS, params: { stationId } },
-    },
+    }),
+    target: appState.key,
   });
 }
 

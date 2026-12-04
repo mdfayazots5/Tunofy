@@ -51,6 +51,7 @@ import { GlassScreen } from '../../components/layout/GlassScreen';
 import { GlassSurface } from '../../components/common/GlassSurface';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { HD_MIN_BITRATE } from '../../utils/stationQuality';
+import { hasStationFilters } from '../../utils/searchFilters';
 
 const MIN_QUERY_LENGTH = 2;
 
@@ -102,13 +103,14 @@ export const SearchScreen = ({ navigation }: any) => {
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
 
   const hasQualityFilter = (filters.minBitrate ?? 0) > 0;
+  const isFilterActive = hasStationFilters(filters);
   const activeFilterLabels = [
     ...filters.genres,
     ...filters.languages,
     ...filters.countries,
     ...(hasQualityFilter ? [`${filters.minBitrate}+ kbps`] : []),
   ];
-  const canSearch = debouncedQuery.length >= MIN_QUERY_LENGTH || hasQualityFilter;
+  const canSearch = debouncedQuery.length >= MIN_QUERY_LENGTH || isFilterActive;
   const results = useAsync(
     canSearch
       ? () =>
@@ -125,18 +127,10 @@ export const SearchScreen = ({ navigation }: any) => {
     [debouncedQuery, canSearch, filters],
   );
 
-  const isFilterActive = useMemo(
-    () =>
-      filters.genres.length > 0 ||
-      filters.languages.length > 0 ||
-      filters.countries.length > 0 ||
-      hasQualityFilter ||
-      filters.sortBy !== 'popularity',
-    [filters, hasQualityFilter],
-  );
-
   const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
-  const mirchiResult = results.data?.find((station) => station.id === 'tunofy-radio-mirchi-hyderabad-983');
+  const mirchiResult = results.data?.find(
+    (station) => station.id === 'tunofy-radio-mirchi-hyderabad-983',
+  );
   const mirchiFilterMismatches = mirchiResult
     ? [
         ...filters.languages.filter(
@@ -155,7 +149,8 @@ export const SearchScreen = ({ navigation }: any) => {
   const listPadding = { paddingTop: headerHeight + spacing.md, paddingBottom: chrome.bottom };
   const isHdOn = (filters.minBitrate ?? 0) >= HD_MIN_BITRATE;
 
-  const openList = (params: StationListParams) => navigation.navigate(AppRoutes.STATION_LIST, params);
+  const openList = (params: StationListParams) =>
+    navigation.navigate(AppRoutes.STATION_LIST, params);
 
   const tiles: { key: string; label: string; color: string; Icon: any; onPress: () => void }[] = [
     {
@@ -273,57 +268,62 @@ export const SearchScreen = ({ navigation }: any) => {
   return (
     <GlassScreen
       header={
-    <GlassSurface
-      radius={0}
-      intensity={60}
-      style={[styles.header, { paddingTop: insets.top, borderBottomColor: colors.border.main + '80' }]}
-      onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
-    >
-      <SearchBar
-        value={query}
-        onChangeText={setQuery}
-        onClear={() => setQuery('')}
-        onFilterPress={() => setIsFilterVisible(true)}
-        isFilterActive={isFilterActive}
-        placeholder="Search for stations..."
-      />
+        <GlassSurface
+          radius={0}
+          intensity={60}
+          style={[
+            styles.header,
+            { paddingTop: insets.top, borderBottomColor: colors.border.main + '80' },
+          ]}
+          onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
+        >
+          <SearchBar
+            value={query}
+            onChangeText={setQuery}
+            onClear={() => setQuery('')}
+            onFilterPress={() => setIsFilterVisible(true)}
+            isFilterActive={isFilterActive}
+            placeholder="Search for stations..."
+          />
 
-      <View style={styles.quickChips}>
-        <FilterChip
-          label="HD stations"
-          selected={isHdOn}
-          onPress={() => setFilters({ minBitrate: isHdOn ? 0 : HD_MIN_BITRATE })}
-        />
-      </View>
+          <View style={styles.quickChips}>
+            <FilterChip
+              label="HD stations"
+              selected={isHdOn}
+              onPress={() => setFilters({ minBitrate: isHdOn ? 0 : HD_MIN_BITRATE })}
+            />
+          </View>
 
-      {activeFilterLabels.length > 0 && (
-        <View style={styles.activeFilters}>
-          <Text
-            style={[styles.activeFiltersText, { color: colors.text.secondary }]}
-            numberOfLines={1}
-          >
-            Filters: {activeFilterLabels.join(' · ')}
-          </Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Clear search filters"
-            onPress={() => setFilters({ genres: [], languages: [], countries: [], minBitrate: 0 })}
-          >
-            <Text style={[styles.clearFilters, { color: colors.brand.primary }]}>Clear</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+          {activeFilterLabels.length > 0 && (
+            <View style={styles.activeFilters}>
+              <Text
+                style={[styles.activeFiltersText, { color: colors.text.secondary }]}
+                numberOfLines={1}
+              >
+                Filters: {activeFilterLabels.join(' · ')}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Clear search filters"
+                onPress={() =>
+                  setFilters({ genres: [], languages: [], countries: [], minBitrate: 0 })
+                }
+              >
+                <Text style={[styles.clearFilters, { color: colors.brand.primary }]}>Clear</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
-      {mirchiFilterMismatches.length > 0 && (
-        <Text style={[styles.filterNotice, { color: colors.text.secondary }]}>
-          Showing the direct station match despite filters ({mirchiFilterMismatches.join(' · ')}).
-          {' '}This stream is {mirchiResult?.language} at {mirchiResult?.bitrate} kbps.
-        </Text>
-      )}
-    </GlassSurface>
+          {mirchiFilterMismatches.length > 0 && (
+            <Text style={[styles.filterNotice, { color: colors.text.secondary }]}>
+              Showing the direct station match despite filters ({mirchiFilterMismatches.join(' · ')}
+              ). This stream is {mirchiResult?.language} at {mirchiResult?.bitrate} kbps.
+            </Text>
+          )}
+        </GlassSurface>
       }
     >
-      {query.trim().length >= MIN_QUERY_LENGTH || hasQualityFilter
+      {query.trim().length >= MIN_QUERY_LENGTH || isFilterActive
         ? renderResults()
         : renderPreSearch()}
 

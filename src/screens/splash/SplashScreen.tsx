@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Radio } from 'lucide-react-native';
@@ -11,6 +11,8 @@ import { useHistoryStore } from '../../store/useHistoryStore';
 import { useSearchStore } from '../../store/useSearchStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { waitForHydration } from '../../services/storage';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { useTheme } from '../../theme/ThemeProvider';
 
 /** Long enough for the opening to play once; the app never waits longer than its data needs. */
 const MIN_SPLASH_MS = 1600;
@@ -26,7 +28,10 @@ const BARS = [14, 26, 38, 22, 34, 18, 30];
  */
 export const SplashScreen = () => {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const setStartupResolved = useAppStore((state) => state.setStartupResolved);
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const mark = useRef(new Animated.Value(0)).current;
   const rings = useRef(Array.from({ length: RING_COUNT }, () => new Animated.Value(0))).current;
@@ -41,9 +46,7 @@ export const SplashScreen = () => {
       animation.start();
     };
 
-    start(
-      Animated.spring(mark, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }),
-    );
+    start(Animated.spring(mark, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }));
 
     rings.forEach((ring, index) => {
       start(
@@ -101,9 +104,17 @@ export const SplashScreen = () => {
       );
     });
 
-    // Wait for on-device settings and listening data before routing past the opening screen.
+    return () => running.forEach((animation) => animation.stop());
+  }, [mark, rings, letters, bars, tagline]);
+
+  useEffect(() => {
+    // Retry reads saved data again; it never clears or replaces the user's storage.
     let cancelled = false;
-    const minimumDelay = new Promise<void>((resolve) => setTimeout(resolve, MIN_SPLASH_MS));
+    setStartupError(null);
+    let delayTimer: ReturnType<typeof setTimeout>;
+    const minimumDelay = new Promise<void>((resolve) => {
+      delayTimer = setTimeout(resolve, MIN_SPLASH_MS);
+    });
     const savedDataLoaded = waitForHydration([
       useAppStore,
       useProfileStore,
@@ -112,15 +123,35 @@ export const SplashScreen = () => {
       useSearchStore,
       useThemeStore,
     ]);
-    Promise.all([minimumDelay, savedDataLoaded]).then(() => {
-      if (!cancelled) setStartupResolved(true);
-    });
+    Promise.all([minimumDelay, savedDataLoaded])
+      .then(() => {
+        if (!cancelled) setStartupResolved(true);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setStartupError(
+            error instanceof Error ? error.message : 'Could not load your saved data.',
+          );
+        }
+      });
 
     return () => {
       cancelled = true;
-      running.forEach((animation) => animation.stop());
+      clearTimeout(delayTimer);
     };
-  }, [mark, rings, letters, bars, tagline, setStartupResolved]);
+  }, [attempt, setStartupResolved]);
+
+  if (startupError) {
+    return (
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface.main }]}>
+        <ErrorState
+          title="Could not open your saved data"
+          message={startupError}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container} accessibilityLabel="Tunofy is starting">

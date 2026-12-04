@@ -9,6 +9,7 @@ import { stationInDirection, usePlayerStore } from '../store/usePlayerStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useFavoritesStore } from '../store/useFavoritesStore';
 import { getSimilarStations, reportStationClick } from './radioBrowser';
+import { knownArtworkFor, lockScreenArtworkFor } from './artwork';
 import { Station } from '../types/station';
 
 /**
@@ -36,10 +37,16 @@ export interface PlaybackDiagnostics {
   playerAllocated: boolean;
 }
 
-const lockScreenMetadata = (station: Station) => ({
+/**
+ * What the lock screen and notification panel show. The picture is the station's logo or,
+ * without a usable one, its artwork template (see `artwork.ts`). Until that is worked out,
+ * the picture already known for the station is used, so the text never waits for an image.
+ */
+const lockScreenMetadata = (station: Station, artworkUrl = knownArtworkFor(station)) => ({
   title: station.name,
-  artist: [station.genre, station.country].filter(Boolean).join(' • '),
-  artworkUrl: station.logo || undefined,
+  artist: [station.genre, station.country].filter(Boolean).join(' • ') || 'Live radio',
+  albumTitle: 'Tunofy',
+  artworkUrl,
 });
 
 const loopMode = (repeat: boolean) => (repeat ? 'all' : 'none');
@@ -141,6 +148,19 @@ class AudioService {
     if (this.playlist !== playlist || !this.wantsToPlay) return;
     const store = usePlayerStore.getState();
 
+    if (
+      !status.playing &&
+      !status.isBuffering &&
+      status.isLoaded &&
+      !status.didJustFinish &&
+      store.playbackState === 'playing'
+    ) {
+      // A native notification/lock-screen pause or interruption is not a dead
+      // stream. Apply the same live-radio disconnect as the in-app Pause button.
+      this.pause();
+      return;
+    }
+
     if (status.playing && !status.isBuffering) {
       this.clearConnectTimer();
       if (store.isBuffering) store.setBuffering(false);
@@ -177,8 +197,24 @@ class AudioService {
     } catch {
       // The controls may have been detached while the track was changing.
     }
+    this.showArtwork(playlist, station);
     this.startConnectTimer(playlist);
     this.noteStationStarted(station);
+  }
+
+  /**
+   * Works out the station's picture and shows it on the lock screen and in the notification
+   * panel, unless the playlist or the station changed in the meantime.
+   */
+  private showArtwork(playlist: AudioPlaylist, station: Station) {
+    lockScreenArtworkFor(station)
+      .then((artworkUrl) => {
+        if (this.playlist !== playlist) return;
+        if (usePlayerStore.getState().currentStation?.id !== station.id) return;
+        playlist.updateLockScreenMetadata(lockScreenMetadata(station, artworkUrl));
+      })
+      // The controls may have been detached; the text is already shown.
+      .catch(() => undefined);
   }
 
   /** True when the loaded playlist already holds exactly these stations, in this order. */
@@ -209,13 +245,11 @@ class AudioService {
   private async open(station: Station): Promise<boolean> {
     const requestId = ++this.openRequestId;
     const store = usePlayerStore.getState();
-    this.clearConnectTimer();
+    // Detach the previous playlist before stopping it. Its queued native status
+    // events must not turn this station change into an external Pause request.
+    this.wantsToPlay = false;
+    this.release();
     this.wantsToPlay = true;
-    try {
-      this.playlist?.pause();
-    } catch {
-      // A previous stream may have ended while the new station was selected.
-    }
     store.setStation(station);
 
     try {
@@ -233,11 +267,7 @@ class AudioService {
       const list = stationList.some((item) => item.id === station.id) ? stationList : [station];
       const index = list.findIndex((item) => item.id === station.id);
 
-      let playlist = this.playlist;
-      if (!playlist || !this.hasTracks(list)) {
-        this.release();
-        playlist = this.createPlaylist(list);
-      }
+      const playlist = this.createPlaylist(list);
       if (playlist.currentIndex !== index) playlist.skipTo(index);
       playlist.setActiveForLockScreen(true, lockScreenMetadata(station), {
         showSeekBackward: false,
@@ -246,6 +276,7 @@ class AudioService {
         showPreviousTrack: true,
         isLiveStream: true,
       });
+      this.showArtwork(playlist, station);
       playlist.play();
       this.startConnectTimer(playlist);
       return true;
@@ -310,7 +341,8 @@ class AudioService {
     if (
       !isNewStation &&
       this.wantsToPlay &&
-      (store.playbackState === 'playing' || store.playbackState === 'loading')
+      (store.playbackState === 'playing' || store.playbackState === 'loading') &&
+      this.hasTracks(store.stationList)
     ) {
       return;
     }

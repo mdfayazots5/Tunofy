@@ -1,0 +1,553 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+const { createStore } = require('zustand/vanilla');
+const { persist } = require('zustand/middleware');
+const { StackRouter, StackActions, CommonActions } = require('@react-navigation/routers');
+const root = path.resolve(__dirname, '..');
+
+// Run the real TypeScript modules with isolated native/storage/network adapters.
+// No fixtures are bundled into the mobile app and no directory clicks are sent.
+function load(relative, mocks = {}, globals = {}) {
+  const filename = path.join(root, relative);
+  const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+    fileName: filename,
+  }).outputText;
+  const exports = {};
+  const module = { exports };
+  vm.runInNewContext(
+    code,
+    {
+      exports,
+      module,
+      require: (id) => (Object.hasOwn(mocks, id) ? mocks[id] : require(id)),
+      console,
+      setTimeout,
+      clearTimeout,
+      AbortController,
+      URL,
+      ...globals,
+    },
+    { filename },
+  );
+  return module.exports;
+}
+
+const station = (id) => ({
+  id,
+  name: id,
+  logo: '',
+  genre: 'Pop',
+  tags: ['pop'],
+  country: 'India',
+  countryCode: 'IN',
+  language: 'Telugu',
+  streamUrl: `https://example.invalid/${id}`,
+  bitrate: 128,
+  votes: 0,
+});
+
+function audioHarness(mode = async () => {}, artworkFor = async (s) => `file:///art/${s.id}.png`) {
+  const storeModule = load('src/store/usePlayerStore.ts');
+  const playlists = [];
+  const timers = new Map();
+  const history = [];
+  const metadata = [];
+  let timerId = 0;
+  const audio = {
+    setAudioModeAsync: mode,
+    createAudioPlaylist: ({ sources, loop }) => {
+      const handlers = new Map();
+      const player = {
+        sources: [...sources],
+        currentIndex: 0,
+        playing: false,
+        loop,
+        destroyed: false,
+        addListener(event, fn) {
+          handlers.set(event, fn);
+          return { remove: () => handlers.delete(event) };
+        },
+        emit(event, value) {
+          handlers.get(event)?.(value);
+        },
+        healthy() {
+          this.playing = true;
+          this.emit('playlistStatusUpdate', { playing: true, isBuffering: false, isLoaded: true });
+        },
+        play() {
+          this.playing = true;
+        },
+        pause() {
+          this.playing = false;
+          this.emit('playlistStatusUpdate', { playing: false, isBuffering: false, isLoaded: true });
+        },
+        skipTo(index) {
+          this.currentIndex = index;
+          this.emit('trackChanged', { currentIndex: index });
+        },
+        add(source) {
+          this.sources.push(source);
+        },
+        setActiveForLockScreen(active, meta) {
+          metadata.push(meta);
+        },
+        updateLockScreenMetadata(meta) {
+          metadata.push(meta);
+        },
+        clearLockScreenControls() {},
+        destroy() {
+          this.destroyed = true;
+        },
+      };
+      playlists.push(player);
+      return player;
+    },
+  };
+  const module = load(
+    'src/services/audioService.ts',
+    {
+      'react-native': {
+        PermissionsAndroid: { PERMISSIONS: {}, request: async () => 'granted' },
+        Platform: { OS: 'android', Version: 32 },
+      },
+      'expo-audio': audio,
+      '../store/usePlayerStore': storeModule,
+      '../store/useHistoryStore': {
+        useHistoryStore: { getState: () => ({ addHistoryEntry: (s) => history.push(s.id) }) },
+      },
+      '../store/useFavoritesStore': {
+        useFavoritesStore: { getState: () => ({ recordPlay() {} }) },
+      },
+      './radioBrowser': { getSimilarStations: async () => [], reportStationClick() {} },
+      './artwork': { knownArtworkFor: () => undefined, lockScreenArtworkFor: artworkFor },
+    },
+    {
+      setTimeout(fn, ms) {
+        const id = ++timerId;
+        timers.set(id, { fn, ms });
+        return id;
+      },
+      clearTimeout(id) {
+        timers.delete(id);
+      },
+    },
+  );
+  return {
+    controls: module.useAudioPlayer(),
+    store: storeModule.usePlayerStore,
+    playlists,
+    history,
+    metadata,
+    timeout() {
+      for (const [id, timer] of [...timers]) {
+        if (timer.ms === 20000) {
+          timers.delete(id);
+          timer.fn();
+        }
+      }
+    },
+  };
+}
+
+for (const failure of ['read failure', 'corrupt JSON']) {
+  test(`startup reports ${failure}, preserves saved bytes and recovers on retry`, async () => {
+    const original =
+      failure === 'corrupt JSON'
+        ? '{broken json'
+        : JSON.stringify({ state: { value: 42 }, version: 0 });
+    let saved = original;
+    let failRead = failure === 'read failure';
+    let writes = 0;
+    const storage = load('src/services/storage.ts', {
+      '@react-native-async-storage/async-storage': {
+        getItem: async () => {
+          if (failRead) throw new Error('read failed');
+          return saved;
+        },
+        setItem: async () => {
+          writes++;
+        },
+        removeItem: async () => {
+          writes++;
+        },
+      },
+    });
+    const store = createStore(
+      persist(() => ({ value: 1 }), { name: 'isolated-test', storage: storage.appStorage }),
+    );
+    await store.persist.rehydrate();
+    await assert.rejects(storage.waitForHydration([store]), /saved data/);
+    assert.equal(saved, original);
+    assert.equal(writes, 0);
+    failRead = false;
+    saved = JSON.stringify({ state: { value: 42 }, version: 0 });
+    await storage.waitForHydration([store]);
+    assert.equal(store.getState().value, 42);
+    assert.equal(writes, 0);
+  });
+}
+
+test('native Pause updates UI to paused, drops the live connection and never becomes an error', async () => {
+  const h = audioHarness();
+  await h.controls.playStation(station('A'), [station('A'), station('B')]);
+  const player = h.playlists[0];
+  player.healthy();
+  player.pause();
+  assert.equal(h.store.getState().playbackState, 'paused');
+  assert.equal(h.store.getState().isBuffering, false);
+  assert.equal(player.destroyed, true);
+  h.timeout();
+  assert.equal(h.store.getState().error, null);
+  await h.controls.togglePlayPause();
+  assert.equal(h.playlists.length, 2);
+  h.playlists[1].healthy();
+  assert.equal(h.store.getState().playbackState, 'playing');
+  h.controls.stop();
+});
+
+test('unresponsive streams still fail after the connection timeout', async () => {
+  const h = audioHarness();
+  await h.controls.playStation(station('A'));
+  const player = h.playlists[0];
+  player.playing = false;
+  player.emit('playlistStatusUpdate', { playing: false, isBuffering: true, isLoaded: false });
+  h.timeout();
+  assert.equal(h.store.getState().playbackState, 'error');
+  assert.equal(player.destroyed, true);
+  h.controls.stop();
+});
+
+test('same playing station from a new context synchronizes native and app Next', async () => {
+  const h = audioHarness();
+  const [a, b, c] = ['A', 'B', 'C'].map(station);
+  await h.controls.playStation(a, [a, b]);
+  h.playlists[0].healthy();
+  await h.controls.playStation(a, [a, c]);
+  assert.equal(h.playlists[0].destroyed, true);
+  const player = h.playlists.at(-1);
+  assert.equal(player.sources[1].uri, c.streamUrl);
+  assert.equal(h.store.getState().stationList[1].id, 'C');
+  player.healthy();
+  player.skipTo(1);
+  assert.equal(h.store.getState().currentStation.id, 'C');
+  assert.equal(h.history.filter((id) => id === 'A').length, 1);
+  h.controls.stop();
+});
+
+test('switching a healthy stream does not misinterpret its internal pause', async () => {
+  const h = audioHarness();
+  const [a, b] = ['A', 'B'].map(station);
+  await h.controls.playStation(a, [a, b]);
+  h.playlists[0].healthy();
+  await h.controls.playStation(b);
+  assert.equal(h.store.getState().currentStation.id, 'B');
+  h.playlists.at(-1).healthy();
+  assert.equal(h.store.getState().playbackState, 'playing');
+  h.controls.stop();
+});
+
+test('pause and newer station requests cancel pending audio setup', async () => {
+  let resolveMode;
+  const h = audioHarness(
+    () =>
+      new Promise((resolve) => {
+        resolveMode = resolve;
+      }),
+  );
+  const first = h.controls.playStation(station('A'));
+  const second = h.controls.playStation(station('B'));
+  resolveMode();
+  await Promise.all([first, second]);
+  assert.equal(h.playlists.length, 1);
+  assert.equal(h.store.getState().currentStation.id, 'B');
+  assert.equal(h.history.join(','), 'B');
+  h.controls.stop();
+
+  let resolvePausedMode;
+  const paused = audioHarness(
+    () =>
+      new Promise((resolve) => {
+        resolvePausedMode = resolve;
+      }),
+  );
+  const pending = paused.controls.playStation(station('A'));
+  await paused.controls.togglePlayPause();
+  resolvePausedMode();
+  await pending;
+  assert.equal(paused.playlists.length, 0);
+  assert.equal(paused.store.getState().playbackState, 'paused');
+  paused.controls.stop();
+});
+
+test('Station page pops the player and preserves one existing Tabs route', () => {
+  const options = { routeNames: ['Tabs', 'FullPlayer'], routeParamList: {}, routeGetIdList: {} };
+  const router = StackRouter({ initialRouteName: 'Tabs' });
+  let state = router.getInitialState(options);
+  const tabsKey = state.routes[0].key;
+  const ref = {
+    isReady: () => true,
+    getRootState: () => ({ routes: [{ name: 'App', state }] }),
+    dispatch(action) {
+      assert.equal(action.target, state.key);
+      state = router.getStateForAction(state, action, options);
+    },
+  };
+  const navigation = load('src/navigation/navigationRef.ts', {
+    '@react-navigation/native': { createNavigationContainerRef: () => ref, StackActions },
+    './navigation.constants': load('src/navigation/navigation.constants.ts'),
+  });
+  for (const id of ['A', 'B', 'C']) {
+    state = router.getStateForAction(state, CommonActions.navigate('FullPlayer'), options);
+    navigation.openStationPage(id);
+    assert.equal(state.routes.length, 1);
+    assert.equal(state.routes[0].key, tabsKey);
+    assert.equal(state.routes[0].params.params.params.stationId, id);
+  }
+});
+
+test('every discovery filter can enable results without a station name', () => {
+  const { hasStationFilters } = load('src/utils/searchFilters.ts');
+  const empty = { genres: [], languages: [], countries: [], minBitrate: 0, sortBy: 'popularity' };
+  assert.equal(hasStationFilters(empty), false);
+  for (const selected of [
+    { genres: ['pop'] },
+    { countries: ['IN'] },
+    { languages: ['telugu'] },
+    { minBitrate: 128 },
+    { sortBy: 'name' },
+  ]) {
+    assert.equal(hasStationFilters({ ...empty, ...selected }), true);
+  }
+  const source = fs.readFileSync(path.join(root, 'src/screens/search/SearchScreen.tsx'), 'utf8');
+  assert.match(
+    source,
+    /const canSearch = debouncedQuery\.length >= MIN_QUERY_LENGTH \|\| isFilterActive/,
+  );
+  assert.match(source, /query\.trim\(\)\.length >= MIN_QUERY_LENGTH \|\| isFilterActive/);
+});
+
+function radioHarness({ duplicates = false, failOffset = -1 } = {}) {
+  const offsets = [];
+  const curated = load('src/constants/curatedStations.ts');
+  const rawStation = (i) => ({
+    stationuuid: `directory-${i}`,
+    name: `Station ${i}`,
+    url: `https://example.invalid/${i}`,
+    url_resolved: '',
+    homepage: '',
+    favicon: '',
+    tags: 'pop',
+    country: 'India',
+    countrycode: 'IN',
+    language: 'telugu',
+    votes: 1,
+    codec: 'MP3',
+    bitrate: 128,
+  });
+  const radio = load(
+    'src/services/radioBrowser.ts',
+    {
+      '../constants/catalog': load('src/constants/catalog.ts'),
+      '../constants/curatedStations': curated,
+      '../constants/regions': load('src/constants/regions.ts'),
+    },
+    {
+      fetch: async (url) => {
+        const parsed = new URL(url);
+        if (parsed.pathname.endsWith('/servers'))
+          return { ok: true, json: async () => [{ name: 'example.invalid' }] };
+        const offset = Number(parsed.searchParams.get('offset'));
+        offsets.push(offset);
+        if (offset === failOffset) throw new Error('directory unavailable');
+        const count = Math.min(Number(parsed.searchParams.get('limit')), 60 - offset);
+        const rows = Array.from({ length: Math.max(0, count) }, (_, i) => rawStation(offset + i));
+        if (duplicates && offset === 0) rows[29] = rows[28];
+        return { ok: true, json: async () => rows };
+      },
+    },
+  );
+  return { radio, offsets, curatedId: curated.CURATED_STATIONS[0].station.id };
+}
+
+test('paginated discovery returns every directory station and inserts curated stations only once', async () => {
+  for (const query of [{ countryCode: 'IN' }, { language: 'telugu' }, { tag: 'pop' }, {}]) {
+    const h = radioHarness();
+    const found = new Map();
+    let offset = 0;
+    for (let i = 0; i < 4; i++) {
+      const page = await h.radio.findStationPage({ ...query, limit: 30, offset });
+      if (offset > 0)
+        assert.equal(
+          page.stations.some((s) => s.id === h.curatedId),
+          false,
+        );
+      page.stations.forEach((s) => found.set(s.id, s));
+      offset = page.nextOffset;
+      if (!page.hasMore) break;
+    }
+    assert.equal(h.offsets.join(','), '0,30,60');
+    for (let i = 0; i < 60; i++) assert.equal(found.has(`directory-${i}`), true);
+    assert.equal(found.has(h.curatedId), Object.keys(query).length > 0);
+  }
+});
+
+test('directory cursor counts raw rows even when mapped results contain duplicates', async () => {
+  const h = radioHarness({ duplicates: true });
+  const first = await h.radio.findStationPage({ limit: 30 });
+  assert.equal(first.stations.length, 29);
+  assert.equal(first.nextOffset, 30);
+  assert.equal(first.hasMore, true);
+  const second = await h.radio.findStationPage({ limit: 30, offset: first.nextOffset });
+  assert.equal(second.stations[0].id, 'directory-30');
+});
+
+test('later-page failures reject instead of repeating a curated station as a false success', async () => {
+  const h = radioHarness({ failOffset: 30 });
+  await assert.rejects(
+    h.radio.findStationPage({ countryCode: 'IN', offset: 30, limit: 30 }),
+    /directory/,
+  );
+});
+
+test('fixed-size home and search callers still respect their requested limit', async () => {
+  const h = radioHarness();
+  const found = await h.radio.findStations({ countryCode: 'IN', limit: 5 });
+  assert.equal(found.length, 5);
+  assert.equal(found[0].id, h.curatedId);
+});
+
+// --- Hyderabad / region discovery -------------------------------------------------------
+
+function regionHarness(answer) {
+  const requests = [];
+  const raw = (id, extra = {}) => ({
+    stationuuid: id,
+    name: id,
+    url: `https://example.invalid/${id}`,
+    url_resolved: '',
+    homepage: '',
+    favicon: '',
+    tags: '',
+    country: 'India',
+    countrycode: 'IN',
+    language: 'telugu',
+    votes: 1,
+    codec: 'MP3',
+    bitrate: 64,
+    ...extra,
+  });
+  const radio = load(
+    'src/services/radioBrowser.ts',
+    {
+      '../constants/catalog': load('src/constants/catalog.ts'),
+      '../constants/curatedStations': load('src/constants/curatedStations.ts'),
+      '../constants/regions': load('src/constants/regions.ts'),
+    },
+    {
+      fetch: async (url) => {
+        const parsed = new URL(url);
+        if (parsed.pathname.endsWith('/servers'))
+          return { ok: true, json: async () => [{ name: 'example.invalid' }] };
+        const params = Object.fromEntries(parsed.searchParams);
+        requests.push(params);
+        return { ok: true, json: async () => answer(params, raw) };
+      },
+    },
+  );
+  return { radio, requests };
+}
+
+const hyderabadDirectory = (params, raw) => {
+  if (params.state === 'Telangana') return [raw('tori', { votes: 50 }), raw('akashvani-hyd')];
+  if (params.name === 'hyderabad')
+    return [
+      raw('akashvani-hyd'),
+      raw('fm100-pakistan-hyderabad', { country: 'Pakistan', countrycode: 'PK' }),
+    ];
+  if (params.tag === 'hyderabad') return [raw('ravist', { votes: 9 })];
+  return [];
+};
+
+test('a Hyderabad search also finds stations filed only under Telangana or a city tag', async () => {
+  const h = regionHarness(hyderabadDirectory);
+  const page = await h.radio.findStationPage({ name: 'hyderabad', limit: 50 });
+  const ids = page.stations.map((s) => s.id);
+  for (const id of ['tunofy-radio-mirchi-hyderabad-983', 'akashvani-hyd', 'tori', 'ravist'])
+    assert.equal(ids.includes(id), true, id);
+  assert.equal(new Set(ids).size, ids.length);
+  // The page cursor follows the main name query only.
+  assert.equal(page.nextOffset, 2);
+});
+
+test('the region list merges state, city name and city tag, keeps one country, curated first', async () => {
+  const h = regionHarness(hyderabadDirectory);
+  const page = await h.radio.findStationPage({ region: 'hyderabad' });
+  const ids = page.stations.map((s) => s.id);
+  assert.equal(ids[0], 'tunofy-radio-mirchi-hyderabad-983');
+  assert.equal(ids.includes('fm100-pakistan-hyderabad'), false);
+  assert.deepEqual(Array.from(ids.slice(1)), ['tori', 'ravist', 'akashvani-hyd']);
+  assert.equal(page.hasMore, false);
+  const later = await h.radio.findStationPage({ region: 'hyderabad', offset: ids.length });
+  assert.equal(later.stations.length, 0);
+});
+
+test('short search words do not fan out into state and tag lookups', async () => {
+  const h = regionHarness(() => []);
+  await h.radio.findStationPage({ name: 'fm' });
+  assert.equal(h.requests.length, 1);
+});
+
+// --- Lock-screen artwork ----------------------------------------------------------------
+
+test('the lock screen shows the station artwork once known, never a stale one', async () => {
+  const pending = new Map();
+  const h = audioHarness(
+    async () => {},
+    (s) => new Promise((resolve) => pending.set(s.id, resolve)),
+  );
+  const [a, b] = ['A', 'B'].map(station);
+  await h.controls.playStation(a, [a, b]);
+  assert.equal(h.metadata.at(-1).title, 'A');
+  assert.equal(h.metadata.at(-1).albumTitle, 'Tunofy');
+  await h.controls.playStation(b, [a, b]);
+  pending.get('A')('file:///art/A.png');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(
+    h.metadata.some((m) => m.artworkUrl === 'file:///art/A.png'),
+    false,
+  );
+  pending.get('B')('file:///art/B.png');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    { title: h.metadata.at(-1).title, artworkUrl: h.metadata.at(-1).artworkUrl },
+    { title: 'B', artworkUrl: 'file:///art/B.png' },
+  );
+  h.controls.stop();
+});
+
+test('artwork templates are stable per station name and spread over all 100', () => {
+  const pngMocks = Object.fromEntries(
+    Array.from({ length: 100 }, (_, i) => [
+      `../assets/artwork/art-${String(i).padStart(3, '0')}.jpg`,
+      1000 + i,
+    ]),
+  );
+  const templates = load('src/constants/artworkTemplates.ts', pngMocks);
+  assert.equal(templates.ARTWORK_TEMPLATES.length, 100);
+  assert.equal(
+    templates.artworkIndexFor('Radio Mirchi Hyderabad 98.3 FM'),
+    templates.artworkIndexFor('Radio Mirchi Hyderabad 98.3 FM'),
+  );
+  const used = new Set();
+  for (let i = 0; i < 2000; i++) used.add(templates.artworkIndexFor(`Station ${i} FM`));
+  assert.equal(used.size, 100);
+});

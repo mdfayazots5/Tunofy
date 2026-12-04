@@ -1,7 +1,6 @@
 import React from 'react';
 import { Image, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { logoDesignFor } from '../../constants/logoDesigns';
+import { artworkTemplateFor } from '../../constants/artworkTemplates';
 
 interface StationLogoProps {
   /** Logo URL. Empty when the station has none. */
@@ -16,14 +15,13 @@ interface StationLogoProps {
 
 /**
  * A station logo that never shows a broken image: many real stations have no logo, or a
- * dead link, so this falls back to one of twenty drawn artworks, chosen by the station's
- * name so a station always looks the same.
+ * dead link, so this falls back to one of 100 bundled artworks, chosen by the station's
+ * name. The lock screen and notification panel use the same artwork (`services/artwork.ts`),
+ * so a station looks the same everywhere.
  */
 export const StationLogo: React.FC<StationLogoProps> = ({ uri, name, style, letterSize = 20 }) => {
   const [failedUri, setFailedUri] = React.useState<string | null>(null);
   const showImage = uri !== '' && failedUri !== uri;
-  const design = logoDesignFor(name);
-  const { Icon } = design;
 
   return (
     <View style={[styles.box, style]}>
@@ -35,19 +33,16 @@ export const StationLogo: React.FC<StationLogoProps> = ({ uri, name, style, lett
           onError={() => setFailedUri(uri)}
         />
       ) : (
-        <LinearGradient
-          colors={design.colors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.fill, styles.center]}
-        >
-          <View style={styles.symbol}>
-            <Icon size={letterSize * 2.6} color="rgba(255,255,255,0.22)" strokeWidth={1.6} />
-          </View>
+        <View style={[styles.fill, styles.center]}>
+          <Image
+            source={artworkTemplateFor(name)}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+          />
           <Text style={[styles.letter, { fontSize: letterSize }]}>
             {name.trim().charAt(0).toUpperCase() || '?'}
           </Text>
-        </LinearGradient>
+        </View>
       )}
     </View>
   );
@@ -65,16 +60,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  symbol: {
-    position: 'absolute',
-    right: '-12%',
-    bottom: '-12%',
-  },
   letter: {
     color: '#FFFFFF',
     fontWeight: '800',
-    textShadowColor: 'rgba(0,0,0,0.25)',
+    textShadowColor: 'rgba(0,0,0,0.45)',
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    textShadowRadius: 6,
   },
 });

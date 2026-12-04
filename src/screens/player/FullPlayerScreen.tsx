@@ -5,6 +5,7 @@ import {
   Dimensions,
   Image,
   PanResponder,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -64,10 +65,13 @@ export const FullPlayerScreen: React.FC = () => {
 
   // The player is a sheet: drag it down to put it away, like the big player in music apps.
   const dragY = useRef(new Animated.Value(0)).current;
+  const scrollOffset = useRef(0);
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, gesture) =>
-        gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.5,
+        scrollOffset.current <= 0 &&
+        gesture.dy > 8 &&
+        Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.5,
       onPanResponderMove: (_, gesture) => dragY.setValue(Math.max(0, gesture.dy)),
       onPanResponderRelease: (_, gesture) => {
         if (gesture.dy > CLOSE_DISTANCE || gesture.vy > CLOSE_VELOCITY) {
@@ -116,7 +120,10 @@ export const FullPlayerScreen: React.FC = () => {
       />
 
       <View
-        style={[styles.header, { paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg }]}
+        style={[
+          styles.header,
+          { paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg },
+        ]}
       >
         <View style={styles.grabber} />
         <TouchableOpacity
@@ -142,7 +149,18 @@ export const FullPlayerScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      <View style={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: spacing.lg, paddingBottom: insets.bottom + spacing.xl },
+        ]}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          scrollOffset.current = event.nativeEvent.contentOffset.y;
+        }}
+      >
         <PlayerArtwork logo={station.logo} name={station.name} />
 
         <View style={[styles.info, { marginTop: spacing.xl, paddingHorizontal: spacing.xl }]}>
@@ -170,7 +188,9 @@ export const FullPlayerScreen: React.FC = () => {
           ) : isBuffering ? (
             <View style={styles.buffering}>
               <ActivityIndicator color={colors.brand.primary} size="large" />
-              <Text style={[styles.statusText, { color: colors.brand.primary, marginTop: spacing.sm }]}>
+              <Text
+                style={[styles.statusText, { color: colors.brand.primary, marginTop: spacing.sm }]}
+              >
                 Connecting...
               </Text>
             </View>
@@ -236,7 +256,7 @@ export const FullPlayerScreen: React.FC = () => {
             <Share2 size={26} color="#FFF" />
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
 
       <PlayerOptionsSheet
         visible={optionsVisible}
@@ -307,7 +327,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

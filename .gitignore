@@ -8,3 +8,10 @@ ios/
 .DS_Store
 *.log
 .env*
+.vs/
+share/
+# Signing secrets and built release APKs: never commit
+*.jks
+*.keystore
+key.properties
+releases/

@@ -1,0 +1,31 @@
+import { Region } from '../types/search';
+
+/**
+ * Local areas the home screen lists on their own. The directory files Hyderabad stations
+ * under the state (Telangana), under the city in the station name, or under a city tag, and
+ * small local stations sit far below the most-played lists, so they are fetched together.
+ * Owner request, 2026-12-05.
+ */
+export const HYDERABAD_REGION: Region = {
+  id: 'hyderabad',
+  label: 'Hyderabad & Telangana',
+  countryCode: 'IN',
+  states: ['Telangana'],
+  cities: ['hyderabad', 'secunderabad'],
+};
+
+export const REGIONS: Region[] = [HYDERABAD_REGION];
+
+export function regionById(id: string | undefined): Region | undefined {
+  return REGIONS.find((region) => region.id === id);
+}
+
+/** The region a search word names (a city or a state), if any. */
+export function regionForTerm(term: string): Region | undefined {
+  const word = term.trim().toLocaleLowerCase();
+  if (!word) return undefined;
+  return REGIONS.find(
+    (region) =>
+      region.cities.includes(word) || region.states.some((s) => s.toLocaleLowerCase() === word),
+  );
+}
