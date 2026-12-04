@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tunofy",
     "slug": "tunofy",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -19,8 +19,14 @@
     },
     "android": {
       "package": "com.tunofy.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "allowBackup": false,
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./src/assets/adaptive-icon.png",
         "backgroundColor": "#6C63FF"

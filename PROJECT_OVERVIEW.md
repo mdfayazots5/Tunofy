@@ -138,6 +138,18 @@ from the curated station shown on the first page.
   with the station name, its genre and country, and "Tunofy". The Android notification
   icon is Tunofy's radio-wave mark (`plugins/withNotificationIcon.js`).
 
+### Android permissions (2026-12-05)
+
+- Declared: `INTERNET`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK`
+  (background playback), `MODIFY_AUDIO_SETTINGS`, `VIBRATE`, and `POST_NOTIFICATIONS`
+  (owner-approved 2026-11-15, for the player controls only). Libraries add network-state,
+  Wi-Fi-state and wake-lock.
+- `POST_NOTIFICATIONS` was missing from the manifest before 1.0.4, so Android 13+
+  silently refused the request and the lock-screen and notification controls never showed.
+- Removed (unused template defaults; they also make Play Protect warier of a sideloaded
+  APK): `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`
+  (`android.blockedPermissions` in `app.json`).
+
 ### Uninstall and backup (owner, 2026-12-05)
 
 - Tunofy opts out of Android backup and device transfer (`plugins/withNoBackup.js`), so
