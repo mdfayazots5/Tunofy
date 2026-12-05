@@ -61,6 +61,7 @@ function audioHarness(mode = async () => {}, artworkFor = async (s) => `file:///
   const timers = new Map();
   const history = [];
   const metadata = [];
+  const net = { online: true };
   let timerId = 0;
   const audio = {
     setAudioModeAsync: mode,
@@ -120,6 +121,10 @@ function audioHarness(mode = async () => {}, artworkFor = async (s) => `file:///
         Platform: { OS: 'android', Version: 32 },
       },
       'expo-audio': audio,
+      '@react-native-community/netinfo': {
+        __esModule: true,
+        default: { fetch: async () => ({ isConnected: net.online }) },
+      },
       '../store/usePlayerStore': storeModule,
       '../store/useHistoryStore': {
         useHistoryStore: { getState: () => ({ addHistoryEntry: (s) => history.push(s.id) }) },
@@ -147,6 +152,7 @@ function audioHarness(mode = async () => {}, artworkFor = async (s) => `file:///
     playlists,
     history,
     metadata,
+    net,
     timeout() {
       for (const [id, timer] of [...timers]) {
         if (timer.ms === 20000) {
@@ -265,6 +271,8 @@ test('pause and newer station requests cancel pending audio setup', async () => 
   );
   const first = h.controls.playStation(station('A'));
   const second = h.controls.playStation(station('B'));
+  // Let the connection check run so audio setup has started.
+  await new Promise((resolve) => setImmediate(resolve));
   resolveMode();
   await Promise.all([first, second]);
   assert.equal(h.playlists.length, 1);
@@ -281,6 +289,7 @@ test('pause and newer station requests cancel pending audio setup', async () => 
   );
   const pending = paused.controls.playStation(station('A'));
   await paused.controls.togglePlayPause();
+  await new Promise((resolve) => setImmediate(resolve));
   resolvePausedMode();
   await pending;
   assert.equal(paused.playlists.length, 0);
@@ -550,4 +559,21 @@ test('artwork templates are stable per station name and spread over all 100', ()
   const used = new Set();
   for (let i = 0; i < 2000; i++) used.add(templates.artworkIndexFor(`Station ${i} FM`));
   assert.equal(used.size, 100);
+});
+
+test('playing while offline fails at once with an offline error and opens no stream', async () => {
+  const h = audioHarness();
+  h.net.online = false;
+  const a = station('A');
+  await h.controls.playStation(a, [a]);
+  const state = h.store.getState();
+  assert.equal(state.playbackState, 'error');
+  assert.equal(state.errorKind, 'offline');
+  assert.equal(h.playlists.length, 0);
+  assert.equal(h.history.length, 0);
+  h.net.online = true;
+  await h.controls.retry();
+  assert.equal(h.playlists.length, 1);
+  assert.equal(h.store.getState().errorKind, null);
+  h.controls.stop();
 });

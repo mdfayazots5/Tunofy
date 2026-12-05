@@ -31,3 +31,6 @@ export interface StationPage {
 export type StationDetail = Station;
 
 export type PlaybackState = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+
+/** Why playback failed: the station's stream, or no internet on the phone. */
+export type PlaybackErrorKind = 'stream' | 'offline';

@@ -7,7 +7,14 @@ import { borderRadius, shadows, spacing } from '@theme/tokens';
 import { GlassSurface } from '../common/GlassSurface';
 import { TAB_BAR_HEIGHT, TAB_BAR_SIDE_MARGIN, tabBarBottomOffset } from '../../constants/layout';
 
-/** The floating glass capsule that holds the four tabs. Content scrolls behind it. */
+/** A tab whose `tabBarItemStyle` has `display: 'none'` has no button (e.g. Profile). */
+const isHidden = (style: unknown) =>
+  (StyleSheet.flatten(style as never) as { display?: string } | undefined)?.display === 'none';
+
+/**
+ * The floating glass capsule that holds the visible tabs (Home, Search, Favorites).
+ * Content scrolls behind it. Profile is a hidden tab, opened from Home's header avatar.
+ */
 export const GlassTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigation }) => {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
@@ -20,6 +27,7 @@ export const GlassTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, n
       <GlassSurface floating style={styles.bar} radius={borderRadius.xxl} intensity={70}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
+          if (isHidden(options.tabBarItemStyle)) return null;
           const focused = state.index === index;
           const color = focused ? colors.brand.primary : colors.text.secondary;
           const label = typeof options.tabBarLabel === 'string' ? options.tabBarLabel : route.name;

@@ -26,12 +26,21 @@ export const StationLogo: React.FC<StationLogoProps> = ({ uri, name, style, lett
   return (
     <View style={[styles.box, style]}>
       {showImage ? (
-        <Image
-          source={{ uri }}
-          style={styles.fill}
-          resizeMode="cover"
-          onError={() => setFailedUri(uri)}
-        />
+        <>
+          {/* The template sits behind the logo, so a transparent or empty logo image
+              shows the station's artwork instead of a blank white tile. */}
+          <Image
+            source={artworkTemplateFor(name)}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+          />
+          <Image
+            source={{ uri }}
+            style={styles.fill}
+            resizeMode="cover"
+            onError={() => setFailedUri(uri)}
+          />
+        </>
       ) : (
         <View style={[styles.fill, styles.center]}>
           <Image

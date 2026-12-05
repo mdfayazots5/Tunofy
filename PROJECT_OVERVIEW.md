@@ -48,7 +48,7 @@ Onboarding  (first launch only — `onboardingSeen`)
 Your details  (first launch only — required before entering the app)
    │
    ▼
-Main app (4 tabs)
+Main app (3 tabs: Home, Search, Favorites; Profile opens from the Home header avatar)
 ```
 
 There is **no login in version 1**. Everyone uses the app the same way: browse, search,
@@ -79,7 +79,7 @@ play, save favorites and see recent listening, all without an account.
 
 | State | Trigger | Screen |
 | --- | --- | --- |
-| No internet | The phone reports it is offline | `NoInternetState`, laid over the app so nothing is lost when the connection returns |
+| No internet | The phone reports it is offline | `OfflineBanner` under the header (owner, 2026-12-05). The app stays usable (favorites, history, profile); playing shows "No internet" at once instead of waiting for the stream timeout |
 | Saved data could not be loaded | A storage read or JSON hydration fails | Startup error with **Try Again**. Existing saved data is preserved; the app waits for recovery before routing. |
 
 There is no maintenance or forced-update screen: nothing could trigger one without a backend.
@@ -93,7 +93,7 @@ There is no maintenance or forced-update screen: nothing could trigger one witho
 | **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), HD Stations, In <language>, Because You Like <genre>, Trending Worldwide, and browse chips for genre, language and country |
 | **Search** | Search (by station name, with genre / language / country / quality / sort filters), a "Browse all" grid of colour tiles (HD, Trending, Languages, Countries and every genre), Explore Genres, Explore Languages, Explore Countries. Filters and the typed text reset whenever the user leaves the Search tab. Recent searches are **not** kept (owner, 2026-11-15). |
 | **Favorites** | Favorites (sort by name, recently added, most played) |
-| **Profile** | Profile, Your details (edit), Settings (theme), Listening History, About, Privacy, Terms |
+| Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (theme), **Offline FM**, Listening History, About, Privacy, Terms |
 
 Reachable from any tab: **Station List** (every "view all" and every genre, language or
 country), **Station Details** and the **Full Player**. Station List and Station Details
@@ -137,6 +137,20 @@ from the curated station shown on the first page.
 - The **lock screen and notification panel** show the station's logo or that same template,
   with the station name, its genre and country, and "Tunofy". The Android notification
   icon is Tunofy's radio-wave mark (`plugins/withNotificationIcon.js`).
+
+### Offline FM (owner, 2026-12-05)
+
+- Over-the-air FM needs an FM tuner chip. Android gives normal apps no access to it: only
+  the phone maker's own FM app can use it, with wired earphones as the antenna. Tunofy
+  streams internet radio and **cannot receive FM**, and recording or caching streams for
+  offline play is not allowed (§5 of CLAUDE.md).
+- Profile → **Offline FM** explains this honestly: how to listen with the phone's own FM
+  Radio app, what to do on phones without an FM chip (many new phones, every iPhone;
+  the owner's OnePlus IV2201 has none), data use (about 30 MB/hour standard, 60 MB/hour
+  HD), and cars (the car stereo's FM, or Tunofy over Bluetooth).
+- A one-tap "Open FM radio" button needs the `expo-intent-launcher` native package. Its
+  install is pending the owner's permission; until then the screen gives instructions.
+- Android Auto (Tunofy on the car screen) is a possible future decision for the owner.
 
 ### Android permissions (2026-12-05)
 

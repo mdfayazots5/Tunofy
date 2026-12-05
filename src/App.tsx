@@ -8,7 +8,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { ThemeProvider, useTheme } from '@theme/ThemeProvider';
 import { RootNavigator } from '@navigation/RootNavigator';
 import { MiniPlayer } from './components/player/MiniPlayer';
-import { NoInternetState } from './components/common/NoInternetState';
+import { OfflineBanner } from './components/feedback/OfflineBanner';
 import { useNetworkStatus } from './hooks/useNetworkStatus';
 import { navigationRef, syncActiveRoute } from './navigation/navigationRef';
 import { useAppStore } from './store/useAppStore';
@@ -24,12 +24,9 @@ const AppContent = () => {
       <RootNavigator />
       <MiniPlayer />
 
-      {/* Radio needs a connection. Shown over the app so nothing is lost when it returns. */}
-      {isConnected === false && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface.main }]}>
-          <NoInternetState onRetry={() => NetInfo.refresh()} />
-        </View>
-      )}
+      {/* Offline: a banner, not a block. Saved stations, history and profile stay usable;
+          radio streams resume when the connection returns. */}
+      {isConnected === false && <OfflineBanner onRetry={() => NetInfo.refresh()} />}
     </View>
   );
 };

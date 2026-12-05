@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import { PlaybackState, Station } from '../types/station';
+import { PlaybackErrorKind, PlaybackState, Station } from '../types/station';
 
 interface PlayerState {
   currentStation: Station | null;
   playbackState: PlaybackState;
   isBuffering: boolean;
   error: string | null;
+  /** What kind of failure `error` describes; null when there is no error. */
+  errorKind: PlaybackErrorKind | null;
   /**
    * The stations "next" and "previous" move through: the list the current station was
    * started from, or stations like it. It is not a queue of songs — radio is live.
@@ -23,7 +25,7 @@ interface PlayerState {
   setStation: (station: Station) => void;
   setPlaybackState: (state: PlaybackState) => void;
   setBuffering: (isBuffering: boolean) => void;
-  setError: (error: string) => void;
+  setError: (error: string, kind?: PlaybackErrorKind) => void;
   setStationList: (stations: Station[]) => void;
   setSleepTimerEndsAt: (endsAt: string | null) => void;
   setRepeatStations: (repeat: boolean) => void;
@@ -35,15 +37,23 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   playbackState: 'idle',
   isBuffering: false,
   error: null,
+  errorKind: null,
   stationList: [],
   sleepTimerEndsAt: null,
   repeatStations: true,
 
   setStation: (station) =>
-    set({ currentStation: station, playbackState: 'loading', isBuffering: true, error: null }),
-  setPlaybackState: (state) => set({ playbackState: state, error: null }),
+    set({
+      currentStation: station,
+      playbackState: 'loading',
+      isBuffering: true,
+      error: null,
+      errorKind: null,
+    }),
+  setPlaybackState: (state) => set({ playbackState: state, error: null, errorKind: null }),
   setBuffering: (isBuffering) => set({ isBuffering }),
-  setError: (error) => set({ error, playbackState: 'error', isBuffering: false }),
+  setError: (error, kind = 'stream') =>
+    set({ error, errorKind: kind, playbackState: 'error', isBuffering: false }),
   setStationList: (stationList) => set({ stationList }),
   setSleepTimerEndsAt: (sleepTimerEndsAt) => set({ sleepTimerEndsAt }),
   setRepeatStations: (repeatStations) => set({ repeatStations }),
@@ -53,6 +63,7 @@ export const usePlayerStore = create<PlayerState>((set) => ({
       playbackState: 'idle',
       isBuffering: false,
       error: null,
+      errorKind: null,
       stationList: [],
       sleepTimerEndsAt: null,
     }),

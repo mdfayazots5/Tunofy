@@ -10,6 +10,8 @@ param(
 # Keep %LOCALAPPDATA%\Tunofy\release-signing backed up: without it no update can install.
 
 $ErrorActionPreference = 'Stop'
+# A release is never the "Tunofy Dev" test app (see app.config.js / dev-android.ps1).
+Remove-Item Env:APP_VARIANT -ErrorAction SilentlyContinue
 $projectDir = Split-Path $PSScriptRoot -Parent
 $sdkDir = $env:ANDROID_HOME
 if (-not $sdkDir) { $sdkDir = $env:ANDROID_SDK_ROOT }

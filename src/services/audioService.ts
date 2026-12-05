@@ -1,4 +1,5 @@
 import { PermissionsAndroid, Platform } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import {
   AudioPlaylist,
   AudioPlaylistStatus,
@@ -30,6 +31,13 @@ import { Station } from '../types/station';
 const CONNECT_TIMEOUT_MS = 20000;
 
 const STREAM_FAILED = 'This station is not responding right now. Try again or pick another one.';
+const NO_INTERNET = 'No internet connection. Radio plays over the internet; try again once you are back online.';
+
+/** True unless the phone reports it is offline (an unknown state is treated as online). */
+const isOnline = (): Promise<boolean> =>
+  NetInfo.fetch()
+    .then((state) => state.isConnected !== false)
+    .catch(() => true);
 
 export interface PlaybackDiagnostics {
   activeStationCount: 0 | 1;
@@ -251,6 +259,16 @@ class AudioService {
     this.release();
     this.wantsToPlay = true;
     store.setStation(station);
+
+    // A live stream cannot play offline: say so at once instead of waiting for the
+    // connection timeout, and never touch the audio library.
+    if (!(await isOnline())) {
+      if (requestId === this.openRequestId) {
+        this.wantsToPlay = false;
+        usePlayerStore.getState().setError(NO_INTERNET, 'offline');
+      }
+      return false;
+    }
 
     try {
       await this.prepareAudioMode();

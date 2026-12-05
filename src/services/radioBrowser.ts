@@ -10,7 +10,7 @@ import { regionById, regionForTerm } from '../constants/regions';
  * mapped to the app's own types here, so no screen ever sees the raw API shape.
  */
 
-const USER_AGENT = 'Tunofy/1.0.4';
+const USER_AGENT = 'Tunofy/1.0.6';
 const SERVER_LIST_URL = 'https://all.api.radio-browser.info/json/servers';
 const FALLBACK_SERVERS = [
   'de1.api.radio-browser.info',

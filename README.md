@@ -20,6 +20,19 @@ npm run android
 The first build takes several minutes. After that, `npm start` is enough to reload code
 changes onto the installed app.
 
+## Live testing on a phone (Windows, USB)
+
+```powershell
+npm run dev:android   # first time, or after native changes: build + install "Tunofy Dev"
+npm run dev           # later: reconnect USB and start the live code server
+```
+
+"Tunofy Dev" (`com.tunofy.app.dev`, debug-signed) installs **next to** the real Tunofy
+and loads its code from this PC through the USB cable (`adb reverse`), so a saved change
+shows on the phone in seconds. It never replaces or touches the real app's data. Rebuild
+it with `dev:android` after changing `app.json`, a plugin or a native package. Release
+APKs come only from `scripts/build-android.ps1` (which clears `APP_VARIANT`).
+
 ## Build an APK to share (Windows)
 
 With dependencies, the Android SDK and `JAVA_HOME` configured, run:

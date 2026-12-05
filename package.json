@@ -1,6 +1,6 @@
 {
   "name": "tunofy",
-  "version": "1.0.4",
+  "version": "1.0.6",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "test": "node --test tests/regressions.test.cjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "dev:android": "powershell -ExecutionPolicy Bypass -File scripts/dev-android.ps1 -Build",
+    "dev": "powershell -ExecutionPolicy Bypass -File scripts/dev-android.ps1"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",

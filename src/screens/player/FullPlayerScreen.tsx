@@ -39,6 +39,7 @@ import { PlayerArtwork } from '../../components/player/PlayerArtwork';
 import { PlayerControlButton } from '../../components/player/PlayerControlButton';
 import { PlayerStatusState } from '../../components/player/PlayerStatusState';
 import { HDBadge } from '../../components/station/HDBadge';
+import { artworkTemplateFor } from '../../constants/artworkTemplates';
 
 const { width, height } = Dimensions.get('window');
 /** Pull the sheet down further than this, or flick it, and it closes. */
@@ -50,7 +51,8 @@ export const FullPlayerScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, spacing, typography } = useTheme();
 
-  const { currentStation: station, playbackState, isBuffering, error } = usePlayerStore();
+  const { currentStation: station, playbackState, isBuffering, error, errorKind } =
+    usePlayerStore();
   const { togglePlayPause, retry, next, previous, setSleepTimer, setRepeatStations } =
     useAudioPlayer();
   const canNext = usePlayerStore((state) => stationInDirection(state, 1) !== null);
@@ -110,9 +112,12 @@ export const FullPlayerScreen: React.FC = () => {
       {...panResponder.panHandlers}
     >
       <StatusBar style="light" />
-      {station.logo !== '' && (
-        <Image source={{ uri: station.logo }} style={StyleSheet.absoluteFill} blurRadius={20} />
-      )}
+      {/* Blurred backdrop: the station's logo, or its artwork template when it has none. */}
+      <Image
+        source={station.logo !== '' ? { uri: station.logo } : artworkTemplateFor(station.name)}
+        style={StyleSheet.absoluteFill}
+        blurRadius={20}
+      />
       <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
       <LinearGradient
         colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0.8)', 'rgba(0,0,0,0.95)']}
@@ -165,10 +170,11 @@ export const FullPlayerScreen: React.FC = () => {
 
         <View style={[styles.info, { marginTop: spacing.xl, paddingHorizontal: spacing.xl }]}>
           <View style={styles.titleRow}>
-            <Text style={[styles.stationName, { fontSize: typography.size.xl }]} numberOfLines={1}>
+            <Text style={[styles.stationName, { fontSize: typography.size.xl }]} numberOfLines={2}>
               {station.name}
             </Text>
-            <LiveBadge />
+            {/* "LIVE" only while sound is actually playing, never over an error or pause. */}
+            {playbackState === 'playing' && !isBuffering && <LiveBadge />}
           </View>
           {meta !== '' && (
             <Text style={[styles.stationMeta, { fontSize: typography.size.md }]} numberOfLines={1}>
@@ -181,7 +187,7 @@ export const FullPlayerScreen: React.FC = () => {
         <View style={styles.statusContainer}>
           {playbackState === 'error' ? (
             <PlayerStatusState
-              type="error"
+              type={errorKind === 'offline' ? 'no-internet' : 'error'}
               message={error || 'This station is not responding right now.'}
               onRetry={retry}
             />
@@ -345,7 +351,8 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontWeight: '800',
     textAlign: 'center',
-    maxWidth: width * 0.6,
+    maxWidth: width * 0.62,
+    flexShrink: 1,
   },
   stationMeta: {
     color: 'rgba(255,255,255,0.6)',
@@ -355,8 +362,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 10,
   },
+  // Grows with its content: the error state (icon, message, button) is taller than the
+  // "Connecting" spinner, and a fixed height made it overlap the title and the controls.
   statusContainer: {
-    height: 84,
+    minHeight: 84,
+    width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
     marginVertical: 12,

@@ -17,6 +17,7 @@ import {
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '../../theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
+import { BackButton } from '../../components/common/BackButton';
 import { GlassScreen } from '../../components/layout/GlassScreen';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { useProfileStore } from '../../store/useProfileStore';
@@ -99,6 +100,13 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
           tint: '#1E9E6A',
           onPress: () => navigation.navigate(ProfileRoutes.SETTINGS),
         },
+        {
+          label: 'Offline FM',
+          hint: 'FM radio without internet',
+          Icon: Radio,
+          tint: '#E8833A',
+          onPress: () => navigation.navigate(ProfileRoutes.OFFLINE_FM),
+        },
       ],
     },
     {
@@ -130,7 +138,7 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
   ];
 
   return (
-    <GlassScreen header={<AppHeader title="Profile" />}>
+    <GlassScreen header={<AppHeader title="Profile" leftAction={<BackButton />} />}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: chrome.top + spacing.md,

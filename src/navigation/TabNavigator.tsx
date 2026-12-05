@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Home, Search, Heart, User } from 'lucide-react-native';
+import { Home, Search, Heart } from 'lucide-react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { TabRoutes } from './navigation.constants';
 import { TabParamList } from './navigation.types';
@@ -20,6 +20,8 @@ export const TabNavigator = () => {
     <Tab.Navigator
       // The tab bar floats over the screens; each screen pads itself (`useChromeInsets`).
       tabBar={(props) => <GlassTabBar {...props} />}
+      // Back returns to the tab the user came from (Profile is opened from Home's avatar).
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.surface.main },
@@ -58,12 +60,9 @@ export const TabNavigator = () => {
       <Tab.Screen
         name={TabRoutes.PROFILE_STACK}
         component={ProfileStack}
-        options={{
-          tabBarLabel: 'Profile',
-          tabBarIcon: ({ color, size, focused }) => (
-            <TabIcon focused={focused} color={color} size={size} Icon={User} />
-          ),
-        }}
+        // No tab button (owner, 2026-12-05): Profile opens from the avatar in Home's header.
+        // The route stays so every existing link to it keeps working.
+        options={{ tabBarLabel: 'Profile', tabBarItemStyle: { display: 'none' } }}
       />
     </Tab.Navigator>
   );
