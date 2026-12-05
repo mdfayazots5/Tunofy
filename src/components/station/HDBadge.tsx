@@ -3,6 +3,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { HD_BADGE_COLOR } from '../../theme/tokens';
 import { Station } from '../../types/station';
 import { isHdStation } from '../../utils/stationQuality';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 interface HDBadgeProps {
   station: Pick<Station, 'bitrate'>;
@@ -11,6 +12,7 @@ interface HDBadgeProps {
 
 /** A small gold "HD" mark. Renders nothing for stations below HD quality. */
 export const HDBadge: React.FC<HDBadgeProps> = ({ station, style }) => {
+  const styles = useScaledStyles(baseStyles);
   if (!isHdStation(station)) return null;
 
   return (
@@ -20,7 +22,7 @@ export const HDBadge: React.FC<HDBadgeProps> = ({ station, style }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
     paddingHorizontal: 5,

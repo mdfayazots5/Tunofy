@@ -7,6 +7,7 @@ import { AppHeader } from '../../components/layout/AppHeader';
 import { GlassScreen } from '../../components/layout/GlassScreen';
 import { BackButton } from '../../components/common/BackButton';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -41,6 +42,7 @@ const HOW_TO: Step[] = [
  * to listen to FM without internet where the phone supports it.
  */
 export const OfflineFmScreen: React.FC = () => {
+  const styles = useScaledStyles(baseStyles);
   const { colors, typography } = useTheme();
   const chrome = useChromeInsets();
 
@@ -148,7 +150,7 @@ export const OfflineFmScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   hero: {
     borderRadius: borderRadius.xl,
     padding: spacing.lg,

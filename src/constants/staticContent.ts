@@ -1,7 +1,7 @@
 import { LegalDocument } from '../types/edgeStates';
 
 export const ABOUT_CONTENT = {
-  version: '1.0.6',
+  version: '1.0.7',
   tagline: 'Live radio from around the world.',
   mission:
     'Tunofy brings live radio stations from around the world to your phone. Browse by country, language or genre, save the stations you like, and keep listening with the screen off.',

@@ -15,7 +15,7 @@ export const CompactListRow: React.FC<CompactListRowProps> = ({
   station,
   onPress,
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, sz } = useTheme();
 
   return (
     <TouchableOpacity
@@ -23,7 +23,11 @@ export const CompactListRow: React.FC<CompactListRowProps> = ({
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
     >
-      <StationLogo uri={station.logo} name={station.name} style={styles.logo} />
+      <StationLogo
+        uri={station.logo}
+        name={station.name}
+        style={[styles.logo, { width: sz(44), height: sz(44) }]}
+      />
       <View style={styles.content}>
         <Text
           style={[styles.name, { color: colors.text.primary, fontSize: typography.body.medium.size }]}
@@ -51,8 +55,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   logo: {
-    width: 44,
-    height: 44,
     borderRadius: borderRadius.sm,
     marginRight: spacing.md,
   },

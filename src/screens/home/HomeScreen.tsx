@@ -7,24 +7,14 @@ import { GlassScreen } from '../../components/layout/GlassScreen';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { HD_MIN_BITRATE } from '../../utils/stationQuality';
 import { HomeSectionRenderer } from '../../components/home/HomeSectionRenderer';
-import {
-  AppRoutes,
-  ProfileRoutes,
-  SearchRoutes,
-  TabRoutes,
-} from '../../navigation/navigation.constants';
+import { AppRoutes, ProfileRoutes, TabRoutes } from '../../navigation/navigation.constants';
 import { StationListParams } from '../../navigation/navigation.types';
-import { HomeSection, Station, Banner, Category } from '../../types/home';
+import { HomeSection, Station, Banner } from '../../types/home';
 import { useProfileStore } from '../../store/useProfileStore';
 import { recentStations, useHistoryStore } from '../../store/useHistoryStore';
 import { useAsync } from '../../hooks/useAsync';
-import {
-  findRegionStations,
-  findStations,
-  getCountries,
-  getLanguages,
-} from '../../services/radioBrowser';
-import { GENRES, genreLabel, titleCase } from '../../constants/catalog';
+import { findRegionStations, findStations } from '../../services/radioBrowser';
+import { genreLabel, titleCase } from '../../constants/catalog';
 import { HYDERABAD_REGION } from '../../constants/regions';
 
 const ROW_SIZE = 12;
@@ -60,8 +50,6 @@ export const HomeScreen: React.FC = () => {
     favoriteGenre ? () => findStations({ tag: favoriteGenre, limit: ROW_SIZE }) : null,
     [favoriteGenre],
   );
-  const languages = useAsync(() => getLanguages(), []);
-  const countries = useAsync(() => getCountries(), []);
 
   const recent = useMemo(() => recentStations(history, ROW_SIZE), [history]);
 
@@ -146,41 +134,17 @@ export const HomeScreen: React.FC = () => {
       });
     }
 
-    list.push(
-      {
-        id: 'trending',
-        type: 'trending_now',
-        title: 'Trending Worldwide',
-        data: (trending.data ?? []).map((station, index) => ({ ...station, rank: index + 1 })),
-        isLoading: trending.loading,
-        isError: trending.error !== null,
-        onRetry: trending.reload,
-      },
-      {
-        id: 'genres',
-        type: 'browse_genre',
-        title: 'Browse by Genre',
-        data: GENRES,
-      },
-      {
-        id: 'languages',
-        type: 'browse_language',
-        title: 'Browse by Language',
-        data: languages.data ?? [],
-        isLoading: languages.loading,
-        isError: languages.error !== null,
-        onRetry: languages.reload,
-      },
-      {
-        id: 'countries',
-        type: 'browse_country',
-        title: 'Browse by Country',
-        data: countries.data ?? [],
-        isLoading: countries.loading,
-        isError: countries.error !== null,
-        onRetry: countries.reload,
-      },
-    );
+    // Home ends with stations to play. Browsing by genre, language and country lives in
+    // the Search tab (owner, 2026-12-05).
+    list.push({
+      id: 'trending',
+      type: 'trending_now',
+      title: 'Trending Worldwide',
+      data: (trending.data ?? []).map((station, index) => ({ ...station, rank: index + 1 })),
+      isLoading: trending.loading,
+      isError: trending.error !== null,
+      onRetry: trending.reload,
+    });
 
     return list;
   }, [
@@ -193,8 +157,6 @@ export const HomeScreen: React.FC = () => {
     inLanguage,
     forYou,
     trending,
-    languages,
-    countries,
     profile,
     language,
     favoriteGenre,
@@ -203,17 +165,11 @@ export const HomeScreen: React.FC = () => {
   const openStationList = (params: StationListParams) =>
     navigation.navigate(AppRoutes.STATION_LIST, params);
 
-  const openSearchScreen = (screen: SearchRoutes) =>
-    navigation.navigate(TabRoutes.SEARCH_STACK, { screen, initial: false });
-
   const handleStationPress = (station: Station) =>
     navigation.navigate(AppRoutes.STATION_DETAILS, { stationId: station.id });
 
   const handleBannerPress = (banner: Banner) =>
     navigation.navigate(AppRoutes.STATION_DETAILS, { stationId: banner.stationId });
-
-  const handleCategoryPress = (category: Category) =>
-    openStationList({ type: category.type, id: category.id, label: category.name });
 
   const handleViewAllPress = (section: HomeSection) => {
     switch (section.type) {
@@ -247,15 +203,6 @@ export const HomeScreen: React.FC = () => {
           initial: false,
         });
         break;
-      case 'browse_genre':
-        openSearchScreen(SearchRoutes.EXPLORE_GENRES);
-        break;
-      case 'browse_language':
-        openSearchScreen(SearchRoutes.EXPLORE_LANGUAGES);
-        break;
-      case 'browse_country':
-        openSearchScreen(SearchRoutes.EXPLORE_COUNTRIES);
-        break;
       default:
         break;
     }
@@ -278,7 +225,6 @@ export const HomeScreen: React.FC = () => {
             section={item}
             onStationPress={handleStationPress}
             onBannerPress={handleBannerPress}
-            onCategoryPress={handleCategoryPress}
             onViewAllPress={handleViewAllPress}
           />
         )}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, FlatList } from 'react-native';
 import { spacing } from '@theme/tokens';
+import { useTheme } from '@theme/ThemeProvider';
 import { HomeSection, Station, Banner, Category } from '../../types/home';
 import { SectionHeader } from '../layout/SectionHeader';
 import { VerticalCard } from '../station/VerticalCard';
@@ -28,6 +29,8 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
   onCategoryPress,
   onViewAllPress,
 }) => {
+  const { sz } = useTheme();
+
   if (section.isLoading) {
     const isBanner = section.type === 'banner_carousel';
     return (
@@ -35,13 +38,13 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
         {section.title ? <SectionHeader title={section.title} showViewAll={false} /> : null}
         <View style={styles.loadingRow}>
           {isBanner ? (
-            <LoadingPlaceholder width="100%" height={168} radius="lg" />
+            <LoadingPlaceholder width="100%" height={sz(168)} radius="lg" />
           ) : (
             [0, 1, 2].map((i) => (
               <LoadingPlaceholder
                 key={i}
-                width={136}
-                height={isBrowse(section.type) ? 40 : 136}
+                width={sz(136)}
+                height={isBrowse(section.type) ? sz(40) : sz(136)}
                 radius="md"
                 style={styles.loadingCard}
               />

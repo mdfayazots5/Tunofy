@@ -17,18 +17,30 @@ interface VerticalCardProps {
 
 /** A station in a Home row: square artwork with the name and genre underneath. */
 export const VerticalCard: React.FC<VerticalCardProps> = ({ station, onPress, rank }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, sz } = useTheme();
+  // Card size follows the App size setting.
+  const cardSize = sz(STATION_CARD_WIDTH);
 
   return (
     <TouchableOpacity
-      style={styles.container}
+      style={[styles.container, { width: cardSize }]}
       onPress={() => onPress?.(station)}
       activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityLabel={`${station.name}, ${station.genre}`}
     >
-      <View style={[styles.artwork, { backgroundColor: colors.surface.card }]}>
-        <StationLogo uri={station.logo} name={station.name} style={styles.image} letterSize={38} />
+      <View
+        style={[
+          styles.artwork,
+          { width: cardSize, height: cardSize, backgroundColor: colors.surface.card },
+        ]}
+      >
+        <StationLogo
+          uri={station.logo}
+          name={station.name}
+          style={styles.image}
+          letterSize={sz(38)}
+        />
         {rank ? (
           <View style={[styles.rank, { backgroundColor: colors.brand.primary }]}>
             <Text style={[styles.rankText, { fontSize: typography.caption.size }]}>#{rank}</Text>
@@ -54,12 +66,9 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({ station, onPress, ra
 
 const styles = StyleSheet.create({
   container: {
-    width: STATION_CARD_WIDTH,
     marginRight: spacing.md,
   },
   artwork: {
-    width: STATION_CARD_WIDTH,
-    height: STATION_CARD_WIDTH,
     borderRadius: borderRadius.lg,
     marginBottom: spacing.sm,
     ...shadows.sm,

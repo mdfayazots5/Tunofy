@@ -577,3 +577,18 @@ test('playing while offline fails at once with an offline error and opens no str
   assert.equal(h.store.getState().errorKind, null);
   h.controls.stop();
 });
+
+// --- App size --------------------------------------------------------------------------
+
+test('app size scales every font size and nothing else, and default changes nothing', () => {
+  const tokens = load('src/theme/tokens.ts');
+  const { typography, scaleTypography, scaleStyleFonts, scaleSize, APP_SIZE_SCALE } = tokens;
+  assert.equal(scaleTypography(typography, 1), typography);
+  const large = scaleTypography(typography, APP_SIZE_SCALE.xlarge);
+  assert.equal(large.size.md, Math.round(16 * 1.3));
+  assert.equal(large.body.small.size, Math.round(12 * 1.3));
+  assert.equal(large.heading.large.weight, typography.heading.large.weight);
+  assert.equal(scaleSize(136, APP_SIZE_SCALE.small), Math.round(136 * 0.9));
+  const styles = scaleStyleFonts({ a: { fontSize: 10, lineHeight: 20, width: 50 } }, 1.5);
+  assert.deepEqual({ ...styles.a }, { fontSize: 15, lineHeight: 30, width: 50 });
+});

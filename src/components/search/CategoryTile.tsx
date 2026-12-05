@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { borderRadius, spacing } from '@theme/tokens';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 interface CategoryTileProps {
   label: string;
@@ -12,30 +13,33 @@ interface CategoryTileProps {
 }
 
 /** A bold coloured tile for one way of browsing: a genre, languages, countries, HD… */
-export const CategoryTile: React.FC<CategoryTileProps> = ({ label, color, Icon, onPress }) => (
-  <TouchableOpacity
-    style={[styles.tile, { backgroundColor: color }]}
-    onPress={onPress}
-    activeOpacity={0.85}
-    accessibilityRole="button"
-    accessibilityLabel={`Browse ${label}`}
-  >
-    <LinearGradient
-      colors={['rgba(255,255,255,0.18)', 'rgba(0,0,0,0.22)']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={StyleSheet.absoluteFill}
-    />
-    <Text style={styles.label} numberOfLines={2}>
-      {label}
-    </Text>
-    <View style={styles.icon}>
-      <Icon size={58} color="rgba(255,255,255,0.9)" strokeWidth={1.6} />
-    </View>
-  </TouchableOpacity>
-);
+export const CategoryTile: React.FC<CategoryTileProps> = ({ label, color, Icon, onPress }) => {
+  const styles = useScaledStyles(baseStyles);
+  return (
+    <TouchableOpacity
+      style={[styles.tile, { backgroundColor: color }]}
+      onPress={onPress}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={`Browse ${label}`}
+    >
+      <LinearGradient
+        colors={['rgba(255,255,255,0.18)', 'rgba(0,0,0,0.22)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <Text style={styles.label} numberOfLines={2}>
+        {label}
+      </Text>
+      <View style={styles.icon}>
+        <Icon size={58} color="rgba(255,255,255,0.9)" strokeWidth={1.6} />
+      </View>
+    </TouchableOpacity>
+  );
+};
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   tile: {
     flex: 1,
     height: 100,

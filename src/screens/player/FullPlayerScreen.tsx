@@ -11,7 +11,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -83,11 +82,11 @@ export const FullPlayerScreen: React.FC = () => {
             useNativeDriver: true,
           }).start(() => navigation.goBack());
         } else {
-          Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+          Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
         }
       },
       onPanResponderTerminate: () => {
-        Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+        Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
       },
     }),
   ).current;
@@ -112,15 +111,17 @@ export const FullPlayerScreen: React.FC = () => {
       {...panResponder.panHandlers}
     >
       <StatusBar style="light" />
-      {/* Blurred backdrop: the station's logo, or its artwork template when it has none. */}
+      {/* Blurred backdrop over the whole page: the station's logo, or its artwork template
+          when it has none. Sized to the full window and cropped to fill, so it never stops
+          part-way down the screen. */}
       <Image
         source={station.logo !== '' ? { uri: station.logo } : artworkTemplateFor(station.name)}
-        style={StyleSheet.absoluteFill}
-        blurRadius={20}
+        style={styles.backdrop}
+        resizeMode="cover"
+        blurRadius={30}
       />
-      <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
       <LinearGradient
-        colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0.8)', 'rgba(0,0,0,0.95)']}
+        colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.85)']}
         style={StyleSheet.absoluteFill}
       />
 
@@ -169,13 +170,14 @@ export const FullPlayerScreen: React.FC = () => {
         <PlayerArtwork logo={station.logo} name={station.name} />
 
         <View style={[styles.info, { marginTop: spacing.xl, paddingHorizontal: spacing.xl }]}>
-          <View style={styles.titleRow}>
-            <Text style={[styles.stationName, { fontSize: typography.size.xl }]} numberOfLines={2}>
-              {station.name}
-            </Text>
-            {/* "LIVE" only while sound is actually playing, never over an error or pause. */}
+          {/* "LIVE" sits centred above the name (only while sound is actually playing), so a
+              long name that wraps stays centred too. The slot keeps its height either way. */}
+          <View style={styles.liveSlot}>
             {playbackState === 'playing' && !isBuffering && <LiveBadge />}
           </View>
+          <Text style={[styles.stationName, { fontSize: typography.size.xl }]} numberOfLines={2}>
+            {station.name}
+          </Text>
           {meta !== '' && (
             <Text style={[styles.stationMeta, { fontSize: typography.size.md }]} numberOfLines={1}>
               {meta}
@@ -288,6 +290,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     overflow: 'hidden',
   },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width,
+    height,
+  },
   grabber: {
     position: 'absolute',
     top: 8,
@@ -341,18 +350,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 4,
+  liveSlot: {
+    height: 28,
+    justifyContent: 'center',
+    marginBottom: 6,
   },
   stationName: {
     color: '#FFF',
     fontWeight: '800',
     textAlign: 'center',
-    maxWidth: width * 0.62,
-    flexShrink: 1,
+    marginBottom: 4,
   },
   stationMeta: {
     color: 'rgba(255,255,255,0.6)',

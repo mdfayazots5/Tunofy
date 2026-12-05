@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import Animated, {
+  Easing,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,11 +46,12 @@ export const MiniPlayer: React.FC = () => {
   const translateY = useSharedValue(MINI_PLAYER_HEIGHT + 200);
 
   useEffect(() => {
-    if (isVisible) {
-      translateY.value = withSpring(0, { damping: 18 });
-    } else {
-      translateY.value = withTiming(MINI_PLAYER_HEIGHT + 200);
-    }
+    // A smooth eased slide, never a spring: a spring overshoots and wobbles, which looked
+    // like the mini player bouncing or sticking each time the full player was closed.
+    translateY.value = withTiming(isVisible ? 0 : MINI_PLAYER_HEIGHT + 200, {
+      duration: isVisible ? 240 : 180,
+      easing: isVisible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+    });
   }, [isVisible, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({

@@ -15,7 +15,7 @@ export const RecentCard: React.FC<RecentCardProps> = ({
   station,
   onPress,
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, sz } = useTheme();
 
   return (
     <TouchableOpacity
@@ -23,7 +23,7 @@ export const RecentCard: React.FC<RecentCardProps> = ({
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
     >
-      <View style={styles.imageContainer}>
+      <View style={[styles.imageContainer, { width: sz(56), height: sz(56) }]}>
         <StationLogo uri={station.logo} name={station.name} style={styles.logo} />
         <View style={[styles.playOverlay, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
           <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
@@ -59,8 +59,6 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   imageContainer: {
-    width: 56,
-    height: 56,
     borderRadius: borderRadius.sm,
     marginRight: spacing.md,
     overflow: 'hidden',

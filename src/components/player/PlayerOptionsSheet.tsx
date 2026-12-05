@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Switch, Text, TouchableOpacity, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Info, MoonStar, Repeat, Share2 } from 'lucide-react-native';
 import { borderRadius, spacing } from '../../theme/tokens';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 /** Sleep timer choices, in minutes. */
 const TIMER_MINUTES = [15, 30, 45, 60, 90];
@@ -37,6 +38,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
   onOpenStationPage,
   onShare,
 }) => {
+  const styles = useScaledStyles(baseStyles);
   const insets = useSafeAreaInsets();
 
   const choose = (minutes: number | null) => {
@@ -131,7 +133,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',

@@ -29,7 +29,7 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
   showFavoriteIcon = true,
   subtitle,
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, sz } = useTheme();
 
   return (
     <TouchableOpacity
@@ -37,7 +37,12 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
     >
-      <StationLogo uri={station.logo} name={station.name} style={styles.logo} letterSize={22} />
+      <StationLogo
+        uri={station.logo}
+        name={station.name}
+        style={[styles.logo, { width: sz(56), height: sz(56) }]}
+        letterSize={sz(22)}
+      />
       <View style={styles.content}>
         <View style={styles.textContainer}>
           <View style={styles.nameRow}>
@@ -90,8 +95,6 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   logo: {
-    width: 56,
-    height: 56,
     borderRadius: borderRadius.sm,
     marginRight: spacing.md,
   },

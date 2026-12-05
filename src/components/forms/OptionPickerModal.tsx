@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -40,7 +41,7 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
   onSelect,
   onClose,
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
 
@@ -56,7 +57,10 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={close}>
+    <Modal visible={visible} animationType="slide" onRequestClose={close} statusBarTranslucent>
+      {/* A modal is its own window on Android and starts with white status-bar icons,
+          invisible on the light theme. Match the theme instead. */}
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View
         style={[
           styles.container,

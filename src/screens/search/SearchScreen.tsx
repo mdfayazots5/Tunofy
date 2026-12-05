@@ -52,6 +52,7 @@ import { GlassSurface } from '../../components/common/GlassSurface';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { HD_MIN_BITRATE } from '../../utils/stationQuality';
 import { hasStationFilters } from '../../utils/searchFilters';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 const MIN_QUERY_LENGTH = 2;
 
@@ -78,6 +79,7 @@ const GENRE_ICONS: Record<string, any> = {
 };
 
 export const SearchScreen = ({ navigation }: any) => {
+  const styles = useScaledStyles(baseStyles);
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const chrome = useChromeInsets();
@@ -337,7 +339,7 @@ export const SearchScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   header: {
     position: 'absolute',
     top: 0,

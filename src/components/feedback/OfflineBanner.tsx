@@ -5,6 +5,7 @@ import { useTheme } from '@theme/ThemeProvider';
 import { borderRadius, spacing } from '@theme/tokens';
 import { GlassSurface } from '../common/GlassSurface';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 interface OfflineBannerProps {
   onRetry: () => void;
@@ -17,6 +18,7 @@ interface OfflineBannerProps {
  * connection is back.
  */
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({ onRetry }) => {
+  const styles = useScaledStyles(baseStyles);
   const { colors, typography } = useTheme();
   // Sits above the tab bar and mini player, so it never covers a screen's title or artwork.
   const { bottom } = useChromeInsets();
@@ -49,7 +51,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ onRetry }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
     left: spacing.md,

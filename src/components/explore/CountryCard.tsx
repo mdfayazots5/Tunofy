@@ -4,6 +4,7 @@ import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { ExploreCountry } from '../../types/search';
 import { ChevronRight } from 'lucide-react-native';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 interface CountryCardProps {
   country: ExploreCountry;
@@ -16,6 +17,7 @@ export const CountryCard: React.FC<CountryCardProps> = ({
   onPress,
   variant = 'grid',
 }) => {
+  const styles = useScaledStyles(baseStyles);
   const { colors, typography } = useTheme();
 
   return (
@@ -44,7 +46,7 @@ export const CountryCard: React.FC<CountryCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     borderRadius: borderRadius.lg,
     borderWidth: 1,

@@ -90,10 +90,10 @@ There is no maintenance or forced-update screen: nothing could trigger one witho
 
 | Tab | Screens |
 | --- | --- |
-| **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), HD Stations, In <language>, Because You Like <genre>, Trending Worldwide, and browse chips for genre, language and country |
+| **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), HD Stations, In <language>, Because You Like <genre> and Trending Worldwide. Stations to play only: browsing by genre, language and country lives in the Search tab (owner, 2026-12-05) |
 | **Search** | Search (by station name, with genre / language / country / quality / sort filters), a "Browse all" grid of colour tiles (HD, Trending, Languages, Countries and every genre), Explore Genres, Explore Languages, Explore Countries. Filters and the typed text reset whenever the user leaves the Search tab. Recent searches are **not** kept (owner, 2026-11-15). |
 | **Favorites** | Favorites (sort by name, recently added, most played) |
-| Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (theme), **Offline FM**, Listening History, About, Privacy, Terms |
+| Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (theme, **app size**), **Offline FM**, Listening History, About, Privacy, Terms |
 
 Reachable from any tab: **Station List** (every "view all" and every genre, language or
 country), **Station Details** and the **Full Player**. Station List and Station Details
@@ -137,6 +137,16 @@ from the curated station shown on the first page.
 - The **lock screen and notification panel** show the station's logo or that same template,
   with the station name, its genre and country, and "Tunofy". The Android notification
   icon is Tunofy's radio-wave mark (`plugins/withNotificationIcon.js`).
+
+### App size (owner, 2026-12-05)
+
+- Settings → **App size**: Small (90%), Default, Large (115%), Extra large (130%). It scales
+  every text in the app and the station cards (Home rows, lists, banner, artwork), with a
+  live preview. Saved on the phone in the theme settings; Android's own font size still
+  applies on top. The tab bar, header and mini player keep their size so the layout stays
+  safe; their text still scales.
+- Code: `scaleTypography` / `scaleSize` / `scaleStyleFonts` in `src/theme/tokens.ts`,
+  `useTheme().sz()` for sizes, `useScaledStyles()` for static style sheets.
 
 ### Offline FM (owner, 2026-12-05)
 

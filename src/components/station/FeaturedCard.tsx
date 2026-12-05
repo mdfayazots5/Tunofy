@@ -16,12 +16,12 @@ interface FeaturedCardProps {
  * blurred as the backdrop and sharp in the corner.
  */
 export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, sz } = useTheme();
   const [backdropFailed, setBackdropFailed] = React.useState(false);
 
   return (
     <TouchableOpacity
-      style={[styles.container, { backgroundColor: colors.brand.primary }]}
+      style={[styles.container, { height: sz(168), backgroundColor: colors.brand.primary }]}
       onPress={() => onPress?.(banner)}
       activeOpacity={0.9}
     >
@@ -43,7 +43,12 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
         style={styles.gloss}
       />
       <LinearGradient colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.85)']} style={styles.gradient}>
-        <StationLogo uri={banner.imageUrl} name={banner.title} style={styles.logo} letterSize={24} />
+        <StationLogo
+          uri={banner.imageUrl}
+          name={banner.title}
+          style={[styles.logo, { width: sz(52), height: sz(52) }]}
+          letterSize={sz(24)}
+        />
         <View>
           <View style={[styles.badge, { backgroundColor: colors.brand.primary }]}>
             <Text style={[styles.badgeText, { fontSize: typography.caption.size }]} numberOfLines={1}>
@@ -65,7 +70,6 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    height: 168,
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
     ...shadows.md,
@@ -83,8 +87,6 @@ const styles = StyleSheet.create({
     height: '65%',
   },
   logo: {
-    width: 52,
-    height: 52,
     borderRadius: borderRadius.md,
   },
   badge: {

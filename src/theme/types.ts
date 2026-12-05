@@ -1,4 +1,6 @@
-import { spacing, borderRadius, typography, shadows } from './tokens';
+import { spacing, borderRadius, typography, shadows, AppSize } from './tokens';
+
+export type { AppSize };
 
 export interface Colors {
   brand: {
@@ -40,16 +42,25 @@ export interface Colors {
 
 export type Spacing = typeof spacing;
 export type BorderRadius = typeof borderRadius;
-export type Typography = typeof typography;
+/** Literal number types widened, so scaled font sizes still fit; font weights stay literal. */
+type Widen<T> = T extends number ? number : T extends string ? T : { [K in keyof T]: Widen<T[K]> };
+
+export type Typography = Widen<typeof typography>;
 export type Shadows = typeof shadows;
 
 export interface Theme {
   colors: Colors;
   spacing: Spacing;
   borderRadius: BorderRadius;
+  /** Font sizes already scaled for the chosen app size. */
   typography: Typography;
   shadows: Shadows;
   isDark: boolean;
+  /** The user's app size, and its factor (1 = default). */
+  appSize: AppSize;
+  scale: number;
+  /** Scales a size in points (text or card) for the app size, rounded. */
+  sz: (value: number) => number;
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system';

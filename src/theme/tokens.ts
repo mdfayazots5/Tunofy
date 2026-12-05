@@ -55,6 +55,67 @@ export const typography = {
   },
 } as const;
 
+/**
+ * App size (owner, 2026-12-05): one setting that makes every text and the station cards
+ * smaller or larger. Android's own font-size setting still applies on top.
+ */
+export type AppSize = 'small' | 'default' | 'large' | 'xlarge';
+
+export const APP_SIZES: AppSize[] = ['small', 'default', 'large', 'xlarge'];
+
+export const APP_SIZE_SCALE: Record<AppSize, number> = {
+  small: 0.9,
+  default: 1,
+  large: 1.15,
+  xlarge: 1.3,
+};
+
+export const APP_SIZE_LABEL: Record<AppSize, string> = {
+  small: 'Small',
+  default: 'Default',
+  large: 'Large',
+  xlarge: 'Extra large',
+};
+
+/** A size in points, scaled for the chosen app size and rounded to whole points. */
+export const scaleSize = (value: number, scale: number): number => Math.round(value * scale);
+
+/**
+ * The typography tokens with every font size scaled. Only sizes change: a number is scaled
+ * when its key is `size` or it sits inside the `size` map; font weights stay as they are.
+ */
+export function scaleTypography<T>(tokens: T, scale: number, insideSizeMap = false): T {
+  if (scale === 1) return tokens;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(tokens as Record<string, unknown>)) {
+    if (typeof value === 'number' && (insideSizeMap || key === 'size')) {
+      out[key] = scaleSize(value, scale);
+    } else if (value && typeof value === 'object') {
+      out[key] = scaleTypography(value, scale, key === 'size');
+    } else {
+      out[key] = value;
+    }
+  }
+  return out as T;
+}
+
+/**
+ * A style sheet with its text sizes (`fontSize`, `lineHeight`) scaled for the app size.
+ * Everything else (widths, margins, colours) is kept as it is.
+ */
+export function scaleStyleFonts<T extends Record<string, object>>(styles: T, scale: number): T {
+  if (scale === 1) return styles;
+  const out: Record<string, object> = {};
+  for (const [name, style] of Object.entries(styles)) {
+    const copy: Record<string, unknown> = { ...style };
+    for (const key of ['fontSize', 'lineHeight']) {
+      if (typeof copy[key] === 'number') copy[key] = scaleSize(copy[key] as number, scale);
+    }
+    out[name] = copy;
+  }
+  return out as T;
+}
+
 export const shadows = {
   sm: {
     shadowColor: '#000',

@@ -26,6 +26,7 @@ import { useHistoryStore } from '../../store/useHistoryStore';
 import { ProfileRoutes, TabRoutes } from '../../navigation/navigation.constants';
 import { ABOUT_CONTENT } from '../../constants/staticContent';
 import { flagEmoji, genreLabel, titleCase } from '../../constants/catalog';
+import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -40,6 +41,7 @@ interface MenuItem {
 
 /** The user's own corner: who they are, what they saved, and the app's settings. */
 export const ProfileScreen: React.FC<any> = ({ navigation }) => {
+  const styles = useScaledStyles(baseStyles);
   const { colors, typography } = useTheme();
   const chrome = useChromeInsets();
   const profile = useProfileStore((state) => state.profile);
@@ -95,7 +97,7 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
         },
         {
           label: 'Settings',
-          hint: 'Light or dark theme',
+          hint: 'Theme and app size',
           Icon: Settings,
           tint: '#1E9E6A',
           onPress: () => navigation.navigate(ProfileRoutes.SETTINGS),
@@ -275,7 +277,7 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   hero: {
     borderRadius: borderRadius.xl,
     padding: spacing.lg,
