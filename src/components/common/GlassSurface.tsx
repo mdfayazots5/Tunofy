@@ -1,22 +1,18 @@
 import React, { createContext, useContext } from 'react';
-import { Platform, StyleSheet, View, ViewProps } from 'react-native';
+import { StyleSheet, View, ViewProps } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { GlassView } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../theme/ThemeProvider';
 import { glass } from '../../theme/tokens';
 import { useGlassTargetStore, ViewRef } from '../../store/useGlassTargetStore';
+import { ANDROID_CAN_BLUR, LIQUID_GLASS, SYSTEM_BLUR } from './glassSupport';
 
 /**
  * The screen content a glass surface may blur on Android. `GlassScreen` provides it to the
  * header it renders; surfaces inside the scrolling content get none and use a solid fill.
  */
 export const GlassTargetContext = createContext<ViewRef | null>(null);
-
-/** Apple's Liquid Glass exists only on iOS 26 and later. */
-const LIQUID_GLASS = Platform.OS === 'ios' && isLiquidGlassAvailable();
-/** The Android blur used here needs Android 12 (API 31). */
-const ANDROID_CAN_BLUR = Platform.OS === 'android' && Number(Platform.Version) >= 31;
 
 interface GlassSurfaceProps extends ViewProps {
   intensity?: number;
@@ -30,7 +26,7 @@ interface GlassSurfaceProps extends ViewProps {
 /**
  * The app's one glass material.
  * - iPhone, iOS 26+: Apple's real Liquid Glass.
- * - Older iPhones: a system blur.
+ * - Older iPhones and the website: a system (or browser) blur.
  * - Android 12+: a real blur of the screen content behind it, when it is known.
  * - Anything else: a near-solid fill, so text underneath never shows through unreadably.
  */
@@ -64,7 +60,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
   }
 
   const androidBlur = ANDROID_CAN_BLUR && target !== null;
-  const hasBlur = Platform.OS === 'ios' || androidBlur;
+  const hasBlur = SYSTEM_BLUR || androidBlur;
 
   return (
     <View
@@ -79,7 +75,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
         style,
       ]}
     >
-      {Platform.OS === 'ios' && (
+      {SYSTEM_BLUR && (
         <BlurView
           pointerEvents="none"
           intensity={intensity}

@@ -5,8 +5,8 @@
 > question. If the code and this file disagree, **fix the code to match this file, or
 > update this file deliberately — never let them silently diverge.**
 
-_Last confirmed with the product owner: 2026-12-05 (scope = **radio only**, **mobile app
-only — no web**, stations from the **Radio Browser API**, **no login in version 1**,
+_Last confirmed with the product owner: 2026-12-17 (scope = **radio only**, **Android and
+iPhone app plus an installable website for iPhone**, stations from the **Radio Browser API**, **no login in version 1**,
 favorites and history **saved on the device**, **first-launch details form**, **no Alerts
 tab**, **no Feedback or Contact screens**)._
 
@@ -23,14 +23,14 @@ favorites and see what they listened to recently.
 | Decision | Value |
 | --- | --- |
 | Scope | **Radio only.** No songs, albums, artists, playlists, queue or downloads. |
-| Platform | **Mobile app only** — Android and iPhone, built with Expo / React Native. There is no web version. |
+| Platform | **Android and iPhone app**, built with Expo / React Native, **plus the same app as an installable website** (owner, 2026-12-17) so iPhone users can add it to the Home Screen without the App Store. See §3 "Website". |
 | Station source | **Radio Browser API** (free, public, no key): https://www.radio-browser.info |
 | Login | **None in version 1.** No accounts, no register, no password screens, no backend. |
 | First-launch details | The first time the app opens it asks for the user's **name, country, language** (required) and **favourite genres** (optional), and keeps them **in the app's own storage on that phone**. It is not an account. |
 | Alerts tab | **Removed.** No notifications in version 1. |
 | Feedback and Contact | **Removed.** |
 | Favorites and history | **Saved on the device** for everyone. They do not sync between phones. |
-| Web | **Not supported.** The Vite + react-native-web preview from Google AI Studio has been removed. |
+| Web | **The website is the same Expo app** built for the browser (`npm run build:web`), hosted on **Netlify** (owner, 2026-12-17). It plays **HTTPS stations only**. The old Vite preview from Google AI Studio stays removed. |
 
 Anything outside this scope needs the owner's sign-off before any code is written.
 
@@ -114,6 +114,32 @@ one button, play or pause.
 Search filters for genre, language, country, quality or sort can show results without
 typing a station name. Station-list pagination tracks directory offsets separately
 from the curated station shown on the first page.
+
+### Website (owner, 2026-12-17)
+
+- **Why:** an iPhone cannot install the APK, and the App Store or TestFlight needs a paid
+  Apple developer account. The website, added to the Home Screen (Safari: Share → Add to
+  Home Screen; Chrome on recent iOS: Share → Add to Home Screen), opens full screen with
+  the Tunofy icon, like an app.
+- **Same app, same flow.** It is the Expo app built for the browser (`react-native-web`),
+  so onboarding, details, tabs, player and settings are identical. Android users keep using
+  the APK.
+- **HTTPS stations only.** Browsers refuse `http://` audio on an HTTPS page, so the website
+  asks the directory for HTTPS streams only and hides any station without one. The phone
+  app still plays both. A relay server would fix it, but there is no backend in version 1.
+- **Saved data** (details, favorites, history, settings) stays in that browser's storage on
+  that device. It does not sync with the phone app.
+- **Player:** one station at a time (the browser would otherwise pre-download the next
+  live stream). Lock-screen play/pause, next and previous use the browser's media
+  controls. iOS may pause audio when a Home Screen web app has been in the background for
+  a long time; that is an iOS limit.
+- **No notification permission** and no other permissions on the website.
+- **Hosting:** Netlify, static files only (`netlify.toml`): no functions, no backend, no
+  keys. The Privacy Policy names Netlify, which sees visitors' IP addresses.
+- **Code:** the only per-platform files are `src/services/platform.ts` / `platform.web.ts`
+  and `src/components/common/glassSupport.ts` / `glassSupport.web.ts`. Screens and
+  components never branch on the platform. PWA files live in `public/` (manifest, icons,
+  HTML template with the iPhone Home Screen tags).
 
 ### Hyderabad & Telangana (owner, 2026-12-05)
 
@@ -224,7 +250,8 @@ from the curated station shown on the first page.
 | Saved data | In the app's own storage on the phone (AsyncStorage) through one adapter ([src/services/storage.ts](src/services/storage.ts)). |
 | Audio | `expo-audio`, background playback enabled ([src/services/audioService.ts](src/services/audioService.ts)). |
 | First-launch details | Built ([src/screens/onboarding/YourDetailsScreen.tsx](src/screens/onboarding/YourDetailsScreen.tsx)). |
-| Login, guest mode, Alerts, Feedback, Contact, web preview | Removed. |
+| Login, guest mode, Alerts, Feedback, Contact, old Vite web preview | Removed. |
+| Website (2026-12-17) | Built: `npm run build:web` → `dist/`, Netlify config in `netlify.toml`. Checked in a headless iPhone-size browser (onboarding, Home, Station, play, mini player, light and dark) with the directory stubbed; still to check on a real iPhone: Add to Home Screen, the notch, lock-screen controls, background audio. |
 | Checks | Strict TypeScript: 0 errors. ESLint: 0 errors (unused-import warnings remain in older component files). Android JS bundle builds. |
 | **Tested on a real phone** | **Partial review completed, 2026-11-17.** Installed 1.0.0 was audited on the connected IV2201 / Android 13 with 63 captured states; see [phone review](share/phone-review-2026-11-17/REVIEW.md). Subsequently installed 1.0.1 / code 2 as an update at the owner's request, confirmed Home opens and the existing profile/history remain. The update's failing-flow retests are still pending; separate native Android 15 emulator checks passed. |
 | Tests | 13 regression tests pass (`npm test`): storage recovery, native playback state, playlist context, navigation, filter gates and pagination. Emulator checks also cover a data-preserving upgrade, startup retry, native Pause/Next and short-screen player scrolling. |

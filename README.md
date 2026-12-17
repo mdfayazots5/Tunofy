@@ -1,7 +1,8 @@
 # Tunofy
 
 A mobile app (Android and iPhone) for listening to live radio stations from around the
-world. Built with Expo and React Native.
+world. Built with Expo and React Native. The same app is also published as an installable
+website, so iPhone users can add it to the Home Screen without the App Store.
 
 - No account and no backend. Favorites, listening history and the user's details are saved
   on the phone only.
@@ -32,6 +33,19 @@ and loads its code from this PC through the USB cable (`adb reverse`), so a save
 shows on the phone in seconds. It never replaces or touches the real app's data. Rebuild
 it with `dev:android` after changing `app.json`, a plugin or a native package. Release
 APKs come only from `scripts/build-android.ps1` (which clears `APP_VARIANT`).
+
+## The website (iPhone Home Screen)
+
+```bash
+npm run web          # run it locally in a browser
+npm run build:web    # build the static site into dist/
+```
+
+Netlify builds and serves it from `netlify.toml` (build command `npm run build:web`,
+publish folder `dist`); there are no environment keys. On an iPhone, open the site in
+Safari (or Chrome on recent iOS), tap **Share → Add to Home Screen**, and Tunofy opens full
+screen with its own icon. The website plays **HTTPS stations only**, because browsers block
+`http://` audio on an HTTPS page. Details are in `PROJECT_OVERVIEW.md` §3 "Website".
 
 ## Build an APK to share (Windows)
 

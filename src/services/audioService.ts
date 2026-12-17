@@ -1,5 +1,4 @@
 import { PermissionsAndroid, Platform } from 'react-native';
-import NetInfo from '@react-native-community/netinfo';
 import {
   AudioPlaylist,
   AudioPlaylistStatus,
@@ -11,6 +10,7 @@ import { useHistoryStore } from '../store/useHistoryStore';
 import { useFavoritesStore } from '../store/useFavoritesStore';
 import { getSimilarStations, reportStationClick } from './radioBrowser';
 import { knownArtworkFor, lockScreenArtworkFor } from './artwork';
+import { bindExternalSkip, isOnline, ONE_STATION_PER_PLAYER } from './platform';
 import { Station } from '../types/station';
 
 /**
@@ -32,12 +32,6 @@ const CONNECT_TIMEOUT_MS = 20000;
 
 const STREAM_FAILED = 'This station is not responding right now. Try again or pick another one.';
 const NO_INTERNET = 'No internet connection. Radio plays over the internet; try again once you are back online.';
-
-/** True unless the phone reports it is offline (an unknown state is treated as online). */
-const isOnline = (): Promise<boolean> =>
-  NetInfo.fetch()
-    .then((state) => state.isConnected !== false)
-    .catch(() => true);
 
 export interface PlaybackDiagnostics {
   activeStationCount: 0 | 1;
@@ -225,6 +219,18 @@ class AudioService {
       .catch(() => undefined);
   }
 
+  /**
+   * The stations to load into the player for this station: the list it was started from,
+   * or just the station itself where the player holds one station (see `platform.ts`).
+   */
+  private tracksFor(station: Station): Station[] {
+    const { stationList } = usePlayerStore.getState();
+    if (ONE_STATION_PER_PLAYER || !stationList.some((item) => item.id === station.id)) {
+      return [station];
+    }
+    return stationList;
+  }
+
   /** True when the loaded playlist already holds exactly these stations, in this order. */
   private hasTracks(list: Station[]): boolean {
     return (
@@ -281,8 +287,7 @@ class AudioService {
         return false;
       }
 
-      const stationList = usePlayerStore.getState().stationList;
-      const list = stationList.some((item) => item.id === station.id) ? stationList : [station];
+      const list = this.tracksFor(station);
       const index = list.findIndex((item) => item.id === station.id);
 
       const playlist = this.createPlaylist(list);
@@ -293,6 +298,9 @@ class AudioService {
         showNextTrack: true,
         showPreviousTrack: true,
         isLiveStream: true,
+      });
+      bindExternalSkip((direction) => {
+        if (this.playlist === playlist) this.skip(direction);
       });
       this.showArtwork(playlist, station);
       playlist.play();
@@ -338,6 +346,7 @@ class AudioService {
   /** Adds stations after the one that is playing alone, without interrupting it. */
   private appendTracks(playing: Station, more: Station[]) {
     const playlist = this.playlist;
+    if (ONE_STATION_PER_PLAYER) return;
     if (!playlist || this.tracks.length !== 1 || this.tracks[0].id !== playing.id) return;
     try {
       more.forEach((item) => playlist.add({ uri: item.streamUrl }));
@@ -360,7 +369,7 @@ class AudioService {
       !isNewStation &&
       this.wantsToPlay &&
       (store.playbackState === 'playing' || store.playbackState === 'loading') &&
-      this.hasTracks(store.stationList)
+      this.hasTracks(this.tracksFor(station))
     ) {
       return;
     }

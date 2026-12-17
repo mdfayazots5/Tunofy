@@ -3,6 +3,7 @@ import { ExploreCountry, ExploreLanguage, Region } from '../types/search';
 import { flagEmoji, titleCase } from '../constants/catalog';
 import { CURATED_STATIONS } from '../constants/curatedStations';
 import { regionById, regionForTerm } from '../constants/regions';
+import { CAN_SET_USER_AGENT, HTTPS_STREAMS_ONLY } from './platform';
 
 /**
  * The only module that talks to the Radio Browser API (https://www.radio-browser.info).
@@ -10,7 +11,7 @@ import { regionById, regionForTerm } from '../constants/regions';
  * mapped to the app's own types here, so no screen ever sees the raw API shape.
  */
 
-const USER_AGENT = 'Tunofy/1.0.7';
+const USER_AGENT = 'Tunofy/1.0.8';
 const SERVER_LIST_URL = 'https://all.api.radio-browser.info/json/servers';
 const FALLBACK_SERVERS = [
   'de1.api.radio-browser.info',
@@ -19,6 +20,12 @@ const FALLBACK_SERVERS = [
   'nl1.api.radio-browser.info',
 ];
 const REQUEST_TIMEOUT_MS = 12000;
+/** A browser sends its own User-Agent; asking for another would only add a CORS check. */
+const DIRECTORY_HEADERS: Record<string, string> = CAN_SET_USER_AGENT
+  ? { 'User-Agent': USER_AGENT, Accept: 'application/json' }
+  : { Accept: 'application/json' };
+/** Asks the directory for HTTPS streams only where nothing else can play (the website). */
+const HTTPS_FILTER: Params = HTTPS_STREAMS_ONLY ? { is_https: true } : {};
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface RawStation {
@@ -61,7 +68,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
-      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+      headers: DIRECTORY_HEADERS,
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -129,6 +136,12 @@ async function request<T>(path: string, params: Params = {}, useCache = true): P
   );
 }
 
+const isHttps = (url: string) => /^https:\/\//i.test(url);
+
+/** True when this build can play the stream (see `HTTPS_STREAMS_ONLY`). */
+export const canPlayHere = (station: Station): boolean =>
+  !HTTPS_STREAMS_ONLY || isHttps(station.streamUrl);
+
 const PLAYLIST_FILE = /\.(m3u|pls|asx|xspf)(\?.*)?$/i;
 
 /**
@@ -141,10 +154,13 @@ function pickStreamUrl(raw: RawStation): string {
   const resolved = raw.url_resolved || raw.url;
   const original = raw.url;
   const resolvedHasQuery = resolved.includes('?');
-  if (original && resolvedHasQuery && !original.includes('?') && !PLAYLIST_FILE.test(original)) {
-    return original;
-  }
-  return resolved;
+  const preferred =
+    original && resolvedHasQuery && !original.includes('?') && !PLAYLIST_FILE.test(original)
+      ? original
+      : resolved;
+  if (!HTTPS_STREAMS_ONLY || isHttps(preferred)) return preferred;
+  // Where only HTTPS can play, fall back to whichever address is HTTPS, or to none.
+  return [resolved, original].find((url) => url && isHttps(url)) ?? '';
 }
 
 function mapStation(raw: RawStation): Station {
@@ -167,7 +183,7 @@ function mapStation(raw: RawStation): Station {
     codec: raw.codec || undefined,
     votes: raw.votes || 0,
   };
-  stationCache.set(station.id, station);
+  if (station.streamUrl) stationCache.set(station.id, station);
   return station;
 }
 
@@ -178,7 +194,8 @@ function mapStations(rawList: RawStation[]): Station[] {
     if (!raw.stationuuid || seen.has(raw.stationuuid)) continue;
     if (!(raw.url_resolved || raw.url)) continue;
     seen.add(raw.stationuuid);
-    result.push(mapStation(raw));
+    const station = mapStation(raw);
+    if (station.streamUrl) result.push(station);
   }
   return result;
 }
@@ -229,6 +246,7 @@ function curatedMatches(query: StationQuery): Station[] {
   if (!hasSearchIntent) return [];
 
   return CURATED_STATIONS.filter(({ station, searchTerms: aliases }) => {
+    if (!canPlayHere(station)) return false;
     const fields = [
       station.name,
       station.genre,
@@ -317,6 +335,7 @@ export async function findRegionStations(region: Region, limit = 100): Promise<S
     reverse: true,
     limit,
     hidebroken: true,
+    ...HTTPS_FILTER,
   };
   const variants: Params[] = [
     ...region.states.map((state) => ({ ...common, state })),
@@ -330,6 +349,7 @@ export async function findRegionStations(region: Region, limit = 100): Promise<S
   );
   const curated = CURATED_STATIONS.map(({ station }) => station).filter(
     (station) =>
+      canPlayHere(station) &&
       station.countryCode === region.countryCode &&
       region.cities.some((city) => station.tags.includes(city)),
   );
@@ -379,6 +399,7 @@ export async function findStationPage(query: StationQuery = {}): Promise<Station
     limit,
     offset,
     hidebroken: true,
+    ...HTTPS_FILTER,
   };
   const extras = offset === 0 ? nameSearchExtras(query, base) : Promise.resolve([]);
   let raw: RawStation[];

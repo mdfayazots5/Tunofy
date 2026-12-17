@@ -1,7 +1,7 @@
 import { LegalDocument } from '../types/edgeStates';
 
 export const ABOUT_CONTENT = {
-  version: '1.0.7',
+  version: '1.0.8',
   tagline: 'Live radio from around the world.',
   mission:
     'Tunofy brings live radio stations from around the world to your phone. Browse by country, language or genre, save the stations you like, and keep listening with the screen off.',
@@ -11,7 +11,7 @@ export const ABOUT_CONTENT = {
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
-  lastUpdated: 'November 15, 2026',
+  lastUpdated: 'December 17, 2026',
   sections: [
     {
       title: '1. No account',
@@ -21,17 +21,17 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '2. What stays on your phone',
       content:
-        "The details you enter when you first open the app (your name, country, language and favourite genres), your favorite stations, your listening history and your theme choice are saved only in the app's own storage on your phone. They are never sent to us or to anyone else. Deleting the app deletes them.",
+        "The details you enter when you first open the app (your name, country, language and favourite genres), your favorite stations, your listening history and your theme choice are saved only in the app's own storage on your phone. They are never sent to us or to anyone else. Deleting the app deletes them. On the Tunofy website (including when it is added to your Home Screen), the same information is saved only in your browser's storage on that device; clearing the website's data or removing it from your Home Screen deletes it.",
     },
     {
       title: '3. What leaves your phone',
       content:
-        "To list stations, the app asks Radio Browser (radio-browser.info), a public station directory, for stations by country, language, genre or search text, and tells it when a station is played so its popularity lists stay accurate. To play a station, the app connects directly to that station's own stream. Like any internet connection, these requests reveal your IP address to the directory and to the station. Your name is never included.",
+        "To list stations, the app asks Radio Browser (radio-browser.info), a public station directory, for stations by country, language, genre or search text, and tells it when a station is played so its popularity lists stay accurate. To play a station, the app connects directly to that station's own stream. Like any internet connection, these requests reveal your IP address to the directory and to the station. The Tunofy website's files are delivered by our hosting provider, Netlify, which also sees your IP address when the website loads. Your name is never included.",
     },
     {
       title: '4. Permissions',
       content:
-        'Tunofy needs internet access, and permission to keep playing audio while the screen is off. On Android 13 and later it also asks to show notifications; this is used only to show the player controls (station name, play and pause) in the notification panel and on the lock screen. Tunofy sends no other notifications. It does not use your microphone, camera, contacts, photos or location.',
+        'Tunofy needs internet access, and permission to keep playing audio while the screen is off. On Android 13 and later it also asks to show notifications; this is used only to show the player controls (station name, play and pause) in the notification panel and on the lock screen. Tunofy sends no other notifications. It does not use your microphone, camera, contacts, photos or location. The Tunofy website asks for no permissions.',
     },
     {
       title: '5. Changes',

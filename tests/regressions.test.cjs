@@ -55,13 +55,38 @@ const station = (id) => ({
   votes: 0,
 });
 
-function audioHarness(mode = async () => {}, artworkFor = async (s) => `file:///art/${s.id}.png`) {
+// `platform.ts` is the phone app's build; `platform.web.ts` is the website's (Metro picks it).
+const nativePlatform = (net = { online: true }) =>
+  load('src/services/platform.ts', {
+    '@react-native-community/netinfo': {
+      __esModule: true,
+      default: { fetch: async () => ({ isConnected: net.online }) },
+    },
+  });
+
+function webPlatform(net = { online: true }) {
+  const mediaActions = new Map();
+  const navigator = {
+    get onLine() {
+      return net.online;
+    },
+    mediaSession: { setActionHandler: (action, fn) => mediaActions.set(action, fn) },
+  };
+  return { module: load('src/services/platform.web.ts', {}, { navigator }), mediaActions };
+}
+
+function audioHarness(
+  mode = async () => {},
+  artworkFor = async (s) => `file:///art/${s.id}.png`,
+  { web = false } = {},
+) {
   const storeModule = load('src/store/usePlayerStore.ts');
   const playlists = [];
   const timers = new Map();
   const history = [];
   const metadata = [];
   const net = { online: true };
+  const platform = web ? webPlatform(net) : { module: nativePlatform(net), mediaActions: null };
   let timerId = 0;
   const audio = {
     setAudioModeAsync: mode,
@@ -121,10 +146,7 @@ function audioHarness(mode = async () => {}, artworkFor = async (s) => `file:///
         Platform: { OS: 'android', Version: 32 },
       },
       'expo-audio': audio,
-      '@react-native-community/netinfo': {
-        __esModule: true,
-        default: { fetch: async () => ({ isConnected: net.online }) },
-      },
+      './platform': platform.module,
       '../store/usePlayerStore': storeModule,
       '../store/useHistoryStore': {
         useHistoryStore: { getState: () => ({ addHistoryEntry: (s) => history.push(s.id) }) },
@@ -153,6 +175,7 @@ function audioHarness(mode = async () => {}, artworkFor = async (s) => `file:///
     history,
     metadata,
     net,
+    mediaActions: platform.mediaActions,
     timeout() {
       for (const [id, timer] of [...timers]) {
         if (timer.ms === 20000) {
@@ -368,6 +391,7 @@ function radioHarness({ duplicates = false, failOffset = -1 } = {}) {
       '../constants/catalog': load('src/constants/catalog.ts'),
       '../constants/curatedStations': curated,
       '../constants/regions': load('src/constants/regions.ts'),
+      './platform': nativePlatform(),
     },
     {
       fetch: async (url) => {
@@ -436,8 +460,9 @@ test('fixed-size home and search callers still respect their requested limit', a
 
 // --- Hyderabad / region discovery -------------------------------------------------------
 
-function regionHarness(answer) {
+function regionHarness(answer, { web = false } = {}) {
   const requests = [];
+  const headers = [];
   const raw = (id, extra = {}) => ({
     stationuuid: id,
     name: id,
@@ -460,10 +485,12 @@ function regionHarness(answer) {
       '../constants/catalog': load('src/constants/catalog.ts'),
       '../constants/curatedStations': load('src/constants/curatedStations.ts'),
       '../constants/regions': load('src/constants/regions.ts'),
+      './platform': web ? webPlatform().module : nativePlatform(),
     },
     {
-      fetch: async (url) => {
+      fetch: async (url, init) => {
         const parsed = new URL(url);
+        headers.push(init?.headers ?? {});
         if (parsed.pathname.endsWith('/servers'))
           return { ok: true, json: async () => [{ name: 'example.invalid' }] };
         const params = Object.fromEntries(parsed.searchParams);
@@ -472,7 +499,7 @@ function regionHarness(answer) {
       },
     },
   );
-  return { radio, requests };
+  return { radio, requests, headers };
 }
 
 const hyderabadDirectory = (params, raw) => {
@@ -591,4 +618,69 @@ test('app size scales every font size and nothing else, and default changes noth
   assert.equal(scaleSize(136, APP_SIZE_SCALE.small), Math.round(136 * 0.9));
   const styles = scaleStyleFonts({ a: { fontSize: 10, lineHeight: 20, width: 50 } }, 1.5);
   assert.deepEqual({ ...styles.a }, { fontSize: 15, lineHeight: 30, width: 50 });
+});
+
+// --- Website (installable on iPhone, owner 2026-12-17) ----------------------------------
+
+const mixedDirectory = (params, raw) => [
+  raw('https-only', { url: 'https://a.example/live', url_resolved: 'https://a.example/live' }),
+  raw('http-only', { url: 'http://b.example/live', url_resolved: 'http://b.example/live' }),
+  raw('upgradable', { url: 'https://c.example/live', url_resolved: 'http://c.example/live' }),
+];
+
+test('the website asks for HTTPS streams and drops any station it cannot play', async () => {
+  const h = regionHarness(mixedDirectory, { web: true });
+  const page = await h.radio.findStationPage({ countryCode: 'IN' });
+  assert.equal(h.requests.at(-1).is_https, 'true');
+  const byId = Object.fromEntries(page.stations.map((s) => [s.id, s.streamUrl]));
+  assert.equal('http-only' in byId, false);
+  assert.equal(byId['https-only'], 'https://a.example/live');
+  assert.equal(byId.upgradable, 'https://c.example/live');
+  // The hand-added station streams over HTTPS, so it stays.
+  assert.equal(page.stations[0].id, 'tunofy-radio-mirchi-hyderabad-983');
+  // A browser cannot name itself; only the safelisted Accept header is sent.
+  assert.equal('User-Agent' in h.headers.at(-1), false);
+});
+
+test('the phone app keeps http streams and names itself to the directory', async () => {
+  const h = regionHarness(mixedDirectory);
+  const page = await h.radio.findStationPage({ countryCode: 'IN' });
+  assert.equal(h.requests.at(-1).is_https, undefined);
+  const byId = Object.fromEntries(page.stations.map((s) => [s.id, s.streamUrl]));
+  assert.equal(byId['http-only'], 'http://b.example/live');
+  assert.match(h.headers.at(-1)['User-Agent'], /^Tunofy\//);
+});
+
+test('the website player holds one station; lock-screen next/previous switch stations', async () => {
+  const h = audioHarness(undefined, undefined, { web: true });
+  const [a, b, c] = ['A', 'B', 'C'].map(station);
+  await h.controls.playStation(a, [a, b, c]);
+  assert.deepEqual(
+    h.playlists.at(-1).sources.map((s) => s.uri),
+    ['https://example.invalid/A'],
+  );
+  h.playlists.at(-1).healthy();
+  // Playing the same station again does not reconnect it.
+  await h.controls.playStation(a, [a, b, c]);
+  assert.equal(h.playlists.length, 1);
+
+  h.mediaActions.get('nexttrack')();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.store.getState().currentStation.id, 'B');
+  assert.deepEqual(
+    h.playlists.at(-1).sources.map((s) => s.uri),
+    ['https://example.invalid/B'],
+  );
+  h.mediaActions.get('previoustrack')();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.store.getState().currentStation.id, 'A');
+  h.controls.stop();
+});
+
+test('the website reports no internet at once from the browser', async () => {
+  const h = audioHarness(undefined, undefined, { web: true });
+  h.net.online = false;
+  await h.controls.playStation(station('A'));
+  assert.equal(h.playlists.length, 0);
+  assert.equal(h.store.getState().playbackState, 'error');
 });

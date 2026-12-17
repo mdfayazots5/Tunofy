@@ -1,0 +1,37 @@
+import NetInfo from '@react-native-community/netinfo';
+
+/**
+ * What differs between the phone app and the website. This file is the phone app's
+ * version; Metro builds the website with `platform.web.ts` instead. Only services import
+ * it, so screens and components never branch on the platform.
+ */
+
+/**
+ * The website is served over HTTPS, and browsers refuse to play `http://` audio on an
+ * HTTPS page. The phone app plays both.
+ */
+export const HTTPS_STREAMS_ONLY = false;
+
+/** The phone app names itself to the station directory; a browser sends its own name. */
+export const CAN_SET_USER_AGENT = true;
+
+/**
+ * A browser player downloads the next track in advance. On live radio that would keep a
+ * second stream open, so the website gives the player only the station that is playing.
+ * The phone app needs the whole list for next and previous on the lock screen.
+ */
+export const ONE_STATION_PER_PLAYER = false;
+
+/** True unless the phone reports it is offline (an unknown state is treated as online). */
+export const isOnline = (): Promise<boolean> =>
+  NetInfo.fetch()
+    .then((state) => state.isConnected !== false)
+    .catch(() => true);
+
+/**
+ * Connects next and previous outside the app to `onSkip`. On the phone the audio
+ * library's playlist handles them itself, so there is nothing to do.
+ */
+export function bindExternalSkip(_onSkip: (direction: 1 | -1) => void): void {
+  // Handled natively by the playlist player.
+}

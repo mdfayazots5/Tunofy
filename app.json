@@ -2,11 +2,11 @@
   "expo": {
     "name": "Tunofy",
     "slug": "tunofy",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "platforms": ["android", "ios"],
+    "platforms": ["android", "ios", "web"],
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "bundleIdentifier": "com.tunofy.app",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.tunofy.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "allowBackup": false,
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "blockedPermissions": [
@@ -62,6 +62,15 @@
         }
       ],
       "expo-status-bar"
-    ]
+    ],
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "name": "Tunofy",
+      "shortName": "Tunofy",
+      "favicon": "./public/icons/favicon-48.png",
+      "themeColor": "#6C63FF",
+      "backgroundColor": "#0F0F14"
+    }
   }
 }
