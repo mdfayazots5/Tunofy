@@ -631,6 +631,8 @@ test('station cards grow with text size, but about half as much as the text', ()
     assert.ok(Math.abs(card) <= Math.abs(text), size);
   }
   assert.ok(APP_CARD_SCALE.xlarge <= 1.15);
+  // Steps run smallest to largest, Mini first.
+  assert.deepEqual(Array.from(APP_SIZES), ['mini', 'small', 'default', 'large', 'xlarge']);
 });
 
 test("the phone's font size and Tunofy's text size together stop at 2x", () => {
@@ -639,6 +641,8 @@ test("the phone's font size and Tunofy's text size together stop at 2x", () => {
   // Normal phone font: every step applies as chosen.
   assert.equal(textScaleFor('xlarge', 1), 1.3);
   assert.equal(textScaleFor('small', 1), 0.9);
+  assert.equal(textScaleFor('mini', 1), 0.8);
+  assert.equal(textScaleFor('mini', 2.5), 0.8);
   // Phone already large: X-Large is trimmed so the product is 2.
   assert.equal(textScaleFor('xlarge', 1.6), 1.25);
   assert.equal(1.6 * textScaleFor('xlarge', 1.6), 2);

@@ -183,13 +183,14 @@ from the curated station shown on the first page.
 
 ### Text size (owner, 2026-12-05; reworked 2026-12-17)
 
-- Settings → **Display → Text size** (it was called "App size" until 2026-12-17): Small,
-  Default, Large, X-Large, picked from four growing letters "A". The picker itself is
+- Settings → **Display → Text size** (it was called "App size" until 2026-12-17): Mini,
+  Small, Default, Large, X-Large, picked from five growing letters "A". Mini was added
+  on the owner's request (2026-12-17). The picker itself is
   drawn at the base size so it stays readable at every step. A live preview shows a
   station row and a line of text. Saved on the device (stored as `appSize`, so earlier
   choices carry over).
-- **Text** grows 90% / 100% / 115% / 130%. **Station cards and artwork** grow about half
-  as much (95% / 100% / 108% / 115%), so large text still shows several stations per row
+- **Text** is 80% / 90% / 100% / 115% / 130%. **Station cards and artwork** change about
+  half as much (90% / 95% / 100% / 108% / 115%), so large text still shows several stations per row
   (owner, 2026-12-17). The featured banner grows to fit its text.
 - **The phone's own font size applies on top, capped at 2× combined** (owner,
   2026-12-17): when the phone's font size is already large, Tunofy's step is trimmed so the
@@ -198,7 +199,7 @@ from the curated station shown on the first page.
   apps), so this setting is the only one there.
 - Search's colour tiles shrink a long word to fit instead of breaking it in half
   (`fitFontSize`, `src/utils/textFit.ts`).
-- Four steps only: a fifth, larger step was considered and not added (owner, 2026-12-17).
+- No step larger than X-Large: one was considered and not added (owner, 2026-12-17).
 - Code: `APP_TEXT_SCALE`, `APP_CARD_SCALE`, `textScaleFor` and `scaleTypography` /
   `scaleSize` / `scaleStyleFonts` in `src/theme/tokens.ts`; `useTheme().sz()` for card
   sizes, `useScaledStyles()` for static style sheets; `TextSizePicker` in

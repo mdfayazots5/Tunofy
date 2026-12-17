@@ -61,12 +61,13 @@ export const typography = {
  * text size still shows several stations per row. The phone's own font-size setting
  * applies on top, up to `MAX_COMBINED_TEXT_SCALE` (see `textScaleFor`).
  */
-export type AppSize = 'small' | 'default' | 'large' | 'xlarge';
+export type AppSize = 'mini' | 'small' | 'default' | 'large' | 'xlarge';
 
-export const APP_SIZES: AppSize[] = ['small', 'default', 'large', 'xlarge'];
+export const APP_SIZES: AppSize[] = ['mini', 'small', 'default', 'large', 'xlarge'];
 
 /** How much text grows at each step. */
 export const APP_TEXT_SCALE: Record<AppSize, number> = {
+  mini: 0.8,
   small: 0.9,
   default: 1,
   large: 1.15,
@@ -75,6 +76,7 @@ export const APP_TEXT_SCALE: Record<AppSize, number> = {
 
 /** How much station cards and artwork grow at each step: about half as much as text. */
 export const APP_CARD_SCALE: Record<AppSize, number> = {
+  mini: 0.9,
   small: 0.95,
   default: 1,
   large: 1.08,
@@ -82,6 +84,7 @@ export const APP_CARD_SCALE: Record<AppSize, number> = {
 };
 
 export const APP_SIZE_LABEL: Record<AppSize, string> = {
+  mini: 'Mini',
   small: 'Small',
   default: 'Default',
   large: 'Large',

@@ -18,6 +18,7 @@ interface TextSizePickerProps {
 
 /** The sample letter for each step, from the base (unscaled) type sizes. */
 const LETTER_SIZE: Record<AppSize, number> = {
+  mini: baseTypography.size.xs,
   small: baseTypography.size.sm,
   default: baseTypography.size.md + 2,
   large: baseTypography.size.lg + 2,
@@ -25,6 +26,7 @@ const LETTER_SIZE: Record<AppSize, number> = {
 };
 
 const SHORT_LABEL: Record<AppSize, string> = {
+  mini: 'Mini',
   small: 'Small',
   default: 'Default',
   large: 'Large',
@@ -72,11 +74,13 @@ export const TextSizePicker: React.FC<TextSizePickerProps> = ({ value, onChange 
             <Text
               allowFontScaling={false}
               numberOfLines={1}
+              adjustsFontSizeToFit
               style={[
                 styles.label,
                 {
                   color: selected ? '#FFFFFF' : colors.text.secondary,
-                  fontSize: baseTypography.caption.size,
+                  // One point under the caption size, so five labels fit a 320-point phone.
+                  fontSize: baseTypography.caption.size - 1,
                 },
               ]}
             >
@@ -92,12 +96,15 @@ export const TextSizePicker: React.FC<TextSizePickerProps> = ({ value, onChange 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
+    // Reaches a little into the card's side padding, so five steps fit a 320-point phone.
+    marginHorizontal: -spacing.sm,
     borderRadius: borderRadius.md,
-    padding: 4,
-    gap: 4,
+    padding: 3,
+    gap: 2,
   },
   option: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.sm,
