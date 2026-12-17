@@ -12,3 +12,7 @@ export const LIQUID_GLASS = Platform.OS === 'ios' && isLiquidGlassAvailable();
 export const SYSTEM_BLUR = Platform.OS === 'ios';
 /** The Android blur used here needs Android 12 (API 31) and a known screen to blur. */
 export const ANDROID_CAN_BLUR = Platform.OS === 'android' && Number(Platform.Version) >= 31;
+
+/** Extra styles that keep the glass layers under the content. Native draws in order. */
+export const GLASS_SURFACE_STYLE = null;
+export const GLASS_LAYER_STYLE = null;

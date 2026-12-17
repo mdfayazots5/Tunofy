@@ -6,7 +6,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../theme/ThemeProvider';
 import { glass } from '../../theme/tokens';
 import { useGlassTargetStore, ViewRef } from '../../store/useGlassTargetStore';
-import { ANDROID_CAN_BLUR, LIQUID_GLASS, SYSTEM_BLUR } from './glassSupport';
+import {
+  ANDROID_CAN_BLUR,
+  GLASS_LAYER_STYLE,
+  GLASS_SURFACE_STYLE,
+  LIQUID_GLASS,
+  SYSTEM_BLUR,
+} from './glassSupport';
 
 /**
  * The screen content a glass surface may blur on Android. `GlassScreen` provides it to the
@@ -67,6 +73,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
       {...viewProps}
       style={[
         styles.surface,
+        GLASS_SURFACE_STYLE,
         {
           borderRadius: radius,
           borderColor: palette.border,
@@ -80,7 +87,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
           pointerEvents="none"
           intensity={intensity}
           tint={isDark ? 'dark' : 'light'}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, GLASS_LAYER_STYLE]}
         />
       )}
       {androidBlur && (
@@ -90,7 +97,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
           tint={isDark ? 'dark' : 'light'}
           blurMethod="dimezisBlurViewSdk31Plus"
           blurTarget={target}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, GLASS_LAYER_STYLE]}
         />
       )}
       <LinearGradient
@@ -99,7 +106,7 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
         locations={[0, 0.42, 1]}
         start={{ x: 0.08, y: 0 }}
         end={{ x: 0.92, y: 1 }}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, GLASS_LAYER_STYLE]}
       />
       {children}
     </View>

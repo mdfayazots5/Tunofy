@@ -129,6 +129,23 @@ from the curated station shown on the first page.
   app still plays both. A relay server would fix it, but there is no backend in version 1.
 - **Saved data** (details, favorites, history, settings) stays in that browser's storage on
   that device. It does not sync with the phone app.
+- **"Remember on this device", not a login** (owner, 2026-12-17). Asked whether the website
+  should keep a sign-in token, the owner chose *no accounts*: once the details are filled
+  in, the website never asks again on that device. At startup it asks the browser for
+  persistent storage (`keepSavedDataOnDevice()`), because Safari may otherwise clear a
+  website's data after 7 days without a visit; a Home Screen app is exempt. Safari and the
+  Home Screen app keep **separate** data on iPhone. Real accounts would need a backend and
+  stay out of version 1.
+- **Install hint** (owner, 2026-12-17): in iPhone/iPad Safari, when not opened from the Home
+  Screen, Home shows a card explaining Share → Add to Home Screen, and to install first.
+  Closing it is remembered on the device (`installHintDismissed`). Never shown in the
+  phone app or on Android/desktop.
+- **Opens offline** (owner, 2026-12-17): `public/sw.js` caches only Tunofy's own files
+  (pages network-first, hashed app files cache-first), so the installed app opens without
+  internet and shows the offline banner, favorites and history. Streams and the station
+  directory are never cached.
+- **Desktop** shows the app full width; a phone-width column needs the five screens that
+  size themselves from the window width to be reworked first (not done).
 - **Player:** one station at a time (the browser would otherwise pre-download the next
   live stream). Lock-screen play/pause, next and previous use the browser's media
   controls. iOS may pause audio when a Home Screen web app has been in the background for
@@ -251,7 +268,7 @@ from the curated station shown on the first page.
 | Audio | `expo-audio`, background playback enabled ([src/services/audioService.ts](src/services/audioService.ts)). |
 | First-launch details | Built ([src/screens/onboarding/YourDetailsScreen.tsx](src/screens/onboarding/YourDetailsScreen.tsx)). |
 | Login, guest mode, Alerts, Feedback, Contact, old Vite web preview | Removed. |
-| Website (2026-12-17) | Built: `npm run build:web` → `dist/`, Netlify config in `netlify.toml`. Checked in a headless iPhone-size browser (onboarding, Home, Station, play, mini player, light and dark) with the directory stubbed; still to check on a real iPhone: Add to Home Screen, the notch, lock-screen controls, background audio. |
+| Website (2026-12-17) | Live at https://tunofy.netlify.app (Netlify builds `main`). Checked against the real station directory (it allows browser requests). Built: `npm run build:web` → `dist/`, Netlify config in `netlify.toml`. Checked in a headless iPhone-size browser (onboarding, Home, Station, play, mini player, light and dark) with the directory stubbed; still to check on a real iPhone: Add to Home Screen, the notch, lock-screen controls, background audio. |
 | Checks | Strict TypeScript: 0 errors. ESLint: 0 errors (unused-import warnings remain in older component files). Android JS bundle builds. |
 | **Tested on a real phone** | **Partial review completed, 2026-11-17.** Installed 1.0.0 was audited on the connected IV2201 / Android 13 with 63 captured states; see [phone review](share/phone-review-2026-11-17/REVIEW.md). Subsequently installed 1.0.1 / code 2 as an update at the owner's request, confirmed Home opens and the existing profile/history remain. The update's failing-flow retests are still pending; separate native Android 15 emulator checks passed. |
 | Tests | 13 regression tests pass (`npm test`): storage recovery, native playback state, playlist context, navigation, filter gates and pagination. Emulator checks also cover a data-preserving upgrade, startup retry, native Pause/Next and short-screen player scrolling. |

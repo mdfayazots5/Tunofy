@@ -5,9 +5,12 @@ import { appStorage } from '../services/storage';
 interface AppState {
   /** Saved on the phone: the intro slides have been shown. */
   onboardingSeen: boolean;
+  /** Saved on the device: the website's "Add to Home Screen" card was closed. */
+  installHintDismissed: boolean;
   /** In memory only: saved data has been loaded and the splash can go away. */
   startupResolved: boolean;
   setOnboardingSeen: (seen: boolean) => void;
+  dismissInstallHint: () => void;
   setStartupResolved: (resolved: boolean) => void;
 }
 
@@ -15,14 +18,20 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       onboardingSeen: false,
+      installHintDismissed: false,
       startupResolved: false,
       setOnboardingSeen: (seen) => set({ onboardingSeen: seen }),
+      dismissInstallHint: () => set({ installHintDismissed: true }),
       setStartupResolved: (resolved) => set({ startupResolved: resolved }),
     }),
     {
       name: 'app-storage',
       storage: appStorage,
-      partialize: (state) => ({ onboardingSeen: state.onboardingSeen }) as AppState,
+      partialize: (state) =>
+        ({
+          onboardingSeen: state.onboardingSeen,
+          installHintDismissed: state.installHintDismissed,
+        }) as AppState,
     },
   ),
 );

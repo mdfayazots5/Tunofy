@@ -209,6 +209,7 @@ for (const failure of ['read failure', 'corrupt JSON']) {
           writes++;
         },
       },
+      './platform': nativePlatform(),
     });
     const store = createStore(
       persist(() => ({ value: 1 }), { name: 'isolated-test', storage: storage.appStorage }),
@@ -683,4 +684,37 @@ test('the website reports no internet at once from the browser', async () => {
   await h.controls.playStation(station('A'));
   assert.equal(h.playlists.length, 0);
   assert.equal(h.store.getState().playbackState, 'error');
+});
+
+test('the website asks the browser to keep saved data, once it is not already kept', async () => {
+  const calls = [];
+  const storage = {
+    persisted: async () => (calls.push('persisted'), false),
+    persist: async () => (calls.push('persist'), true),
+  };
+  const web = load('src/services/platform.web.ts', {}, { navigator: { storage } });
+  web.keepSavedDataOnDevice();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ['persisted', 'persist']);
+  // The phone app's storage is permanent; nothing to ask.
+  assert.doesNotThrow(() => nativePlatform().keepSavedDataOnDevice());
+});
+
+test('the install hint shows only in iPhone Safari, never once installed or in the app', () => {
+  const offer = (userAgent, { standalone = false, platform = 'iPhone', touch = 5 } = {}) =>
+    load(
+      'src/services/platform.web.ts',
+      {},
+      {
+        navigator: { userAgent, standalone, platform, maxTouchPoints: touch },
+        window: { matchMedia: () => ({ matches: standalone }) },
+      },
+    ).shouldOfferInstall();
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1';
+  assert.equal(offer(iphone), true);
+  assert.equal(offer(iphone, { standalone: true }), false);
+  assert.equal(offer('Mozilla/5.0 (Linux; Android 15) Chrome/131', { platform: 'Linux' }), false);
+  assert.equal(offer('Mozilla/5.0 (Macintosh) Safari', { platform: 'MacIntel', touch: 5 }), true);
+  assert.equal(offer('Mozilla/5.0 (Macintosh) Safari', { platform: 'MacIntel', touch: 0 }), false);
+  assert.equal(nativePlatform().shouldOfferInstall(), false);
 });

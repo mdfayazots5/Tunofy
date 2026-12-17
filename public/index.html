@@ -46,11 +46,39 @@
         height: 100%;
         flex: 1;
       }
+      /* Phones: no browser focus box around text fields (the app draws its own field). */
+      @media (pointer: coarse) {
+        input:focus,
+        textarea:focus {
+          outline: none;
+        }
+      }
     </style>
   </head>
 
   <body>
     <noscript>You need to enable JavaScript to run Tunofy.</noscript>
     <div id="root"></div>
+    <script>
+      // Lets the installed app open offline (see /sw.js). Not needed for anything else.
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker
+            .register('/sw.js')
+            .then(function () {
+              return navigator.serviceWorker.ready;
+            })
+            .then(function (registration) {
+              var urls = performance.getEntriesByType('resource').map(function (entry) {
+                return entry.name;
+              });
+              if (registration.active) {
+                registration.active.postMessage({ type: 'precache', urls: urls });
+              }
+            })
+            .catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>

@@ -30,3 +30,31 @@ export function bindExternalSkip(onSkip: (direction: 1 | -1) => void): void {
     // An older browser without these actions keeps the in-app buttons only.
   }
 }
+
+/**
+ * "Remember on this device" (owner, 2026-12-17): there is no account, so the browser's
+ * storage is the only copy of the user's details, favorites and history. Safari may clear a
+ * website's storage after 7 days without a visit; asking for persistent storage prevents
+ * that where the browser allows it (a Home Screen app is exempt anyway).
+ */
+export function keepSavedDataOnDevice(): void {
+  const storage = typeof navigator === 'undefined' ? undefined : navigator.storage;
+  if (!storage?.persist) return;
+  storage
+    .persisted()
+    .then((already) => (already ? true : storage.persist()))
+    // Not granted: the data still saves; the browser just may clear it some day.
+    .catch(() => undefined);
+}
+
+/** iPhone or iPad Safari (or Chrome) that has not been opened from the Home Screen. */
+export function shouldOfferInstall(): boolean {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const isIos =
+    /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true;
+  return isIos && !standalone;
+}

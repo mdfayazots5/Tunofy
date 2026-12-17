@@ -35,3 +35,16 @@ export const isOnline = (): Promise<boolean> =>
 export function bindExternalSkip(_onSkip: (direction: 1 | -1) => void): void {
   // Handled natively by the playlist player.
 }
+
+/**
+ * Asks the system to keep the saved data (details, favorites, history, settings) for good.
+ * The phone app's own storage is never cleared by the system, so there is nothing to ask.
+ */
+export function keepSavedDataOnDevice(): void {
+  // App storage is permanent until the app is deleted.
+}
+
+/** True where the user should be shown how to install Tunofy. Never in the phone app. */
+export function shouldOfferInstall(): boolean {
+  return false;
+}

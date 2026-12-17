@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createJSONStorage } from 'zustand/middleware';
+import { keepSavedDataOnDevice } from './platform';
 
 /**
  * The one on-device storage adapter. Every persisted store uses this, so everything the
@@ -16,6 +17,7 @@ interface PersistedStore {
 
 /** Load saved data or reject so startup can show Retry without discarding it. */
 export function waitForHydration(stores: PersistedStore[]): Promise<void> {
+  keepSavedDataOnDevice();
   return Promise.all(
     stores.map(async (store) => {
       if (store.persist.hasHydrated()) return;

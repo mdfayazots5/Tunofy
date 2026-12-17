@@ -7,6 +7,9 @@ import { GlassScreen } from '../../components/layout/GlassScreen';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { HD_MIN_BITRATE } from '../../utils/stationQuality';
 import { HomeSectionRenderer } from '../../components/home/HomeSectionRenderer';
+import { InstallHintCard } from '../../components/home/InstallHintCard';
+import { useAppStore } from '../../store/useAppStore';
+import { shouldOfferInstall } from '../../services/platform';
 import { AppRoutes, ProfileRoutes, TabRoutes } from '../../navigation/navigation.constants';
 import { StationListParams } from '../../navigation/navigation.types';
 import { HomeSection, Station, Banner } from '../../types/home';
@@ -22,6 +25,10 @@ const ROW_SIZE = 12;
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const chrome = useChromeInsets();
+  const installHintDismissed = useAppStore((state) => state.installHintDismissed);
+  const dismissInstallHint = useAppStore((state) => state.dismissInstallHint);
+  // The website on iPhone Safari only; decided once, the browser does not change mid-visit.
+  const showInstallHint = useMemo(() => shouldOfferInstall(), []) && !installHintDismissed;
   const profile = useProfileStore((state) => state.profile);
   const history = useHistoryStore((state) => state.history);
 
@@ -229,6 +236,9 @@ export const HomeScreen: React.FC = () => {
           />
         )}
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={
+          showInstallHint ? <InstallHintCard onDismiss={dismissInstallHint} /> : undefined
+        }
         contentContainerStyle={{
           paddingTop: chrome.top + spacing.md,
           paddingBottom: chrome.bottom,
