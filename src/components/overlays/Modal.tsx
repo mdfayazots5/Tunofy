@@ -50,6 +50,7 @@ export const Modal: React.FC<ModalProps> = ({
         activeOpacity={1}
         style={[styles.overlay, { backgroundColor: colors.surface.overlay }]}
         onPress={onClose}
+        accessible={false}
       >
         <TouchableOpacity
           activeOpacity={1}
@@ -87,6 +88,7 @@ export const Modal: React.FC<ModalProps> = ({
                 variant="ghost"
                 size="sm"
                 onPress={onClose}
+                accessibilityLabel="Close"
               />
             )}
           </View>

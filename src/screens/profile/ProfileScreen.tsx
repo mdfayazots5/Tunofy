@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { OFFERS_OFFLINE_FM } from '../../services/platform';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -15,7 +16,7 @@ import {
   User,
 } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { spacing, borderRadius, shadows } from '../../theme/tokens';
+import { spacing, borderRadius, shadows, settingTints } from '../../theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { BackButton } from '../../components/common/BackButton';
 import { GlassScreen } from '../../components/layout/GlassScreen';
@@ -85,30 +86,34 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
           label: 'Your details',
           hint: 'Name, country, language, genres',
           Icon: User,
-          tint: '#6C63FF',
+          tint: settingTints.details,
           onPress: openEdit,
         },
         {
           label: 'Listening history',
           hint: 'Stations you played',
           Icon: History,
-          tint: '#2D7FF9',
+          tint: settingTints.history,
           onPress: () => navigation.navigate(ProfileRoutes.RECENT_LISTENING),
         },
         {
           label: 'Settings',
           hint: 'Theme and app size',
           Icon: Settings,
-          tint: '#1E9E6A',
+          tint: settingTints.settings,
           onPress: () => navigation.navigate(ProfileRoutes.SETTINGS),
         },
-        {
-          label: 'Offline FM',
-          hint: 'FM radio without internet',
-          Icon: Radio,
-          tint: '#E8833A',
-          onPress: () => navigation.navigate(ProfileRoutes.OFFLINE_FM),
-        },
+        ...(OFFERS_OFFLINE_FM
+          ? [
+              {
+                label: 'Offline FM',
+                hint: 'FM radio without internet',
+                Icon: Radio,
+                tint: settingTints.offlineFm,
+                onPress: () => navigation.navigate(ProfileRoutes.OFFLINE_FM),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -118,21 +123,21 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
           label: 'About Tunofy',
           hint: `Version ${ABOUT_CONTENT.version}`,
           Icon: Info,
-          tint: '#E0457B',
+          tint: settingTints.about,
           onPress: () => navigation.navigate(ProfileRoutes.ABOUT),
         },
         {
           label: 'Privacy Policy',
-          hint: 'What stays on your phone',
+          hint: 'What stays on your device',
           Icon: Shield,
-          tint: '#C98A12',
+          tint: settingTints.privacy,
           onPress: () => navigation.navigate(ProfileRoutes.PRIVACY),
         },
         {
           label: 'Terms & Conditions',
           hint: 'Rules for using the app',
           Icon: FileText,
-          tint: '#7F8C8D',
+          tint: settingTints.terms,
           onPress: () => navigation.navigate(ProfileRoutes.TERMS),
         },
       ],
@@ -167,7 +172,10 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
                   <Text style={styles.initial}>{profile.name.trim().charAt(0).toUpperCase()}</Text>
                 </View>
                 <View style={styles.heroText}>
-                  <Text style={[styles.name, { fontSize: typography.heading.large.size }]} numberOfLines={1}>
+                  <Text
+                    style={[styles.name, { fontSize: typography.heading.large.size }]}
+                    numberOfLines={1}
+                  >
                     {profile.name}
                   </Text>
                   <Text style={styles.heroMeta} numberOfLines={1}>
@@ -270,7 +278,7 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
         ))}
 
         <Text style={[styles.footnote, { color: colors.text.muted }]}>
-          Everything here is saved on this phone only.
+          Everything here is saved on this device only.
         </Text>
       </ScrollView>
     </GlassScreen>

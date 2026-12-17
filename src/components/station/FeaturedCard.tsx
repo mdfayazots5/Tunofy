@@ -24,6 +24,8 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
       style={[styles.container, { minHeight: sz(168), backgroundColor: colors.brand.primary }]}
       onPress={() => onPress?.(banner)}
       activeOpacity={0.9}
+      accessibilityRole="button"
+      accessibilityLabel={banner.title}
     >
       {banner.imageUrl !== '' && !backdropFailed && (
         <Image
@@ -51,14 +53,20 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
         />
         <View>
           <View style={[styles.badge, { backgroundColor: colors.brand.primary }]}>
-            <Text style={[styles.badgeText, { fontSize: typography.caption.size }]} numberOfLines={1}>
+            <Text
+              style={[styles.badgeText, { fontSize: typography.caption.size }]}
+              numberOfLines={1}
+            >
               {banner.genre}
             </Text>
           </View>
           <Text style={[styles.title, { fontSize: typography.h3.size }]} numberOfLines={1}>
             {banner.title}
           </Text>
-          <Text style={[styles.subtitle, { fontSize: typography.body.medium.size }]} numberOfLines={1}>
+          <Text
+            style={[styles.subtitle, { fontSize: typography.body.medium.size }]}
+            numberOfLines={1}
+          >
             {banner.subtitle}
           </Text>
         </View>

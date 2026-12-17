@@ -33,4 +33,8 @@ export type StationDetail = Station;
 export type PlaybackState = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 
 /** Why playback failed: the station's stream, or no internet on the phone. */
-export type PlaybackErrorKind = 'stream' | 'offline';
+/**
+ * Why playback stopped: the stream failed, there is no internet, or the browser would not
+ * start sound without a tap (Safari blocks sound that a person did not start).
+ */
+export type PlaybackErrorKind = 'stream' | 'offline' | 'needs-tap';

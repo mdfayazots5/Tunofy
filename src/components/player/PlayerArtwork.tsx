@@ -1,14 +1,14 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { StationLogo } from '../station/StationLogo';
 
-const { width } = Dimensions.get('window');
-const ARTWORK_SIZE = Math.min(width * 0.7, 320);
 const RADIUS = 24;
 
 interface PlayerArtworkProps {
   logo: string;
   name: string;
+  /** Side of the square, worked out by the player from the space it has. */
+  size: number;
 }
 
 /**
@@ -16,16 +16,19 @@ interface PlayerArtworkProps {
  * its square edge to edge with a soft shadow, instead of sitting in a theme-coloured card
  * (which drew a thick white frame around it in the light theme).
  */
-export const PlayerArtwork: React.FC<PlayerArtworkProps> = ({ logo, name }) => (
-  <View style={styles.shadow}>
-    <StationLogo uri={logo} name={name} style={styles.artwork} letterSize={96} />
+export const PlayerArtwork: React.FC<PlayerArtworkProps> = ({ logo, name, size }) => (
+  <View style={[styles.shadow, { width: size, height: size }]}>
+    <StationLogo
+      uri={logo}
+      name={name}
+      style={styles.artwork}
+      letterSize={Math.round(size * 0.34)}
+    />
   </View>
 );
 
 const styles = StyleSheet.create({
   shadow: {
-    width: ARTWORK_SIZE,
-    height: ARTWORK_SIZE,
     borderRadius: RADIUS,
     backgroundColor: '#1A1A24',
     elevation: 20,

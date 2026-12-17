@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Dimensions,
   Image,
   PanResponder,
   ScrollView,
@@ -10,6 +9,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -29,6 +29,7 @@ import {
 import { openStationPage } from '../../navigation/navigationRef';
 import { PlayerOptionsSheet } from '../../components/player/PlayerOptionsSheet';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onDark } from '../../theme/tokens';
 import { shareStation } from '../../utils/shareHelper';
 import { stationInDirection, usePlayerStore } from '../../store/usePlayerStore';
 import { useFavoritesStore } from '../../store/useFavoritesStore';
@@ -40,7 +41,14 @@ import { PlayerStatusState } from '../../components/player/PlayerStatusState';
 import { HDBadge } from '../../components/station/HDBadge';
 import { artworkTemplateFor } from '../../constants/artworkTemplates';
 
-const { width, height } = Dimensions.get('window');
+/**
+ * Room the player needs besides the artwork: header, title block, status line, controls and
+ * padding. The artwork gets what is left, so the controls always fit without scrolling, also
+ * on small phones and in Safari with its address bar showing.
+ */
+const NON_ARTWORK_HEIGHT = 400;
+const MIN_ARTWORK = 140;
+const MAX_ARTWORK = 320;
 /** Pull the sheet down further than this, or flick it, and it closes. */
 const CLOSE_DISTANCE = 140;
 const CLOSE_VELOCITY = 1.1;
@@ -49,9 +57,21 @@ export const FullPlayerScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { colors, spacing, typography } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const artworkSize = Math.round(
+    Math.max(
+      MIN_ARTWORK,
+      Math.min(width * 0.72, MAX_ARTWORK, height - insets.top - insets.bottom - NON_ARTWORK_HEIGHT),
+    ),
+  );
 
-  const { currentStation: station, playbackState, isBuffering, error, errorKind } =
-    usePlayerStore();
+  const {
+    currentStation: station,
+    playbackState,
+    isBuffering,
+    error,
+    errorKind,
+  } = usePlayerStore();
   const { togglePlayPause, retry, next, previous, setSleepTimer, setRepeatStations } =
     useAudioPlayer();
   const canNext = usePlayerStore((state) => stationInDirection(state, 1) !== null);
@@ -121,7 +141,7 @@ export const FullPlayerScreen: React.FC = () => {
         blurRadius={30}
       />
       <LinearGradient
-        colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.85)']}
+        colors={onDark.backdropFade}
         style={StyleSheet.absoluteFill}
       />
 
@@ -137,7 +157,7 @@ export const FullPlayerScreen: React.FC = () => {
           style={styles.closeButton}
           accessibilityLabel="Close player"
         >
-          <ChevronDown size={32} color="#FFF" />
+          <ChevronDown size={32} color={onDark.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { fontSize: typography.size.sm }]}>NOW PLAYING</Text>
         <TouchableOpacity
@@ -150,7 +170,7 @@ export const FullPlayerScreen: React.FC = () => {
           {sleepTimerEndsAt ? (
             <MoonStar size={24} color={colors.brand.primary} />
           ) : (
-            <MoreVertical size={24} color="#FFF" />
+            <MoreVertical size={24} color={onDark.text} />
           )}
         </TouchableOpacity>
       </View>
@@ -167,9 +187,9 @@ export const FullPlayerScreen: React.FC = () => {
           scrollOffset.current = event.nativeEvent.contentOffset.y;
         }}
       >
-        <PlayerArtwork logo={station.logo} name={station.name} />
+        <PlayerArtwork logo={station.logo} name={station.name} size={artworkSize} />
 
-        <View style={[styles.info, { marginTop: spacing.xl, paddingHorizontal: spacing.xl }]}>
+        <View style={[styles.info, { marginTop: spacing.lg, paddingHorizontal: spacing.xl }]}>
           {/* "LIVE" sits centred above the name (only while sound is actually playing), so a
               long name that wraps stays centred too. The slot keeps its height either way. */}
           <View style={styles.liveSlot}>
@@ -189,7 +209,13 @@ export const FullPlayerScreen: React.FC = () => {
         <View style={styles.statusContainer}>
           {playbackState === 'error' ? (
             <PlayerStatusState
-              type={errorKind === 'offline' ? 'no-internet' : 'error'}
+              type={
+                errorKind === 'offline'
+                  ? 'no-internet'
+                  : errorKind === 'needs-tap'
+                    ? 'needs-tap'
+                    : 'error'
+              }
               message={error || 'This station is not responding right now.'}
               onRetry={retry}
             />
@@ -205,7 +231,21 @@ export const FullPlayerScreen: React.FC = () => {
           ) : null}
         </View>
 
-        <View style={[styles.controls, { gap: spacing.xl }]}>
+        {/* Favourite and share sit on the ends of the control row, so the whole player fits
+            on one screen. */}
+        <View style={[styles.controls, { gap: spacing.lg }]}>
+          <TouchableOpacity
+            onPress={() => toggleFavorite(station)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={isStationFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          >
+            <Heart
+              size={26}
+              color={isStationFavorite ? colors.error : onDark.text}
+              fill={isStationFavorite ? colors.error : 'transparent'}
+            />
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={previous}
             disabled={!canPrevious}
@@ -214,17 +254,18 @@ export const FullPlayerScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel="Previous station"
           >
-            <SkipBack size={34} color="#FFF" fill="#FFF" />
+            <SkipBack size={34} color={onDark.text} fill={onDark.text} />
           </TouchableOpacity>
 
           <PlayerControlButton
             primary
             size={80}
+            accessibilityLabel={isActive ? 'Pause' : 'Play'}
             icon={
               isActive ? (
-                <Pause size={40} color="#FFF" fill="#FFF" />
+                <Pause size={40} color={onDark.text} fill={onDark.text} />
               ) : (
-                <Play size={40} color="#FFF" fill="#FFF" />
+                <Play size={40} color={onDark.text} fill={onDark.text} />
               )
             }
             onPress={togglePlayPause}
@@ -238,22 +279,7 @@ export const FullPlayerScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel="Next station"
           >
-            <SkipForward size={34} color="#FFF" fill="#FFF" />
-          </TouchableOpacity>
-        </View>
-
-        <View style={[styles.secondary, { marginTop: spacing.xl }]}>
-          <TouchableOpacity
-            onPress={() => toggleFavorite(station)}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={isStationFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          >
-            <Heart
-              size={26}
-              color={isStationFavorite ? colors.error : '#FFF'}
-              fill={isStationFavorite ? colors.error : 'transparent'}
-            />
+            <SkipForward size={34} color={onDark.text} fill={onDark.text} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => shareStation(station)}
@@ -261,7 +287,7 @@ export const FullPlayerScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel="Share station"
           >
-            <Share2 size={26} color="#FFF" />
+            <Share2 size={26} color={onDark.text} />
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -285,7 +311,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sheet: {
-    backgroundColor: '#0F0F14',
+    backgroundColor: onDark.page,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     overflow: 'hidden',
@@ -294,8 +320,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    width,
-    height,
+    width: '100%',
+    height: '100%',
   },
   grabber: {
     position: 'absolute',
@@ -306,7 +332,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 5,
     borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: onDark.textFaint,
   },
   centered: {
     flex: 1,
@@ -331,13 +357,8 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.35,
   },
-  secondary: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 72,
-  },
   headerTitle: {
-    color: '#FFF',
+    color: onDark.text,
     fontWeight: '800',
     letterSpacing: 2,
   },
@@ -356,13 +377,13 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   stationName: {
-    color: '#FFF',
+    color: onDark.text,
     fontWeight: '800',
     textAlign: 'center',
     marginBottom: 4,
   },
   stationMeta: {
-    color: 'rgba(255,255,255,0.6)',
+    color: onDark.textSoft,
     fontWeight: '500',
   },
   hdBadge: {
@@ -372,11 +393,11 @@ const styles = StyleSheet.create({
   // Grows with its content: the error state (icon, message, button) is taller than the
   // "Connecting" spinner, and a fixed height made it overlap the title and the controls.
   statusContainer: {
-    minHeight: 84,
+    minHeight: 64,
     width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 12,
+    marginVertical: 8,
   },
   buffering: {
     alignItems: 'center',

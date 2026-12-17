@@ -93,7 +93,7 @@ There is no maintenance or forced-update screen: nothing could trigger one witho
 | **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), HD Stations, In <language>, Because You Like <genre> and Trending Worldwide. Stations to play only: browsing by genre, language and country lives in the Search tab (owner, 2026-12-05) |
 | **Search** | Search (by station name, with genre / language / country / quality / sort filters), a "Browse all" grid of colour tiles (HD, Trending, Languages, Countries and every genre), Explore Genres, Explore Languages, Explore Countries. Filters and the typed text reset whenever the user leaves the Search tab. Recent searches are **not** kept (owner, 2026-11-15). |
 | **Favorites** | Favorites (sort by name, recently added, most played) |
-| Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (**text size**, theme), **Offline FM**, Listening History, About, Privacy, Terms |
+| Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (**text size**, theme), **Offline FM** (phone app only), Listening History, About, Privacy, Terms |
 
 Reachable from any tab: **Station List** (every "view all" and every genre, language or
 country), **Station Details** and the **Full Player**. Station List and Station Details
@@ -136,16 +136,30 @@ from the curated station shown on the first page.
   website's data after 7 days without a visit; a Home Screen app is exempt. Safari and the
   Home Screen app keep **separate** data on iPhone. Real accounts would need a backend and
   stay out of version 1.
-- **Install hint** (owner, 2026-12-17): in iPhone/iPad Safari, when not opened from the Home
-  Screen, Home shows a card explaining Share → Add to Home Screen, and to install first.
+- **Install banner** (owner, 2026-12-17; made compact after the UI audit the same day): in
+  iPhone/iPad Safari, when not opened from the Home Screen and **once a station has been
+  played**, Home shows a one-line "Add Tunofy to your Home Screen" banner. "How?" opens the
+  steps in place (Share → Add to Home Screen; the Home Screen app keeps its own data).
   Closing it is remembered on the device (`installHintDismissed`). Never shown in the
   phone app or on Android/desktop.
+- **Web addresses and shareable links** (owner, 2026-12-17): every screen of the website has
+  its own address (`src/navigation/linking.ts`), so the browser's Back button, a refresh and
+  bookmarks work. A station's page is `https://tunofy.netlify.app/station/<id>`; **Share**
+  (app and website) sends that link, which opens the station on any phone or computer. A
+  link opened on a first visit opens after the intro and details. The Full Player, splash
+  and first-launch screens have no address. The phone app has no web addresses.
+- **"Tap to play"** (2026-12-17): when the browser refuses to start sound that the person did
+  not tap for, the player says so at once and shows a **Tap to play** button, instead of
+  "Connecting…" until the 20-second timeout.
+- **Offline FM is hidden on the website** (owner, 2026-12-17): iPhones and computers have no
+  FM receiver, so the guide is shown in the phone app only.
 - **Opens offline** (owner, 2026-12-17): `public/sw.js` caches only Tunofy's own files
   (pages network-first, hashed app files cache-first), so the installed app opens without
   internet and shows the offline banner, favorites and history. Streams and the station
   directory are never cached.
-- **Desktop** shows the app full width; a phone-width column needs the five screens that
-  size themselves from the window width to be reworked first (not done).
+- **Desktop** shows the app full width. Since 2026-12-17 every screen sizes itself from the
+  live window size, which a tablet/desktop layout needs; that layout itself is deferred
+  until after this release (owner, 2026-12-17).
 - **Player:** one station at a time (the browser would otherwise pre-download the next
   live stream). Lock-screen play/pause, next and previous use the browser's media
   controls. iOS may pause audio when a Home Screen web app has been in the background for
@@ -266,6 +280,14 @@ from the curated station shown on the first page.
 - Audio keeps playing in the background and when the phone is on silent.
 - A stream that does not start within 20 seconds shows an error with **Try Again** in the
   Full Player — never a silent failure.
+- **A failed station directory fails loudly everywhere** (2026-12-17): Home's rows show the
+  error with Try Again. The hand-added station (§4) is shown only next to real results, or
+  when someone searches its name while the directory is down — never alone under
+  "Popular" or "Trending", which made a broken directory look like a one-station list.
+- The station that is playing shows small moving sound bars on its card and row (owner,
+  2026-12-17); they stand still when the device asks for reduced motion.
+- The Full Player always fits the screen: the artwork shrinks to leave room for the title,
+  status and controls (favourite and share sit at the ends of the control row).
 - Starting a station adds it to the listening history and tells the station directory it
   was played (the directory asks every app to do this).
 
@@ -308,7 +330,8 @@ from the curated station shown on the first page.
 
 | Question | Notes |
 | --- | --- |
-| _None right now._ | |
+| Tablet and desktop layout | Deferred by the owner on 2026-12-17 until after the UI-audit fixes ship. Ask before building it. |
+| Recent searches | The owner decided against them earlier; asked again 2026-12-17 and not approved. Do not add without asking. |
 
 **Settled, for reference:** no backend and no cloud storage (such as Cloudflare R2) in
 version 1 — nothing needs them while there are no accounts.

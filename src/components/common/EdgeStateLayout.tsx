@@ -20,30 +20,47 @@ export const EdgeStateLayout: React.FC<EdgeStateProps> = ({
       <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.h3.size }]}>
         {title}
       </Text>
-      <Text style={[styles.description, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}>
+      <Text
+        style={[
+          styles.description,
+          { color: colors.text.secondary, fontSize: typography.body.medium.size },
+        ]}
+      >
         {description}
       </Text>
-      
+
       <View style={styles.actions}>
         {primaryAction && (
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.primaryButton, { backgroundColor: colors.brand.primary }]}
             onPress={primaryAction.onPress}
             activeOpacity={0.8}
           >
-            <Text style={[styles.primaryButtonText, { color: '#FFFFFF', fontSize: typography.body.medium.size }]}>
+            <Text
+              style={[
+                styles.primaryButtonText,
+                { color: '#FFFFFF', fontSize: typography.body.medium.size },
+              ]}
+            >
               {primaryAction.label}
             </Text>
           </TouchableOpacity>
         )}
-        
+
         {secondaryAction && (
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.secondaryButton, { borderColor: colors.border.light }]}
             onPress={secondaryAction.onPress}
             activeOpacity={0.7}
           >
-            <Text style={[styles.secondaryButtonText, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}>
+            <Text
+              style={[
+                styles.secondaryButtonText,
+                { color: colors.text.secondary, fontSize: typography.body.medium.size },
+              ]}
+            >
               {secondaryAction.label}
             </Text>
           </TouchableOpacity>
@@ -54,9 +71,7 @@ export const EdgeStateLayout: React.FC<EdgeStateProps> = ({
 
   if (isFullScreen) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
-        {content}
-      </View>
+      <View style={[styles.container, { backgroundColor: colors.surface.main }]}>{content}</View>
     );
   }
 

@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { X } from 'lucide-react-native';
@@ -73,37 +66,45 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
 
   const renderSection = (title: string, data: any[], type: keyof FilterState) =>
     data.length === 0 ? null : (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
-        {title}
-      </Text>
-      <View style={styles.chipContainer}>
-        {data.map((item) => (
-          <FilterChip
-            key={item.id}
-            label={item.name}
-            selected={(tempFilters[type] as string[]).includes(item.id)}
-            onPress={() => toggleFilter(type, item.id)}
-          />
-        ))}
+      <View style={styles.section}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: colors.text.primary, fontSize: typography.heading.small.size },
+          ]}
+        >
+          {title}
+        </Text>
+        <View style={styles.chipContainer}>
+          {data.map((item) => (
+            <FilterChip
+              key={item.id}
+              label={item.name}
+              selected={(tempFilters[type] as string[]).includes(item.id)}
+              onPress={() => toggleFilter(type, item.id)}
+            />
+          ))}
+        </View>
       </View>
-    </View>
-  );
+    );
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
         <View style={[styles.container, { backgroundColor: colors.surface.main }]}>
           <View style={[styles.header, { borderBottomColor: colors.border.main }]}>
-            <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.h2.size }]}>
+            <Text
+              style={[styles.title, { color: colors.text.primary, fontSize: typography.h2.size }]}
+            >
               Filters
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeButton}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Close filters"
+            >
               <X size={24} color={colors.text.primary} />
             </TouchableOpacity>
           </View>
@@ -114,7 +115,12 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
             {renderSection('Country', (countries.data ?? []).slice(0, 16), 'countries')}
 
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.text.primary, fontSize: typography.heading.small.size },
+                ]}
+              >
                 Audio Quality
               </Text>
               <View style={styles.chipContainer}>
@@ -137,7 +143,12 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
             </View>
 
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.text.primary, fontSize: typography.heading.small.size },
+                ]}
+              >
                 Sort By
               </Text>
               <View style={styles.chipContainer}>

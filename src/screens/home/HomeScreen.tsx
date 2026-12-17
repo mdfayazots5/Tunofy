@@ -27,10 +27,13 @@ export const HomeScreen: React.FC = () => {
   const chrome = useChromeInsets();
   const installHintDismissed = useAppStore((state) => state.installHintDismissed);
   const dismissInstallHint = useAppStore((state) => state.dismissInstallHint);
-  // The website on iPhone Safari only; decided once, the browser does not change mid-visit.
-  const showInstallHint = useMemo(() => shouldOfferInstall(), []) && !installHintDismissed;
   const profile = useProfileStore((state) => state.profile);
   const history = useHistoryStore((state) => state.history);
+  // The website on iPhone Safari only (decided once: the browser does not change mid-visit),
+  // and only after the first station has played, so it never stands between a new visitor
+  // and the stations.
+  const canOfferInstall = useMemo(() => shouldOfferInstall(), []);
+  const showInstallHint = canOfferInstall && !installHintDismissed && history.length > 0;
 
   const countryCode = profile?.countryCode ?? '';
   const language = profile?.language ?? '';

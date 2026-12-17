@@ -11,15 +11,12 @@ interface MiniChipProps {
   isViewAll?: boolean;
 }
 
-export const MiniChip: React.FC<MiniChipProps> = ({
-  item,
-  onPress,
-  isViewAll,
-}) => {
+export const MiniChip: React.FC<MiniChipProps> = ({ item, onPress, isViewAll }) => {
   const { colors, typography } = useTheme();
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       style={[
         styles.container,
         {

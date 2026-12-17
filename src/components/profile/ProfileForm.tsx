@@ -90,14 +90,14 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ initial, submitLabel, 
       />
 
       <PickerFieldRow
-        label="COUNTRY"
+        label="Country"
         value={country?.name ?? 'Choose your country'}
         onPress={() => setPicker('country')}
         error={showErrors ? countryError : undefined}
       />
 
       <PickerFieldRow
-        label="LANGUAGE"
+        label="Language"
         value={language ? titleCase(language) : 'Choose a language'}
         onPress={() => setPicker('language')}
         error={showErrors ? languageError : undefined}

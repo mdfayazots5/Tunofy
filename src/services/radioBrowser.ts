@@ -11,7 +11,7 @@ import { CAN_SET_USER_AGENT, HTTPS_STREAMS_ONLY } from './platform';
  * mapped to the app's own types here, so no screen ever sees the raw API shape.
  */
 
-const USER_AGENT = 'Tunofy/1.0.8';
+const USER_AGENT = 'Tunofy/1.0.9';
 const SERVER_LIST_URL = 'https://all.api.radio-browser.info/json/servers';
 const FALLBACK_SERVERS = [
   'de1.api.radio-browser.info',
@@ -356,7 +356,9 @@ export async function findRegionStations(region: Region, limit = 100): Promise<S
   const answered = settled.filter(
     (result): result is PromiseFulfilledResult<RawStation[]> => result.status === 'fulfilled',
   );
-  if (answered.length === 0 && curated.length === 0) {
+  // Every directory request failed: fail loudly, even though the hand-added station could
+  // fill the row; alone it made a broken directory look like a one-station area.
+  if (answered.length === 0) {
     const failure = settled.find((result) => result.status === 'rejected');
     throw failure && failure.status === 'rejected'
       ? failure.reason
@@ -406,7 +408,12 @@ export async function findStationPage(query: StationQuery = {}): Promise<Station
   try {
     raw = await request<RawStation[]>(SEARCH_PATH, base);
   } catch (error) {
-    if (curated.length > 0) return { stations: curated, nextOffset: offset, hasMore: false };
+    // Someone typing the hand-added station's name still finds it while the directory is
+    // down. Every other list fails loudly: showing it alone under "Popular" or "Trending"
+    // made a broken directory look like a list with one station.
+    if (curated.length > 0 && query.name?.trim()) {
+      return { stations: curated, nextOffset: offset, hasMore: false };
+    }
     throw error;
   }
 

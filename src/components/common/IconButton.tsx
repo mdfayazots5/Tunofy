@@ -58,6 +58,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
   const getSizeStyles = (): ViewStyle => {
     switch (size) {
       case 'sm':
+        // 32 pt to look at; hitSlop below makes the finger target 44 pt.
         return { padding: spacing.xs, width: 32, height: 32 };
       case 'md':
         return { padding: spacing.sm, width: 44, height: 44 };
@@ -70,14 +71,21 @@ export const IconButton: React.FC<IconButtonProps> = ({
 
   const variantStyles = getVariantStyles();
   const sizeStyles = getSizeStyles();
+  const hitSlop = size === 'sm' ? 6 : undefined;
 
   if (variant === 'glass') {
     return (
-      <GlassSurface style={[styles.glassContainer, sizeStyles, style]} radius={borderRadius.full} intensity={52}>
+      <GlassSurface
+        style={[styles.glassContainer, sizeStyles, style]}
+        radius={borderRadius.full}
+        intensity={52}
+      >
         <TouchableOpacity
           activeOpacity={0.7}
           disabled={disabled || loading}
           style={[styles.glassButton, disabled && { opacity: 0.5 }]}
+          accessibilityRole="button"
+          hitSlop={hitSlop}
           {...props}
         >
           {loading ? <ActivityIndicator color={colors.brand.primary} /> : icon}
@@ -97,6 +105,8 @@ export const IconButton: React.FC<IconButtonProps> = ({
         disabled && { opacity: 0.5, backgroundColor: colors.surface.card },
         style,
       ]}
+      accessibilityRole="button"
+      hitSlop={hitSlop}
       {...props}
     >
       {loading ? <ActivityIndicator color={colors.text.inverse} /> : icon}

@@ -5,23 +5,24 @@ import { spacing, borderRadius } from '@theme/tokens';
 import { Station } from '../../types/home';
 import { StationLogo } from './StationLogo';
 import { HDBadge } from './HDBadge';
+import { NowPlayingBars, useIsStationPlaying } from './NowPlayingBars';
 
 interface CompactListRowProps {
   station: Station;
   onPress?: (station: Station) => void;
 }
 
-export const CompactListRow: React.FC<CompactListRowProps> = ({
-  station,
-  onPress,
-}) => {
+export const CompactListRow: React.FC<CompactListRowProps> = ({ station, onPress }) => {
   const { colors, typography, sz } = useTheme();
+  const playing = useIsStationPlaying(station.id);
 
   return (
     <TouchableOpacity
       style={[styles.container, { borderBottomColor: colors.border.main }]}
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={station.name}
     >
       <StationLogo
         uri={station.logo}
@@ -30,18 +31,29 @@ export const CompactListRow: React.FC<CompactListRowProps> = ({
       />
       <View style={styles.content}>
         <Text
-          style={[styles.name, { color: colors.text.primary, fontSize: typography.body.medium.size }]}
-          numberOfLines={1}
+          style={[
+            styles.name,
+            { color: colors.text.primary, fontSize: typography.body.medium.size },
+          ]}
+          numberOfLines={2}
         >
           {station.name}
         </Text>
         <Text
-          style={[styles.genre, { color: colors.text.secondary, fontSize: typography.caption.size }]}
+          style={[
+            styles.genre,
+            { color: colors.text.secondary, fontSize: typography.caption.size },
+          ]}
           numberOfLines={1}
         >
           {station.genre}
         </Text>
       </View>
+      {playing && (
+        <View style={styles.hdBadge}>
+          <NowPlayingBars size={14} />
+        </View>
+      )}
       <HDBadge station={station} style={styles.hdBadge} />
     </TouchableOpacity>
   );

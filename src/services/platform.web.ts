@@ -8,6 +8,10 @@ export const HTTPS_STREAMS_ONLY = true;
 export const CAN_SET_USER_AGENT = false;
 
 export const ONE_STATION_PER_PLAYER = true;
+/** Every screen has its own web address, so Back, refresh and shared links work. */
+export const USES_WEB_ADDRESSES = true;
+/** iPhones and computers have no FM receiver, so the Offline FM guide is hidden (owner, 2026-12-17). */
+export const OFFERS_OFFLINE_FM = false;
 
 /**
  * The browser's own online flag. It answers at once, so a tap on play still counts as the
@@ -47,12 +51,37 @@ export function keepSavedDataOnDevice(): void {
     .catch(() => undefined);
 }
 
+let refusalListener: (() => void) | null = null;
+let watchingRefusals = false;
+
+/**
+ * Browsers refuse to start sound that a person did not start with a tap (for example when
+ * a station resumes after the Home Screen app is reopened). The audio library swallows that
+ * refusal, so the player would show "Connecting…" until it timed out. Every play() call is
+ * watched here instead, and a refusal is reported at once so the player can offer
+ * "Tap to play".
+ */
+export function watchPlaybackRefusal(onRefused: () => void): void {
+  refusalListener = onRefused;
+  if (watchingRefusals || typeof HTMLMediaElement === 'undefined') return;
+  watchingRefusals = true;
+  const originalPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+    const attempt = originalPlay.call(this);
+    attempt.catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'NotAllowedError') refusalListener?.();
+    });
+    return attempt;
+  };
+}
+
 /** iPhone or iPad Safari (or Chrome) that has not been opened from the Home Screen. */
 export function shouldOfferInstall(): boolean {
   if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
   const ua = navigator.userAgent;
   const isIos =
-    /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    /iPhone|iPad|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone =
     (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     window.matchMedia?.('(display-mode: standalone)').matches === true;

@@ -1,10 +1,10 @@
 import { LegalDocument } from '../types/edgeStates';
 
 export const ABOUT_CONTENT = {
-  version: '1.0.8',
+  version: '1.0.9',
   tagline: 'Live radio from around the world.',
   mission:
-    'Tunofy brings live radio stations from around the world to your phone. Browse by country, language or genre, save the stations you like, and keep listening with the screen off.',
+    'Tunofy brings live radio stations from around the world to your phone and browser. Browse by country, language or genre, save the stations you like, and keep listening with the screen off.',
   stationSource:
     'Station listings come from Radio Browser (radio-browser.info), a free community directory. Every station is streamed directly from its own broadcaster.',
 };
@@ -19,12 +19,12 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Tunofy has no accounts, no sign-in and no password. We do not run a server that stores information about you.',
     },
     {
-      title: '2. What stays on your phone',
+      title: '2. What stays on your device',
       content:
         "The details you enter when you first open the app (your name, country, language and favourite genres), your favorite stations, your listening history and your theme choice are saved only in the app's own storage on your phone. They are never sent to us or to anyone else. Deleting the app deletes them. On the Tunofy website (including when it is added to your Home Screen), the same information is saved only in your browser's storage on that device; clearing the website's data or removing it from your Home Screen deletes it.",
     },
     {
-      title: '3. What leaves your phone',
+      title: '3. What leaves your device',
       content:
         "To list stations, the app asks Radio Browser (radio-browser.info), a public station directory, for stations by country, language, genre or search text, and tells it when a station is played so its popularity lists stay accurate. To play a station, the app connects directly to that station's own stream. Like any internet connection, these requests reveal your IP address to the directory and to the station. The Tunofy website's files are delivered by our hosting provider, Netlify, which also sees your IP address when the website loads. Your name is never included.",
     },

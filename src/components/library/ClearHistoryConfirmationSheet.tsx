@@ -18,41 +18,58 @@ export const ClearHistoryConfirmationSheet: React.FC<ClearHistoryConfirmationShe
   const { colors, typography } = useTheme();
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <View style={[styles.content, { backgroundColor: colors.surface.card }]}>
           <View style={[styles.handle, { backgroundColor: colors.border.subtle }]} />
           <View style={styles.header}>
             <AlertCircle size={48} color={colors.error} strokeWidth={1.5} />
-            <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.h4.size }]}>
+            <Text
+              style={[
+                styles.title,
+                { color: colors.text.primary, fontSize: typography.heading.h4.size },
+              ]}
+            >
               Clear History
             </Text>
-            <Text style={[styles.description, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}>
+            <Text
+              style={[
+                styles.description,
+                { color: colors.text.secondary, fontSize: typography.body.medium.size },
+              ]}
+            >
               Are you sure you want to clear your listening history? This action cannot be undone.
             </Text>
           </View>
           <View style={styles.actions}>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.confirmButton, { backgroundColor: colors.error }]}
               onPress={() => {
                 onConfirm();
                 onClose();
               }}
             >
-              <Text style={[styles.confirmText, { color: '#FFF', fontSize: typography.body.medium.size }]}>
+              <Text
+                style={[
+                  styles.confirmText,
+                  { color: '#FFF', fontSize: typography.body.medium.size },
+                ]}
+              >
                 Clear All
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.cancelButton, { borderColor: colors.border.subtle }]}
               onPress={onClose}
             >
-              <Text style={[styles.cancelText, { color: colors.text.primary, fontSize: typography.body.medium.size }]}>
+              <Text
+                style={[
+                  styles.cancelText,
+                  { color: colors.text.primary, fontSize: typography.body.medium.size },
+                ]}
+              >
                 Cancel
               </Text>
             </TouchableOpacity>

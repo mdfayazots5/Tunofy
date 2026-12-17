@@ -1,10 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import {
-  StyleSheet,
-  FlatList,
-  ActivityIndicator,
-  View,
-} from 'react-native';
+import { StyleSheet, FlatList, ActivityIndicator, View } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
@@ -29,9 +24,7 @@ export const ExploreLanguagesScreen = ({ navigation }: any) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const filteredLanguages = useMemo(() => {
-    return (all ?? []).filter((l) =>
-      l.name.toLowerCase().includes(query.toLowerCase())
-    );
+    return (all ?? []).filter((l) => l.name.toLowerCase().includes(query.toLowerCase()));
   }, [all, query]);
 
   const handleLanguagePress = (language: any) => {
@@ -44,7 +37,11 @@ export const ExploreLanguagesScreen = ({ navigation }: any) => {
 
   const listPadding = { paddingTop: chrome.top, paddingBottom: chrome.bottom };
   const status = source.loading ? (
-    <ActivityIndicator style={{ marginTop: spacing.xl }} size="large" color={colors.brand.primary} />
+    <ActivityIndicator
+      style={{ marginTop: spacing.xl }}
+      size="large"
+      color={colors.brand.primary}
+    />
   ) : source.error ? (
     <ErrorState message={source.error} onRetry={source.reload} />
   ) : null;
@@ -66,16 +63,23 @@ export const ExploreLanguagesScreen = ({ navigation }: any) => {
   return (
     <GlassScreen
       header={
-      <AppHeader
-        title="Explore Languages"
-        leftAction={<BackButton />}
-        rightAction={
-          <IconButton
-            icon={viewMode === 'grid' ? <List size={24} color={colors.brand.primary} /> : <LayoutGrid size={24} color={colors.brand.primary} />}
-            onPress={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-          />
-        }
-      />
+        <AppHeader
+          title="Explore Languages"
+          leftAction={<BackButton />}
+          rightAction={
+            <IconButton
+              icon={
+                viewMode === 'grid' ? (
+                  <List size={24} color={colors.brand.primary} />
+                ) : (
+                  <LayoutGrid size={24} color={colors.brand.primary} />
+                )
+              }
+              onPress={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+              accessibilityLabel={viewMode === 'grid' ? 'Show as list' : 'Show as grid'}
+            />
+          }
+        />
       }
     >
       <FlatList
@@ -87,8 +91,8 @@ export const ExploreLanguagesScreen = ({ navigation }: any) => {
         key={viewMode}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.listContent, listPadding]}
-          ListHeaderComponent={listHeader}
-          keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={listHeader}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       />
     </GlassScreen>

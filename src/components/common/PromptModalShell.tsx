@@ -31,42 +31,59 @@ export const PromptModalShell: React.FC<PromptModalShellProps> = ({
   const { colors, typography } = useTheme();
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={[styles.modal, { backgroundColor: colors.surface.card }]}>
           {icon && <View style={styles.iconContainer}>{icon}</View>}
-          <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
+          <Text
+            style={[
+              styles.title,
+              { color: colors.text.primary, fontSize: typography.heading.small.size },
+            ]}
+          >
             {title}
           </Text>
-          <Text style={[styles.description, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}>
+          <Text
+            style={[
+              styles.description,
+              { color: colors.text.secondary, fontSize: typography.body.medium.size },
+            ]}
+          >
             {description}
           </Text>
-          
+
           <View style={styles.actions}>
             {primaryAction && (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.primaryButton, { backgroundColor: colors.brand.primary }]}
                 onPress={primaryAction.onPress}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.primaryButtonText, { color: '#FFFFFF', fontSize: typography.body.medium.size }]}>
+                <Text
+                  style={[
+                    styles.primaryButtonText,
+                    { color: '#FFFFFF', fontSize: typography.body.medium.size },
+                  ]}
+                >
                   {primaryAction.label}
                 </Text>
               </TouchableOpacity>
             )}
-            
+
             {secondaryAction && (
               <TouchableOpacity
+                accessibilityRole="button"
                 style={[styles.secondaryButton, { borderColor: colors.border.light }]}
                 onPress={secondaryAction.onPress}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.secondaryButtonText, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}>
+                <Text
+                  style={[
+                    styles.secondaryButtonText,
+                    { color: colors.text.secondary, fontSize: typography.body.medium.size },
+                  ]}
+                >
                   {secondaryAction.label}
                 </Text>
               </TouchableOpacity>

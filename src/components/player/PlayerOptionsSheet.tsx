@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Info, MoonStar, Repeat, Share2 } from 'lucide-react-native';
-import { borderRadius, spacing } from '../../theme/tokens';
+import { borderRadius, lightColors, onDark, spacing } from '../../theme/tokens';
 import { useScaledStyles } from '../../hooks/useScaledStyles';
 
 /** Sleep timer choices, in minutes. */
@@ -53,7 +53,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
         <View style={styles.grabber} />
 
         <View style={styles.sectionHeader}>
-          <MoonStar size={18} color="#FFFFFF" />
+          <MoonStar size={18} color={onDark.text} />
           <Text style={styles.sectionTitle}>Sleep timer</Text>
         </View>
         <Text style={styles.hint}>
@@ -80,7 +80,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
             accessibilityRole="button"
             accessibilityLabel="Turn the sleep timer off"
           >
-            {sleepTimerEndsAt === null && <Check size={14} color="#FFFFFF" />}
+            {sleepTimerEndsAt === null && <Check size={14} color={onDark.text} />}
             <Text style={styles.chipText}>Off</Text>
           </TouchableOpacity>
         </View>
@@ -88,7 +88,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
         <View style={styles.divider} />
 
         <View style={styles.row}>
-          <Repeat size={20} color="#FFFFFF" />
+          <Repeat size={20} color={onDark.text} />
           <View style={styles.rowBody}>
             <Text style={styles.rowText}>Repeat stations</Text>
             <Text style={styles.rowHint}>
@@ -100,8 +100,8 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
           <Switch
             value={repeatStations}
             onValueChange={onSetRepeatStations}
-            trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#6C63FF' }}
-            thumbColor="#FFFFFF"
+            trackColor={{ false: onDark.track, true: lightColors.brand.primary }}
+            thumbColor={onDark.text}
             accessibilityLabel="Repeat stations"
           />
         </View>
@@ -114,7 +114,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
           }}
           accessibilityRole="button"
         >
-          <Info size={20} color="#FFFFFF" />
+          <Info size={20} color={onDark.text} />
           <Text style={styles.rowText}>Station page</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -125,7 +125,7 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
           }}
           accessibilityRole="button"
         >
-          <Share2 size={20} color="#FFFFFF" />
+          <Share2 size={20} color={onDark.text} />
           <Text style={styles.rowText}>Share station</Text>
         </TouchableOpacity>
       </View>
@@ -136,10 +136,10 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
 const baseStyles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: onDark.scrim,
   },
   sheet: {
-    backgroundColor: '#1A1A24',
+    backgroundColor: onDark.sheet,
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,
     paddingHorizontal: spacing.lg,
@@ -150,7 +150,7 @@ const baseStyles = StyleSheet.create({
     width: 40,
     height: 5,
     borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: onDark.handle,
     marginBottom: spacing.md,
   },
   sectionHeader: {
@@ -159,12 +159,12 @@ const baseStyles = StyleSheet.create({
     gap: spacing.sm,
   },
   sectionTitle: {
-    color: '#FFFFFF',
+    color: onDark.text,
     fontSize: 18,
     fontWeight: '700',
   },
   hint: {
-    color: 'rgba(255,255,255,0.6)',
+    color: onDark.textSoft,
     fontSize: 13,
     marginTop: spacing.xs,
     marginBottom: spacing.md,
@@ -181,19 +181,19 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
     borderRadius: borderRadius.full,
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: onDark.fill,
   },
   chipActive: {
-    backgroundColor: '#6C63FF',
+    backgroundColor: lightColors.brand.primary,
   },
   chipText: {
-    color: '#FFFFFF',
+    color: onDark.text,
     fontSize: 14,
     fontWeight: '600',
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: onDark.fillStrong,
     marginVertical: spacing.md,
   },
   row: {
@@ -206,12 +206,12 @@ const baseStyles = StyleSheet.create({
     flex: 1,
   },
   rowText: {
-    color: '#FFFFFF',
+    color: onDark.text,
     fontSize: 16,
     fontWeight: '500',
   },
   rowHint: {
-    color: 'rgba(255,255,255,0.6)',
+    color: onDark.textSoft,
     fontSize: 12,
     marginTop: 2,
   },

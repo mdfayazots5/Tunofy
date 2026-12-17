@@ -4,7 +4,7 @@ import {
   StyleSheet,
   FlatList,
   Animated,
-  Dimensions,
+  useWindowDimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
@@ -13,7 +13,6 @@ import { FeaturedCard } from '../station/FeaturedCard';
 import { DotIndicator } from './DotIndicator';
 import { spacing } from '@theme/tokens';
 
-const { width } = Dimensions.get('window');
 const AUTOPLAY_INTERVAL = 4000;
 
 interface FeaturedBannerCarouselProps {
@@ -25,6 +24,7 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
   data,
   onPress,
 }) => {
+  const { width } = useWindowDimensions();
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
@@ -36,10 +36,8 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
     autoplayTimer.current = setInterval(() => {
       if (!isUserInteracting.current && data.length > 0) {
         const nextIndex = (currentIndex + 1) % data.length;
-        flatListRef.current?.scrollToIndex({
-          index: nextIndex,
-          animated: true,
-        });
+        // By offset, not index: the website's list has no item layouts for scrollToIndex.
+        flatListRef.current?.scrollToOffset({ offset: nextIndex * width, animated: true });
       }
     }, AUTOPLAY_INTERVAL);
   };
@@ -67,16 +65,19 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
     startAutoplay();
   };
 
-  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
-    if (viewableItems[0]) {
-      setCurrentIndex(viewableItems[0].index || 0);
-    }
-  }).current;
-
-  const viewConfig = useRef({ viewAreaCoveragePercentThreshold: 50 }).current;
+  // The current card comes from the scroll position: viewability callbacks never fire on
+  // the website, which froze autoplay and the dots.
+  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+    useNativeDriver: false,
+    listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const page = Math.round(event.nativeEvent.contentOffset.x / Math.max(width, 1));
+      const clamped = Math.min(Math.max(page, 0), Math.max(data.length - 1, 0));
+      if (clamped !== currentIndex) setCurrentIndex(clamped);
+    },
+  });
 
   const renderItem = ({ item }: { item: Banner }) => (
-    <View style={styles.slide}>
+    <View style={[styles.slide, { width }]}>
       <FeaturedCard banner={item} onPress={onPress} />
     </View>
   );
@@ -91,13 +92,10 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
         pagingEnabled
         bounces={false}
         keyExtractor={(item) => item.id}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-          useNativeDriver: false,
-        })}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         onScrollBeginDrag={onScrollBeginDrag}
         onScrollEndDrag={onScrollEndDrag}
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={viewConfig}
         ref={flatListRef}
         getItemLayout={(_, index) => ({
           length: width,
@@ -108,6 +106,7 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
       <DotIndicator
         data={data}
         scrollX={scrollX}
+        pageWidth={width}
         containerStyle={styles.pagination}
       />
     </View>
@@ -119,7 +118,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   slide: {
-    width: width,
     paddingHorizontal: spacing.lg,
   },
   pagination: {

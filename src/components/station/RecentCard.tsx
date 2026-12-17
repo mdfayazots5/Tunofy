@@ -11,10 +11,7 @@ interface RecentCardProps {
   onPress?: (station: Station) => void;
 }
 
-export const RecentCard: React.FC<RecentCardProps> = ({
-  station,
-  onPress,
-}) => {
+export const RecentCard: React.FC<RecentCardProps> = ({ station, onPress }) => {
   const { colors, typography, sz } = useTheme();
 
   return (
@@ -22,6 +19,8 @@ export const RecentCard: React.FC<RecentCardProps> = ({
       style={[styles.container, { backgroundColor: colors.surface.card }]}
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={station.name}
     >
       <View style={[styles.imageContainer, { width: sz(56), height: sz(56) }]}>
         <StationLogo uri={station.logo} name={station.name} style={styles.logo} />
@@ -32,13 +31,19 @@ export const RecentCard: React.FC<RecentCardProps> = ({
       <View style={styles.content}>
         <View style={styles.textContainer}>
           <Text
-            style={[styles.name, { color: colors.text.primary, fontSize: typography.body.large.size }]}
+            style={[
+              styles.name,
+              { color: colors.text.primary, fontSize: typography.body.large.size },
+            ]}
             numberOfLines={1}
           >
             {station.name}
           </Text>
           <Text
-            style={[styles.genre, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}
+            style={[
+              styles.genre,
+              { color: colors.text.secondary, fontSize: typography.body.medium.size },
+            ]}
             numberOfLines={1}
           >
             {station.genre}

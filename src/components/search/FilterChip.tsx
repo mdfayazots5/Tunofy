@@ -23,6 +23,7 @@ export const FilterChip: React.FC<FilterChipProps> = ({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       style={[
         styles.container,
         {
@@ -47,7 +48,13 @@ export const FilterChip: React.FC<FilterChipProps> = ({
         {label}
       </Text>
       {showRemove && (
-        <TouchableOpacity onPress={onRemove} style={styles.removeButton}>
+        <TouchableOpacity
+          onPress={onRemove}
+          style={styles.removeButton}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${label}`}
+        >
           <X size={14} color={selected ? '#FFFFFF' : colors.text.secondary} />
         </TouchableOpacity>
       )}

@@ -69,11 +69,19 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
       >
         <View style={styles.header}>
           <Text
-            style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.medium.size }]}
+            style={[
+              styles.title,
+              { color: colors.text.primary, fontSize: typography.heading.medium.size },
+            ]}
           >
             {title}
           </Text>
-          <TouchableOpacity onPress={close} hitSlop={12} accessibilityLabel="Close">
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={close}
+            hitSlop={12}
+            accessibilityLabel="Close"
+          >
             <X size={24} color={colors.text.primary} />
           </TouchableOpacity>
         </View>
@@ -91,13 +99,35 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
             placeholder="Search"
             placeholderTextColor={colors.text.muted}
             autoCorrect={false}
-            style={[styles.searchInput, { color: colors.text.primary, fontSize: typography.body.large.size }]}
+            style={[
+              styles.searchInput,
+              { color: colors.text.primary, fontSize: typography.body.large.size },
+            ]}
           />
         </View>
 
         {loading ? (
-          <View style={styles.centered}>
-            <ActivityIndicator size="large" color={colors.brand.primary} />
+          // Placeholder rows in the shape of the list, so a slow network shows a list on its
+          // way instead of an empty sheet with a spinner.
+          <View accessibilityLabel="Loading the list" accessibilityRole="progressbar">
+            <View style={styles.loadingLine}>
+              <ActivityIndicator size="small" color={colors.brand.primary} />
+              <Text
+                style={[
+                  styles.loadingText,
+                  { color: colors.text.secondary, fontSize: typography.body.medium.size },
+                ]}
+              >
+                Loading the list…
+              </Text>
+            </View>
+            {PLACEHOLDER_WIDTHS.map((width, index) => (
+              <View key={index} style={[styles.row, { borderBottomColor: colors.border.subtle }]}>
+                <View
+                  style={[styles.placeholder, { width, backgroundColor: colors.surface.card }]}
+                />
+              </View>
+            ))}
           </View>
         ) : error ? (
           <View style={styles.centered}>
@@ -118,6 +148,7 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
               const selected = item.id === selectedId;
               return (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.row, { borderBottomColor: colors.border.subtle }]}
                   onPress={() => {
                     onSelect(item);
@@ -141,7 +172,9 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
                       {item.hint}
                     </Text>
                   ) : null}
-                  {selected && <Check size={18} color={colors.brand.primary} style={styles.check} />}
+                  {selected && (
+                    <Check size={18} color={colors.brand.primary} style={styles.check} />
+                  )}
                 </TouchableOpacity>
               );
             }}
@@ -151,6 +184,8 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
     </Modal>
   );
 };
+
+const PLACEHOLDER_WIDTHS = ['46%', '62%', '38%', '55%', '42%', '58%', '35%', '50%'] as const;
 
 const styles = StyleSheet.create({
   container: {
@@ -200,6 +235,19 @@ const styles = StyleSheet.create({
   },
   check: {
     marginLeft: spacing.sm,
+  },
+  loadingLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  loadingText: {
+    marginLeft: spacing.sm,
+  },
+  placeholder: {
+    height: 16,
+    borderRadius: 8,
   },
   empty: {
     textAlign: 'center',

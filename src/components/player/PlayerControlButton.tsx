@@ -9,6 +9,8 @@ interface PlayerControlButtonProps {
   primary?: boolean;
   loading?: boolean;
   disabled?: boolean;
+  /** Spoken name, e.g. "Play" or "Pause". The button shows only an icon. */
+  accessibilityLabel?: string;
 }
 
 export const PlayerControlButton: React.FC<PlayerControlButtonProps> = ({
@@ -18,6 +20,7 @@ export const PlayerControlButton: React.FC<PlayerControlButtonProps> = ({
   primary = false,
   loading = false,
   disabled = false,
+  accessibilityLabel,
 }) => {
   const { colors } = useTheme();
 
@@ -25,6 +28,8 @@ export const PlayerControlButton: React.FC<PlayerControlButtonProps> = ({
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       style={[
         styles.container,
         {
@@ -36,11 +41,7 @@ export const PlayerControlButton: React.FC<PlayerControlButtonProps> = ({
         },
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={primary ? colors.background : colors.primary} />
-      ) : (
-        icon
-      )}
+      {loading ? <ActivityIndicator color={primary ? colors.background : colors.primary} /> : icon}
     </TouchableOpacity>
   );
 };

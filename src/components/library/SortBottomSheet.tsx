@@ -27,16 +27,16 @@ export const SortBottomSheet: React.FC<SortBottomSheetProps> = ({
   const { colors, typography } = useTheme();
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <View style={[styles.content, { backgroundColor: colors.surface.card }]}>
           <View style={[styles.handle, { backgroundColor: colors.border.subtle }]} />
-          <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.h4.size }]}>
+          <Text
+            style={[
+              styles.title,
+              { color: colors.text.primary, fontSize: typography.heading.h4.size },
+            ]}
+          >
             Sort Favorites
           </Text>
           <View style={styles.options}>
@@ -44,11 +44,9 @@ export const SortBottomSheet: React.FC<SortBottomSheetProps> = ({
               const isSelected = currentOption === option.value;
               return (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={option.value}
-                  style={[
-                    styles.option,
-                    { borderBottomColor: colors.border.subtle },
-                  ]}
+                  style={[styles.option, { borderBottomColor: colors.border.subtle }]}
                   onPress={() => {
                     onSelect(option.value);
                     onClose();

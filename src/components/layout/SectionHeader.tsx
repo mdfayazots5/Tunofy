@@ -45,7 +45,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         {title}
       </Text>
       {shouldShowAction && (
-        <TouchableOpacity onPress={handlePress} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" onPress={handlePress} activeOpacity={0.7}>
           <Text
             style={[
               styles.action,

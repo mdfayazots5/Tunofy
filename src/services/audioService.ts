@@ -10,7 +10,12 @@ import { useHistoryStore } from '../store/useHistoryStore';
 import { useFavoritesStore } from '../store/useFavoritesStore';
 import { getSimilarStations, reportStationClick } from './radioBrowser';
 import { knownArtworkFor, lockScreenArtworkFor } from './artwork';
-import { bindExternalSkip, isOnline, ONE_STATION_PER_PLAYER } from './platform';
+import {
+  bindExternalSkip,
+  isOnline,
+  ONE_STATION_PER_PLAYER,
+  watchPlaybackRefusal,
+} from './platform';
 import { Station } from '../types/station';
 
 /**
@@ -31,7 +36,9 @@ import { Station } from '../types/station';
 const CONNECT_TIMEOUT_MS = 20000;
 
 const STREAM_FAILED = 'This station is not responding right now. Try again or pick another one.';
-const NO_INTERNET = 'No internet connection. Radio plays over the internet; try again once you are back online.';
+const NEEDS_TAP = 'Your browser needs a tap to start the sound.';
+const NO_INTERNET =
+  'No internet connection. Radio plays over the internet; try again once you are back online.';
 
 export interface PlaybackDiagnostics {
   activeStationCount: 0 | 1;
@@ -64,6 +71,17 @@ class AudioService {
   private openRequestId = 0;
   private sleepTimer: ReturnType<typeof setTimeout> | null = null;
   private askedForNotifications = false;
+
+  constructor() {
+    // The website only: the browser would not start sound without a tap. Say so at once
+    // and offer a Play button, instead of "Connecting…" until the timeout.
+    watchPlaybackRefusal(() => {
+      if (!this.playlist || !this.wantsToPlay) return;
+      this.wantsToPlay = false;
+      this.release();
+      usePlayerStore.getState().setError(NEEDS_TAP, 'needs-tap');
+    });
+  }
 
   /**
    * Android 13+ only shows the player controls in the notification panel and on the lock

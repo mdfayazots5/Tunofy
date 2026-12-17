@@ -20,14 +20,20 @@ export const MultiSelectGenrePicker: React.FC<MultiSelectGenrePickerProps> = ({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: colors.text.muted, fontSize: typography.body.small.size }]}>
-        FAVOURITE GENRES (OPTIONAL)
+      <Text
+        style={[
+          styles.label,
+          { color: colors.text.secondary, fontSize: typography.body.medium.size },
+        ]}
+      >
+        Favourite genres (optional)
       </Text>
       <View style={styles.grid}>
         {GENRES.map((genre) => {
           const isSelected = selectedGenres.includes(genre.id);
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               key={genre.id}
               style={[
                 styles.chip,
@@ -69,10 +75,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   label: {
-    fontWeight: '600',
+    // Same sentence-case label as the name and picker fields above it.
     marginBottom: spacing.sm,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   grid: {
     flexDirection: 'row',

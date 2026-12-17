@@ -11,20 +11,21 @@ interface PickerFieldRowProps {
   error?: string;
 }
 
-export const PickerFieldRow: React.FC<PickerFieldRowProps> = ({
-  label,
-  value,
-  onPress,
-  error,
-}) => {
+export const PickerFieldRow: React.FC<PickerFieldRowProps> = ({ label, value, onPress, error }) => {
   const { colors, typography } = useTheme();
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: colors.text.muted, fontSize: typography.body.small.size }]}>
+      <Text
+        style={[
+          styles.label,
+          { color: colors.text.secondary, fontSize: typography.body.medium.size },
+        ]}
+      >
         {label}
       </Text>
       <TouchableOpacity
+        accessibilityRole="button"
         style={[
           styles.picker,
           {
@@ -62,10 +63,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   label: {
-    fontWeight: '600',
     marginBottom: spacing.xs,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   picker: {
     flexDirection: 'row',

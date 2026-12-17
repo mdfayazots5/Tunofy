@@ -30,6 +30,7 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
   return (
     <View style={[styles.container, { gap: spacing.md }]}>
       <TouchableOpacity
+        accessibilityRole="button"
         style={[
           styles.playButton,
           {
@@ -52,6 +53,7 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
 
       <View style={[styles.secondaryActions, { gap: spacing.md }]}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={iconButton}
           onPress={onFavoritePress}
           accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -62,11 +64,17 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
             fill={isFavorite ? colors.error : 'transparent'}
           />
         </TouchableOpacity>
-        <TouchableOpacity style={iconButton} onPress={onSharePress} accessibilityLabel="Share station">
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={iconButton}
+          onPress={onSharePress}
+          accessibilityLabel="Share station"
+        >
           <Share2 size={22} color={colors.text.secondary} />
         </TouchableOpacity>
         {onWebsitePress && (
           <TouchableOpacity
+            accessibilityRole="button"
             style={iconButton}
             onPress={onWebsitePress}
             accessibilityLabel="Open the station's website"

@@ -21,7 +21,12 @@ export const RootNavigator = () => {
   const hasProfile = useProfileStore((state) => state.profile !== null);
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+      // A shared link opened on a first visit (or while the splash screen holds) is kept
+      // and opened once the app itself is shown.
+      UNSTABLE_routeNamesChangeBehavior="lastUnhandled"
+    >
       {!startupResolved ? (
         <Stack.Screen name={RootRoutes.SPLASH} component={SplashScreen} />
       ) : !onboardingSeen ? (

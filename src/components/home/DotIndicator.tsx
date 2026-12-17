@@ -1,21 +1,23 @@
 import React from 'react';
-import { View, StyleSheet, Animated, Dimensions } from 'react-native';
+import { View, StyleSheet, Animated } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius } from '@theme/tokens';
-
-const { width } = Dimensions.get('window');
 
 interface DotIndicatorProps {
   data: any[];
   scrollX: Animated.Value;
+  /** Width of one page of the list the dots follow. */
+  pageWidth: number;
   containerStyle?: any;
 }
 
 export const DotIndicator: React.FC<DotIndicatorProps> = ({
   data,
   scrollX,
+  pageWidth,
   containerStyle,
 }) => {
+  const width = Math.max(pageWidth, 1);
   const { colors } = useTheme();
 
   return (

@@ -34,7 +34,10 @@ export const YourDetailsScreen: React.FC = () => {
           Tell us about you
         </Text>
         <Text
-          style={[styles.subtitle, { color: colors.text.secondary, fontSize: typography.body.large.size }]}
+          style={[
+            styles.subtitle,
+            { color: colors.text.secondary, fontSize: typography.body.large.size },
+          ]}
         >
           We use this to show stations from your country and in your language first.
         </Text>
@@ -42,9 +45,12 @@ export const YourDetailsScreen: React.FC = () => {
         <View style={[styles.note, { backgroundColor: colors.surface.card }]}>
           <Lock size={16} color={colors.brand.primary} />
           <Text
-            style={[styles.noteText, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}
+            style={[
+              styles.noteText,
+              { color: colors.text.secondary, fontSize: typography.body.medium.size },
+            ]}
           >
-            Your details stay on this phone only. No account, no password.
+            Your details stay on this device only. No account, no password.
           </Text>
         </View>
 

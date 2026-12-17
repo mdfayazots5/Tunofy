@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { Play, Pause } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -105,25 +98,25 @@ export const StationDetailsScreen: React.FC = () => {
   return (
     <GlassScreen
       header={
-      <AppHeader
-        title={scrolled ? station.name : undefined}
-        transparent={!scrolled}
-        leftAction={backAction}
-        rightAction={
-          <IconButton
-            icon={
-              isPlaying ? (
-                <Pause size={20} color="#FFF" fill="#FFF" />
-              ) : (
-                <Play size={20} color="#FFF" fill="#FFF" />
-              )
-            }
-            variant="primary"
-            onPress={handlePlayPress}
-            accessibilityLabel={isPlaying ? 'Pause station' : 'Play station'}
-          />
-        }
-      />
+        <AppHeader
+          title={scrolled ? station.name : undefined}
+          transparent={!scrolled}
+          leftAction={backAction}
+          rightAction={
+            <IconButton
+              icon={
+                isPlaying ? (
+                  <Pause size={20} color="#FFF" fill="#FFF" />
+                ) : (
+                  <Play size={20} color="#FFF" fill="#FFF" />
+                )
+              }
+              variant="primary"
+              onPress={handlePlayPress}
+              accessibilityLabel={isPlaying ? 'Pause station' : 'Play station'}
+            />
+          }
+        />
       }
     >
       <ScrollView
@@ -147,7 +140,9 @@ export const StationDetailsScreen: React.FC = () => {
             },
           ]}
         >
-          <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.size.xl }]}>
+          <Text
+            style={[styles.title, { color: colors.text.primary, fontSize: typography.size.xl }]}
+          >
             {station.name}
           </Text>
 
@@ -181,38 +176,35 @@ export const StationDetailsScreen: React.FC = () => {
           <View style={[styles.tagsRow, { gap: spacing.sm, marginBottom: spacing.lg }]}>
             <HDBadge station={station} style={styles.hdBadge} />
             <QualityBadge bitrate={station.bitrate} codec={station.codec} />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.xs }}
-            >
-              {station.tags.slice(0, 8).map((tag) => (
-                <View key={tag} style={[styles.tag, { backgroundColor: colors.surface.card }]}>
-                  <Text
-                    style={[
-                      styles.tagText,
-                      { color: colors.text.secondary, fontSize: typography.size.xs },
-                    ]}
-                  >
-                    #{titleCase(tag)}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
+            {/* Wraps onto a second line instead of running off the edge on small phones. */}
+            {station.tags.slice(0, 6).map((tag) => (
+              <View key={tag} style={[styles.tag, { backgroundColor: colors.surface.card }]}>
+                <Text
+                  style={[
+                    styles.tagText,
+                    { color: colors.text.secondary, fontSize: typography.size.xs },
+                  ]}
+                >
+                  #{titleCase(tag)}
+                </Text>
+              </View>
+            ))}
           </View>
 
           {similar.loading && <ActivityIndicator color={colors.brand.primary} />}
 
           {(similar.data?.length ?? 0) > 0 && (
             <View>
-              <SectionHeader title="More Like This" showViewAll={false} />
+              <SectionHeader
+                title="More Like This"
+                showViewAll={false}
+                containerStyle={styles.flushHeader}
+              />
               {similar.data?.map((item) => (
                 <CompactListRow
                   key={item.id}
                   station={item}
-                  onPress={() =>
-                    navigation.push(AppRoutes.STATION_DETAILS, { stationId: item.id })
-                  }
+                  onPress={() => navigation.push(AppRoutes.STATION_DETAILS, { stationId: item.id })}
                 />
               ))}
             </View>
@@ -240,7 +232,12 @@ const styles = StyleSheet.create({
   },
   tagsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+  },
+  // The content column already has side padding; the header's own would indent it twice.
+  flushHeader: {
+    paddingHorizontal: 0,
   },
   tag: {
     paddingHorizontal: 10,

@@ -72,7 +72,23 @@ function webPlatform(net = { online: true }) {
     },
     mediaSession: { setActionHandler: (action, fn) => mediaActions.set(action, fn) },
   };
-  return { module: load('src/services/platform.web.ts', {}, { navigator }), mediaActions };
+  // A browser audio element whose play() the browser may refuse without a tap.
+  class HTMLMediaElement {
+    play() {
+      return this.refuse
+        ? Promise.reject(new DOMException('needs a tap', 'NotAllowedError'))
+        : Promise.resolve();
+    }
+  }
+  return {
+    module: load(
+      'src/services/platform.web.ts',
+      {},
+      { navigator, HTMLMediaElement, DOMException },
+    ),
+    mediaActions,
+    HTMLMediaElement,
+  };
 }
 
 function audioHarness(
@@ -176,6 +192,7 @@ function audioHarness(
     metadata,
     net,
     mediaActions: platform.mediaActions,
+    MediaElement: platform.HTMLMediaElement,
     timeout() {
       for (const [id, timer] of [...timers]) {
         if (timer.ms === 20000) {
@@ -450,6 +467,13 @@ test('later-page failures reject instead of repeating a curated station as a fal
     h.radio.findStationPage({ countryCode: 'IN', offset: 30, limit: 30 }),
     /directory/,
   );
+});
+
+test('a failed directory fails Home rows loudly, but a name search still finds the hand-added station', async () => {
+  const h = radioHarness({ failOffset: 0 });
+  await assert.rejects(h.radio.findStations({ countryCode: 'IN', limit: 12 }), /directory/);
+  const named = await h.radio.findStations({ name: 'mirchi hyderabad', limit: 12 });
+  assert.equal(named[0].id, h.curatedId);
 });
 
 test('fixed-size home and search callers still respect their requested limit', async () => {
@@ -765,4 +789,29 @@ test('the install hint shows only in iPhone Safari, never once installed or in t
   assert.equal(offer('Mozilla/5.0 (Macintosh) Safari', { platform: 'MacIntel', touch: 5 }), true);
   assert.equal(offer('Mozilla/5.0 (Macintosh) Safari', { platform: 'MacIntel', touch: 0 }), false);
   assert.equal(nativePlatform().shouldOfferInstall(), false);
+});
+
+test('website: a play the browser refuses without a tap shows "Tap to play" at once', async () => {
+  const h = audioHarness(undefined, undefined, { web: true });
+  await h.controls.playStation(station('a'));
+  assert.equal(h.store.getState().isBuffering || h.store.getState().playbackState !== 'error', true);
+  const media = new h.MediaElement();
+  media.refuse = true;
+  await media.play().catch(() => undefined);
+  await new Promise((resolve) => setImmediate(resolve));
+  const state = h.store.getState();
+  assert.equal(state.playbackState, 'error');
+  assert.equal(state.errorKind, 'needs-tap');
+  assert.equal(h.playlists[0].destroyed || !h.playlists[0].playing, true);
+  // The Play button is a tap, so the retry is allowed to start the sound.
+  await h.controls.retry();
+  assert.equal(h.store.getState().errorKind, null);
+});
+
+test('the region row fails loudly when every directory request fails', async () => {
+  const h = regionHarness(() => {
+    throw new Error('directory unavailable');
+  });
+  const regions = load('src/constants/regions.ts');
+  await assert.rejects(h.radio.findRegionStations(regions.HYDERABAD_REGION, 24), /directory/);
 });

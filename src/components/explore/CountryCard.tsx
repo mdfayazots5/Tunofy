@@ -12,39 +12,52 @@ interface CountryCardProps {
   variant?: 'grid' | 'list';
 }
 
-export const CountryCard: React.FC<CountryCardProps> = ({
-  country,
-  onPress,
-  variant = 'grid',
-}) => {
+export const CountryCard: React.FC<CountryCardProps> = ({ country, onPress, variant = 'grid' }) => {
   const styles = useScaledStyles(baseStyles);
   const { colors, typography } = useTheme();
 
+  // A grid card sits in a half-width cell, so a last card on its own keeps the same size
+  // instead of stretching across the row.
   return (
-    <TouchableOpacity
-      style={[
-        styles.container,
-        variant === 'grid' ? styles.gridContainer : styles.listContainer,
-        { backgroundColor: colors.surface.card, borderColor: colors.border.main },
-      ]}
-      onPress={() => onPress?.(country)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.flagContainer}>
-        <Text style={styles.flag}>{country.flag}</Text>
-      </View>
-      <View style={styles.content}>
-        <Text style={[styles.name, { color: colors.text.primary, fontSize: typography.body.large.size }]}>
-          {country.name}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.text.secondary, fontSize: typography.caption.size }]}>
-          {country.stationCount.toLocaleString()} stations
-        </Text>
-      </View>
-      {variant === 'list' && <ChevronRight size={20} color={colors.text.secondary} />}
-    </TouchableOpacity>
+    <View style={variant === 'grid' ? CELL : undefined}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={[
+          styles.container,
+          variant === 'grid' ? styles.gridContainer : styles.listContainer,
+          { backgroundColor: colors.surface.card, borderColor: colors.border.main },
+        ]}
+        onPress={() => onPress?.(country)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.flagContainer}>
+          <Text style={styles.flag}>{country.flag}</Text>
+        </View>
+        <View style={styles.content}>
+          <Text
+            style={[
+              styles.name,
+              { color: colors.text.primary, fontSize: typography.body.large.size },
+            ]}
+          >
+            {country.name}
+          </Text>
+          <Text
+            style={[
+              styles.subtitle,
+              { color: colors.text.secondary, fontSize: typography.caption.size },
+            ]}
+          >
+            {country.stationCount.toLocaleString()} stations
+          </Text>
+        </View>
+        {variant === 'list' && <ChevronRight size={20} color={colors.text.secondary} />}
+      </TouchableOpacity>
+    </View>
   );
 };
+
+const CELL = { width: '50%', padding: spacing.xs } as const;
 
 const baseStyles = StyleSheet.create({
   container: {
@@ -55,7 +68,6 @@ const baseStyles = StyleSheet.create({
   gridContainer: {
     flex: 1,
     padding: spacing.lg,
-    margin: spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
   },

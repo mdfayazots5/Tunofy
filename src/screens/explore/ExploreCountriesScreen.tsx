@@ -1,12 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  ActivityIndicator,
-  SectionList,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, SectionList } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
@@ -31,9 +24,7 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const filteredCountries = useMemo(() => {
-    return (all ?? []).filter((c) =>
-      c.name.toLowerCase().includes(query.toLowerCase())
-    );
+    return (all ?? []).filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
   }, [all, query]);
 
   const groupedCountries = useMemo(() => {
@@ -65,7 +56,11 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
 
   const listPadding = { paddingTop: chrome.top, paddingBottom: chrome.bottom };
   const status = source.loading ? (
-    <ActivityIndicator style={{ marginTop: spacing.xl }} size="large" color={colors.brand.primary} />
+    <ActivityIndicator
+      style={{ marginTop: spacing.xl }}
+      size="large"
+      color={colors.brand.primary}
+    />
   ) : source.error ? (
     <ErrorState message={source.error} onRetry={source.reload} />
   ) : null;
@@ -87,16 +82,23 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
   return (
     <GlassScreen
       header={
-      <AppHeader
-        title="Explore Countries"
-        leftAction={<BackButton />}
-        rightAction={
-          <IconButton
-            icon={viewMode === 'grid' ? <List size={24} color={colors.brand.primary} /> : <LayoutGrid size={24} color={colors.brand.primary} />}
-            onPress={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-          />
-        }
-      />
+        <AppHeader
+          title="Explore Countries"
+          leftAction={<BackButton />}
+          rightAction={
+            <IconButton
+              icon={
+                viewMode === 'grid' ? (
+                  <List size={24} color={colors.brand.primary} />
+                ) : (
+                  <LayoutGrid size={24} color={colors.brand.primary} />
+                )
+              }
+              onPress={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+              accessibilityLabel={viewMode === 'grid' ? 'Show as list' : 'Show as grid'}
+            />
+          }
+        />
       }
     >
       {viewMode === 'grid' ? (
@@ -117,7 +119,12 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
           renderItem={renderItem}
           renderSectionHeader={({ section: { title } }) => (
             <View style={[styles.sectionHeader, { backgroundColor: colors.surface.card }]}>
-              <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.text.primary, fontSize: typography.heading.small.size },
+                ]}
+              >
                 {title}
               </Text>
             </View>

@@ -58,15 +58,22 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           autoCapitalize="none"
           returnKeyType="search"
         />
-        
+
         <View style={styles.rightActions}>
           {value.length > 0 && (
-            <Animated.View 
-              entering={FadeIn.duration(200)} 
+            <Animated.View
+              entering={FadeIn.duration(200)}
               exiting={FadeOut.duration(200)}
               layout={Layout.springify()}
             >
-              <TouchableOpacity onPress={onClear} style={styles.clearButton} activeOpacity={0.7}>
+              <TouchableOpacity
+                onPress={onClear}
+                style={styles.clearButton}
+                activeOpacity={0.7}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
                 <X size={18} color={colors.text.secondary} />
               </TouchableOpacity>
             </Animated.View>
@@ -79,13 +86,18 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 style={styles.filterIconButton}
                 onPress={onFilterPress}
                 activeOpacity={0.7}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={isFilterActive ? 'Filters, on' : 'Filters'}
               >
-                <SlidersHorizontal 
-                  size={20} 
-                  color={isFilterActive ? colors.brand.primary : colors.text.secondary} 
+                <SlidersHorizontal
+                  size={20}
+                  color={isFilterActive ? colors.brand.primary : colors.text.secondary}
                 />
                 {isFilterActive && (
-                  <View style={[styles.activeIndicator, { backgroundColor: colors.brand.primary }]} />
+                  <View
+                    style={[styles.activeIndicator, { backgroundColor: colors.brand.primary }]}
+                  />
                 )}
               </TouchableOpacity>
             </View>

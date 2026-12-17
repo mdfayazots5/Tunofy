@@ -22,6 +22,12 @@ export const CAN_SET_USER_AGENT = true;
  */
 export const ONE_STATION_PER_PLAYER = false;
 
+/** The phone app has no web addresses; screens are opened from inside the app only. */
+export const USES_WEB_ADDRESSES = false;
+
+/** The Offline FM guide applies to phones with an FM chip (Android); the website hides it. */
+export const OFFERS_OFFLINE_FM = true;
+
 /** True unless the phone reports it is offline (an unknown state is treated as online). */
 export const isOnline = (): Promise<boolean> =>
   NetInfo.fetch()
@@ -42,6 +48,14 @@ export function bindExternalSkip(_onSkip: (direction: 1 | -1) => void): void {
  */
 export function keepSavedDataOnDevice(): void {
   // App storage is permanent until the app is deleted.
+}
+
+/**
+ * Calls `onRefused` when the system refuses to start sound that the user did not start
+ * with a tap. Phones never refuse the app's own player, so there is nothing to watch.
+ */
+export function watchPlaybackRefusal(_onRefused: () => void): void {
+  // Native playback is never blocked this way.
 }
 
 /** True where the user should be shown how to install Tunofy. Never in the phone app. */

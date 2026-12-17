@@ -1,10 +1,10 @@
 import React from 'react';
 import { Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
-import Animated, { 
-  useAnimatedStyle, 
-  useSharedValue, 
-  withSpring, 
-  withTiming 
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 
 interface PressableScaleProps extends PressableProps {
@@ -13,11 +13,11 @@ interface PressableScaleProps extends PressableProps {
   scaleTo?: number;
 }
 
-export const PressableScale: React.FC<PressableScaleProps> = ({ 
-  children, 
-  style, 
-  scaleTo = 0.96, 
-  ...props 
+export const PressableScale: React.FC<PressableScaleProps> = ({
+  children,
+  style,
+  scaleTo = 0.96,
+  ...props
 }) => {
   const scale = useSharedValue(1);
 
@@ -38,11 +38,10 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={style}
+      accessibilityRole="button"
       {...props}
     >
-      <Animated.View style={animatedStyle}>
-        {children}
-      </Animated.View>
+      <Animated.View style={animatedStyle}>{children}</Animated.View>
     </Pressable>
   );
 };

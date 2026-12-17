@@ -1,6 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { webLinking } from './navigation/linking';
+import { USES_WEB_ADDRESSES } from './services/platform';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -40,6 +42,8 @@ export default function App() {
             ref={navigationRef}
             onReady={syncActiveRoute}
             onStateChange={syncActiveRoute}
+            linking={USES_WEB_ADDRESSES ? webLinking : undefined}
+            documentTitle={{ formatter: () => 'Tunofy' }}
           >
             <AppContent />
           </NavigationContainer>
@@ -52,5 +56,8 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    // The mini player slides below the screen when hidden. On the website nothing else
+    // clips it, so the page grew taller than the screen and could shift up by that much.
+    overflow: 'hidden',
   },
 });

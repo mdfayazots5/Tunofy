@@ -47,7 +47,12 @@ export const SettingsItemRow: React.FC<SettingsItemRowProps> = ({
       </View>
       <View style={styles.rightContent}>
         {value && (
-          <Text style={[styles.value, { color: colors.text.secondary, fontSize: typography.body.small.size }]}>
+          <Text
+            style={[
+              styles.value,
+              { color: colors.text.secondary, fontSize: typography.body.small.size },
+            ]}
+          >
             {value}
           </Text>
         )}
@@ -70,7 +75,7 @@ export const SettingsItemRow: React.FC<SettingsItemRowProps> = ({
   }
 
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button">
       {content}
     </TouchableOpacity>
   );

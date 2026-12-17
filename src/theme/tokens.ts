@@ -192,6 +192,35 @@ export const glass = {
   },
 } as const;
 
+/**
+ * The full player and its options sheet are dark in both themes (they sit over the station's
+ * blurred artwork), so they use these instead of the theme's text and surface colours.
+ */
+export const onDark = {
+  text: '#FFFFFF',
+  textSoft: 'rgba(255,255,255,0.6)',
+  textFaint: 'rgba(255,255,255,0.45)',
+  fill: 'rgba(255,255,255,0.10)',
+  fillStrong: 'rgba(255,255,255,0.16)',
+  track: 'rgba(255,255,255,0.2)',
+  handle: 'rgba(255,255,255,0.3)',
+  scrim: 'rgba(0,0,0,0.55)',
+  backdropFade: ['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.85)'],
+  page: '#0F0F14',
+  sheet: '#1A1A24',
+} as const;
+
+/** Icon tiles in the profile lists, one colour per row; the same in light and dark. */
+export const settingTints = {
+  details: '#6C63FF',
+  history: '#2D7FF9',
+  settings: '#1E9E6A',
+  offlineFm: '#E8833A',
+  about: '#E0457B',
+  privacy: '#C98A12',
+  terms: '#7F8C8D',
+} as const;
+
 /** Gold of the HD badge; the same in light and dark. */
 export const HD_BADGE_COLOR = '#F5B83D';
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Station } from '../../types/home';
@@ -9,6 +9,10 @@ import { Play } from 'lucide-react-native';
 import { FavoriteToggleAnimated } from '../common/FavoriteToggleAnimated';
 import { StationLogo } from './StationLogo';
 import { HDBadge } from './HDBadge';
+import { NowPlayingBars, useIsStationPlaying } from './NowPlayingBars';
+
+/** Below this window width a row keeps only its play button. */
+const NARROW_SCREEN = 360;
 
 interface HorizontalCardProps {
   station: Station;
@@ -30,12 +34,19 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
   subtitle,
 }) => {
   const { colors, typography, sz } = useTheme();
+  // On narrow phones (iPhone SE, mini) the heart takes the room the name needs, so it moves
+  // off the row; favorites are still a tap away on the station page and in the player.
+  const { width } = useWindowDimensions();
+  const showHeart = showFavoriteIcon && width >= NARROW_SCREEN;
+  const playing = useIsStationPlaying(station.id);
 
   return (
     <TouchableOpacity
       style={[styles.container, { backgroundColor: colors.surface.card }]}
       onPress={() => onPress?.(station)}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={station.name}
     >
       <StationLogo
         uri={station.logo}
@@ -47,32 +58,45 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
         <View style={styles.textContainer}>
           <View style={styles.nameRow}>
             <Text
-              style={[styles.name, { color: colors.text.primary, fontSize: typography.body.large.size }]}
-              numberOfLines={1}
+              style={[
+                styles.name,
+                { color: colors.text.primary, fontSize: typography.body.large.size },
+              ]}
+              numberOfLines={2}
             >
               {station.name}
             </Text>
             <HDBadge station={station} style={styles.hdBadge} />
           </View>
           <Text
-            style={[styles.genre, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}
+            style={[
+              styles.genre,
+              { color: colors.text.secondary, fontSize: typography.body.medium.size },
+            ]}
             numberOfLines={1}
           >
             {subtitle || `${station.genre} • ${station.country}`}
           </Text>
         </View>
-        
+
         <View style={styles.actions}>
           {onPlayPress && (
             <TouchableOpacity
               style={[styles.actionButton, { backgroundColor: colors.brand.primary + '15' }]}
               onPress={() => onPlayPress(station)}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={`Play ${station.name}`}
             >
-              <Play size={18} color={colors.brand.primary} fill={colors.brand.primary} />
+              {playing ? (
+                <NowPlayingBars size={14} />
+              ) : (
+                <Play size={18} color={colors.brand.primary} fill={colors.brand.primary} />
+              )}
             </TouchableOpacity>
           )}
 
-          {showFavoriteIcon && (
+          {showHeart && (
             <FavoriteToggleAnimated
               isFavorited={isFavorite}
               onToggle={() => onFavoritePress?.(station)}

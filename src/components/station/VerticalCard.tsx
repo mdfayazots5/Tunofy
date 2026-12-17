@@ -5,6 +5,7 @@ import { spacing, borderRadius, shadows } from '@theme/tokens';
 import { Station } from '../../types/home';
 import { StationLogo } from './StationLogo';
 import { HDBadge } from './HDBadge';
+import { NowPlayingBars, useIsStationPlaying } from './NowPlayingBars';
 
 export const STATION_CARD_WIDTH = 136;
 
@@ -20,6 +21,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({ station, onPress, ra
   const { colors, typography, sz } = useTheme();
   // Card size follows the App size setting.
   const cardSize = sz(STATION_CARD_WIDTH);
+  const playing = useIsStationPlaying(station.id);
 
   return (
     <TouchableOpacity
@@ -47,6 +49,11 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({ station, onPress, ra
           </View>
         ) : null}
         <HDBadge station={station} style={styles.hdBadge} />
+        {playing && (
+          <View style={[styles.playing, { backgroundColor: colors.surface.card }]}>
+            <NowPlayingBars size={12} />
+          </View>
+        )}
       </View>
       <Text
         style={[styles.name, { color: colors.text.primary, fontSize: typography.body.medium.size }]}
@@ -72,6 +79,14 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     marginBottom: spacing.sm,
     ...shadows.sm,
+  },
+  playing: {
+    position: 'absolute',
+    left: spacing.sm,
+    bottom: spacing.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
   },
   image: {
     width: '100%',

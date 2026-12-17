@@ -96,6 +96,9 @@ export const Button: React.FC<ButtonProps> = ({
     <TouchableOpacity
       activeOpacity={0.7}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading) }}
       style={[
         styles.container,
         sizeStyles,
@@ -115,7 +118,10 @@ export const Button: React.FC<ButtonProps> = ({
               style={[
                 styles.text,
                 variantStyles.text,
-                { fontSize: typography.body.large.size, fontWeight: typography.body.large.weight as any },
+                {
+                  fontSize: typography.body.large.size,
+                  fontWeight: typography.body.large.weight as any,
+                },
                 leftIcon ? { marginLeft: spacing.sm } : null,
                 rightIcon ? { marginRight: spacing.sm } : null,
               ]}

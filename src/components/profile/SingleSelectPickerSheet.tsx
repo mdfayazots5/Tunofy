@@ -29,16 +29,26 @@ export const SingleSelectPickerSheet: React.FC<SingleSelectPickerSheetProps> = (
   return (
     <View style={[styles.container, { backgroundColor: colors.surface.card }]}>
       <View style={[styles.header, { borderBottomColor: colors.border.subtle }]}>
-        <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.h4.size }]}>
+        <Text
+          style={[
+            styles.title,
+            { color: colors.text.primary, fontSize: typography.heading.h4.size },
+          ]}
+        >
           {title}
         </Text>
-        <TouchableOpacity onPress={onClose}>
-          <Text style={[styles.done, { color: colors.brand.primary, fontSize: typography.body.medium.size }]}>
+        <TouchableOpacity accessibilityRole="button" onPress={onClose}>
+          <Text
+            style={[
+              styles.done,
+              { color: colors.brand.primary, fontSize: typography.body.medium.size },
+            ]}
+          >
             Done
           </Text>
         </TouchableOpacity>
       </View>
-      
+
       <FlatList
         data={options}
         keyExtractor={(item) => item.id}
@@ -46,6 +56,7 @@ export const SingleSelectPickerSheet: React.FC<SingleSelectPickerSheetProps> = (
           const isSelected = selectedValue === item.id;
           return (
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.option, { borderBottomColor: colors.border.subtle }]}
               onPress={() => onSelect(item.id)}
               activeOpacity={0.7}

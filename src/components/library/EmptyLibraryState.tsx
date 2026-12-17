@@ -26,17 +26,30 @@ export const EmptyLibraryState: React.FC<EmptyLibraryStateProps> = ({
       <View style={[styles.iconContainer, { backgroundColor: colors.surface.card }]}>
         <Icon size={48} color={colors.brand.primary} strokeWidth={1.5} />
       </View>
-      <Text style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.h3.size }]}>
+      <Text
+        style={[styles.title, { color: colors.text.primary, fontSize: typography.heading.h3.size }]}
+      >
         {title}
       </Text>
-      <Text style={[styles.description, { color: colors.text.secondary, fontSize: typography.body.medium.size }]}>
+      <Text
+        style={[
+          styles.description,
+          { color: colors.text.secondary, fontSize: typography.body.medium.size },
+        ]}
+      >
         {description}
       </Text>
       <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.cta, { backgroundColor: colors.brand.primary }]}
         onPress={onCtaPress}
       >
-        <Text style={[styles.ctaText, { color: colors.text.inverse, fontSize: typography.body.medium.size }]}>
+        <Text
+          style={[
+            styles.ctaText,
+            { color: colors.text.inverse, fontSize: typography.body.medium.size },
+          ]}
+        >
           {ctaText}
         </Text>
       </TouchableOpacity>
