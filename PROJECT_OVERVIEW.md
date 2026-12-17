@@ -93,7 +93,7 @@ There is no maintenance or forced-update screen: nothing could trigger one witho
 | **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), HD Stations, In <language>, Because You Like <genre> and Trending Worldwide. Stations to play only: browsing by genre, language and country lives in the Search tab (owner, 2026-12-05) |
 | **Search** | Search (by station name, with genre / language / country / quality / sort filters), a "Browse all" grid of colour tiles (HD, Trending, Languages, Countries and every genre), Explore Genres, Explore Languages, Explore Countries. Filters and the typed text reset whenever the user leaves the Search tab. Recent searches are **not** kept (owner, 2026-11-15). |
 | **Favorites** | Favorites (sort by name, recently added, most played) |
-| Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (theme, **app size**), **Offline FM**, Listening History, About, Privacy, Terms |
+| Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (**text size**, theme), **Offline FM**, Listening History, About, Privacy, Terms |
 
 Reachable from any tab: **Station List** (every "view all" and every genre, language or
 country), **Station Details** and the **Full Player**. Station List and Station Details
@@ -181,15 +181,28 @@ from the curated station shown on the first page.
   with the station name, its genre and country, and "Tunofy". The Android notification
   icon is Tunofy's radio-wave mark (`plugins/withNotificationIcon.js`).
 
-### App size (owner, 2026-12-05)
+### Text size (owner, 2026-12-05; reworked 2026-12-17)
 
-- Settings → **App size**: Small (90%), Default, Large (115%), Extra large (130%). It scales
-  every text in the app and the station cards (Home rows, lists, banner, artwork), with a
-  live preview. Saved on the phone in the theme settings; Android's own font size still
-  applies on top. The tab bar, header and mini player keep their size so the layout stays
-  safe; their text still scales.
-- Code: `scaleTypography` / `scaleSize` / `scaleStyleFonts` in `src/theme/tokens.ts`,
-  `useTheme().sz()` for sizes, `useScaledStyles()` for static style sheets.
+- Settings → **Display → Text size** (it was called "App size" until 2026-12-17): Small,
+  Default, Large, X-Large, picked from four growing letters "A". The picker itself is
+  drawn at the base size so it stays readable at every step. A live preview shows a
+  station row and a line of text. Saved on the device (stored as `appSize`, so earlier
+  choices carry over).
+- **Text** grows 90% / 100% / 115% / 130%. **Station cards and artwork** grow about half
+  as much (95% / 100% / 108% / 115%), so large text still shows several stations per row
+  (owner, 2026-12-17). The featured banner grows to fit its text.
+- **The phone's own font size applies on top, capped at 2× combined** (owner,
+  2026-12-17): when the phone's font size is already large, Tunofy's step is trimmed so the
+  product stays at 2×. Tunofy never makes text smaller than the phone asks for. The
+  website has no system font size (iPhone's text size does not reach Home Screen web
+  apps), so this setting is the only one there.
+- Search's colour tiles shrink a long word to fit instead of breaking it in half
+  (`fitFontSize`, `src/utils/textFit.ts`).
+- Four steps only: a fifth, larger step was considered and not added (owner, 2026-12-17).
+- Code: `APP_TEXT_SCALE`, `APP_CARD_SCALE`, `textScaleFor` and `scaleTypography` /
+  `scaleSize` / `scaleStyleFonts` in `src/theme/tokens.ts`; `useTheme().sz()` for card
+  sizes, `useScaledStyles()` for static style sheets; `TextSizePicker` in
+  `src/components/profile/`.
 
 ### Offline FM (owner, 2026-12-05)
 

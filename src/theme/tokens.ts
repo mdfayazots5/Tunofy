@@ -56,18 +56,29 @@ export const typography = {
 } as const;
 
 /**
- * App size (owner, 2026-12-05): one setting that makes every text and the station cards
- * smaller or larger. Android's own font-size setting still applies on top.
+ * Text size (owner, 2026-12-05; reworked 2026-12-17). One setting, stored as `appSize`,
+ * that makes the text larger or smaller. Station cards follow it more gently, so a larger
+ * text size still shows several stations per row. The phone's own font-size setting
+ * applies on top, up to `MAX_COMBINED_TEXT_SCALE` (see `textScaleFor`).
  */
 export type AppSize = 'small' | 'default' | 'large' | 'xlarge';
 
 export const APP_SIZES: AppSize[] = ['small', 'default', 'large', 'xlarge'];
 
-export const APP_SIZE_SCALE: Record<AppSize, number> = {
+/** How much text grows at each step. */
+export const APP_TEXT_SCALE: Record<AppSize, number> = {
   small: 0.9,
   default: 1,
   large: 1.15,
   xlarge: 1.3,
+};
+
+/** How much station cards and artwork grow at each step: about half as much as text. */
+export const APP_CARD_SCALE: Record<AppSize, number> = {
+  small: 0.95,
+  default: 1,
+  large: 1.08,
+  xlarge: 1.15,
 };
 
 export const APP_SIZE_LABEL: Record<AppSize, string> = {
@@ -76,6 +87,25 @@ export const APP_SIZE_LABEL: Record<AppSize, string> = {
   large: 'Large',
   xlarge: 'Extra large',
 };
+
+/**
+ * The phone's own font size times Tunofy's text size never goes past this (owner,
+ * 2026-12-17), so buttons and labels stay on screen. Tunofy never shrinks text below what
+ * the phone itself asks for; it only stops adding to it.
+ */
+export const MAX_COMBINED_TEXT_SCALE = 2;
+
+/**
+ * Tunofy's own text factor for a chosen size, given the phone's font scale (1 = normal).
+ * Smaller-than-default choices always apply; larger ones are trimmed so the combined size
+ * stays within `MAX_COMBINED_TEXT_SCALE`, but never below the default.
+ */
+export function textScaleFor(appSize: AppSize, systemFontScale = 1): number {
+  const chosen = APP_TEXT_SCALE[appSize] ?? 1;
+  if (chosen <= 1) return chosen;
+  const room = MAX_COMBINED_TEXT_SCALE / Math.max(systemFontScale || 1, 1);
+  return Math.max(1, Math.min(chosen, room));
+}
 
 /** A size in points, scaled for the chosen app size and rounded to whole points. */
 export const scaleSize = (value: number, scale: number): number => Math.round(value * scale);

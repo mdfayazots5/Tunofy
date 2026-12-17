@@ -7,11 +7,11 @@ interface SegmentedControlProps<T extends string> {
   options: { id: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  /** Read by screen readers before each option, e.g. "App size". */
+  /** Read by screen readers before each option, e.g. "App theme". */
   accessibilityLabel?: string;
 }
 
-/** A row of options where exactly one is selected (Theme, App size). */
+/** A row of options where exactly one is selected (e.g. Theme). */
 export function SegmentedControl<T extends string>({
   options,
   value,

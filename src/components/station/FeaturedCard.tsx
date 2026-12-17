@@ -21,7 +21,7 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ banner, onPress }) =
 
   return (
     <TouchableOpacity
-      style={[styles.container, { height: sz(168), backgroundColor: colors.brand.primary }]}
+      style={[styles.container, { minHeight: sz(168), backgroundColor: colors.brand.primary }]}
       onPress={() => onPress?.(banner)}
       activeOpacity={0.9}
     >

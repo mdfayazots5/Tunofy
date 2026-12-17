@@ -56,10 +56,13 @@ export interface Theme {
   typography: Typography;
   shadows: Shadows;
   isDark: boolean;
-  /** The user's app size, and its factor (1 = default). */
+  /** The user's text size step. */
   appSize: AppSize;
+  /** Text factor for that step (1 = default), already capped against the phone's font size. */
   scale: number;
-  /** Scales a size in points (text or card) for the app size, rounded. */
+  /** Station card and artwork factor for that step; grows about half as much as text. */
+  cardScale: number;
+  /** Scales a card or artwork size in points for the text size step, rounded. */
   sz: (value: number) => number;
 }
 

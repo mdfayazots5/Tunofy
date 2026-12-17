@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, useWindowDimensions } from 'react-native';
 import { useThemeStore } from '@store/useThemeStore';
 import {
-  APP_SIZE_SCALE,
+  APP_CARD_SCALE,
+  APP_TEXT_SCALE,
   borderRadius,
   darkColors,
   lightColors,
@@ -10,6 +11,7 @@ import {
   scaleTypography,
   shadows,
   spacing,
+  textScaleFor,
   typography,
 } from './tokens';
 import { Theme } from './types';
@@ -20,7 +22,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const systemColorScheme = useColorScheme();
   const { mode, appSize: savedAppSize } = useThemeStore();
   // An unknown saved value (e.g. from a future version) falls back to the default size.
-  const appSize = APP_SIZE_SCALE[savedAppSize] ? savedAppSize : 'default';
+  const appSize = APP_TEXT_SCALE[savedAppSize] ? savedAppSize : 'default';
+  // The phone's own font size (1 on the website); text is capped against it.
+  const { fontScale } = useWindowDimensions();
 
   const isDark = useMemo(() => {
     if (mode === 'system') return systemColorScheme === 'dark';
@@ -28,7 +32,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [mode, systemColorScheme]);
 
   const theme: Theme = useMemo(() => {
-    const scale = APP_SIZE_SCALE[appSize];
+    const scale = textScaleFor(appSize, fontScale);
+    const cardScale = APP_CARD_SCALE[appSize];
     return {
       colors: isDark ? darkColors : lightColors,
       spacing,
@@ -38,9 +43,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isDark,
       appSize,
       scale,
-      sz: (value: number) => scaleSize(value, scale),
+      cardScale,
+      sz: (value: number) => scaleSize(value, cardScale),
     };
-  }, [isDark, appSize]);
+  }, [isDark, appSize, fontScale]);
 
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 };

@@ -606,19 +606,63 @@ test('playing while offline fails at once with an offline error and opens no str
   h.controls.stop();
 });
 
-// --- App size --------------------------------------------------------------------------
+// --- Text size (stored as appSize) -----------------------------------------------------
 
-test('app size scales every font size and nothing else, and default changes nothing', () => {
+test('text size scales every font size and nothing else, and default changes nothing', () => {
   const tokens = load('src/theme/tokens.ts');
-  const { typography, scaleTypography, scaleStyleFonts, scaleSize, APP_SIZE_SCALE } = tokens;
+  const { typography, scaleTypography, scaleStyleFonts, scaleSize, APP_TEXT_SCALE } = tokens;
   assert.equal(scaleTypography(typography, 1), typography);
-  const large = scaleTypography(typography, APP_SIZE_SCALE.xlarge);
+  const large = scaleTypography(typography, APP_TEXT_SCALE.xlarge);
   assert.equal(large.size.md, Math.round(16 * 1.3));
   assert.equal(large.body.small.size, Math.round(12 * 1.3));
   assert.equal(large.heading.large.weight, typography.heading.large.weight);
-  assert.equal(scaleSize(136, APP_SIZE_SCALE.small), Math.round(136 * 0.9));
+  assert.equal(scaleSize(136, APP_TEXT_SCALE.small), Math.round(136 * 0.9));
   const styles = scaleStyleFonts({ a: { fontSize: 10, lineHeight: 20, width: 50 } }, 1.5);
   assert.deepEqual({ ...styles.a }, { fontSize: 15, lineHeight: 30, width: 50 });
+});
+
+test('station cards grow with text size, but about half as much as the text', () => {
+  const { APP_SIZES, APP_TEXT_SCALE, APP_CARD_SCALE } = load('src/theme/tokens.ts');
+  assert.equal(APP_CARD_SCALE.default, 1);
+  for (const size of APP_SIZES) {
+    const text = APP_TEXT_SCALE[size] - 1;
+    const card = APP_CARD_SCALE[size] - 1;
+    assert.equal(Math.sign(card), Math.sign(text), size);
+    assert.ok(Math.abs(card) <= Math.abs(text), size);
+  }
+  assert.ok(APP_CARD_SCALE.xlarge <= 1.15);
+});
+
+test("the phone's font size and Tunofy's text size together stop at 2x", () => {
+  const { textScaleFor, MAX_COMBINED_TEXT_SCALE } = load('src/theme/tokens.ts');
+  assert.equal(MAX_COMBINED_TEXT_SCALE, 2);
+  // Normal phone font: every step applies as chosen.
+  assert.equal(textScaleFor('xlarge', 1), 1.3);
+  assert.equal(textScaleFor('small', 1), 0.9);
+  // Phone already large: X-Large is trimmed so the product is 2.
+  assert.equal(textScaleFor('xlarge', 1.6), 1.25);
+  assert.equal(1.6 * textScaleFor('xlarge', 1.6), 2);
+  // Phone at or past 2x: Tunofy adds nothing, but never shrinks below default.
+  assert.equal(textScaleFor('xlarge', 2), 1);
+  assert.equal(textScaleFor('large', 3), 1);
+  // Smaller-than-default always applies; unknown phone value counts as normal.
+  assert.equal(textScaleFor('small', 2.5), 0.9);
+  assert.equal(textScaleFor('large', 0), 1.15);
+});
+
+test('search tile labels shrink a long word to fit instead of breaking it', () => {
+  const { fitFontSize } = load('src/utils/textFit.ts');
+  // Plenty of room: the preferred size.
+  assert.equal(fitFontSize('Pop', 120, 22, 13), 22);
+  // "Languages" (9 letters) in 98 points cannot stay at 22.
+  const size = fitFontSize('Languages', 98, 22, 13);
+  assert.ok(size < 22 && size >= 13, String(size));
+  assert.ok(9 * 0.64 * size <= 98);
+  // Several words: only the longest has to fit on one line.
+  assert.equal(fitFontSize('Hip Hop', 98, 22, 13), 22);
+  // Never below the minimum; unknown width keeps the preferred size.
+  assert.equal(fitFontSize('Supercalifragilistic', 60, 22, 13), 13);
+  assert.equal(fitFontSize('Languages', 0, 22, 13), 22);
 });
 
 // --- Website (installable on iPhone, owner 2026-12-17) ----------------------------------

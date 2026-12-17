@@ -111,9 +111,13 @@ const styles = StyleSheet.create({
   },
   searchIcon: {
     marginRight: spacing.sm,
+    // On the web the icon is a plain SVG, which would otherwise shrink to nothing when a
+    // large text size widens the field.
+    flexShrink: 0,
   },
   input: {
     flex: 1,
+    minWidth: 0,
     height: '100%',
     paddingVertical: 0,
   },

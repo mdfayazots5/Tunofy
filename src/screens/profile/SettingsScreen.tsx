@@ -5,24 +5,13 @@ import { GlassScreen } from '../../components/layout/GlassScreen';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { BackButton } from '../../components/common/BackButton';
 import { useTheme } from '../../theme/ThemeProvider';
-import {
-  APP_SIZES,
-  APP_SIZE_LABEL,
-  AppSize,
-  spacing,
-  borderRadius,
-  shadows,
-} from '../../theme/tokens';
+import { spacing, borderRadius, shadows } from '../../theme/tokens';
 import { useThemeStore } from '../../store/useThemeStore';
 import { SettingsItemRow } from '../../components/profile/SettingsItemRow';
 import { ThemeSegmentedControl } from '../../components/profile/ThemeSegmentedControl';
-import { SegmentedControl } from '../../components/common/SegmentedControl';
+import { TextSizePicker } from '../../components/profile/TextSizePicker';
 import { StationLogo } from '../../components/station/StationLogo';
 
-const APP_SIZE_OPTIONS: { id: AppSize; label: string }[] = APP_SIZES.map((id) => ({
-  id,
-  label: id === 'xlarge' ? 'X-Large' : APP_SIZE_LABEL[id],
-}));
 import { ABOUT_CONTENT } from '../../constants/staticContent';
 
 export const SettingsScreen: React.FC = () => {
@@ -56,65 +45,86 @@ export const SettingsScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         {renderSection(
-          'Appearance',
-          <View style={styles.themeContainer}>
-            <Text
-              style={[
-                styles.themeLabel,
-                { color: colors.text.primary, fontSize: typography.body.medium.size },
-              ]}
-            >
-              App Theme
-            </Text>
-            <ThemeSegmentedControl value={mode} onChange={setMode} />
-          </View>,
-        )}
-
-        {renderSection(
-          'App size',
-          <View style={styles.themeContainer}>
-            <Text
-              style={[
-                styles.themeLabel,
-                { color: colors.text.primary, fontSize: typography.body.medium.size },
-              ]}
-            >
-              Text and station cards
-            </Text>
-            <SegmentedControl
-              options={APP_SIZE_OPTIONS}
-              value={appSize}
-              onChange={setAppSize}
-              accessibilityLabel="App size"
-            />
-            {/* Live preview: the same card and text sizes the app will use. */}
-            <View style={styles.preview}>
-              <StationLogo
-                uri=""
-                name="Tunofy Radio"
-                style={[styles.previewLogo, { width: sz(64), height: sz(64) }]}
-                letterSize={sz(26)}
-              />
-              <View style={styles.previewText}>
+          'Display',
+          <>
+            <View style={styles.block}>
+              <Text
+                style={[
+                  styles.label,
+                  { color: colors.text.primary, fontSize: typography.body.medium.size },
+                ]}
+              >
+                Text size
+              </Text>
+              <Text
+                style={[
+                  styles.hint,
+                  { color: colors.text.secondary, fontSize: typography.body.small.size },
+                ]}
+              >
+                Makes text easier to read. Station cards grow a little too.
+              </Text>
+              <TextSizePicker value={appSize} onChange={setAppSize} />
+              {/* Live preview: the same text and card sizes the app will use. */}
+              <View
+                style={[styles.preview, { borderColor: colors.border.main }]}
+                accessibilityLabel="Preview"
+              >
+                <View style={styles.previewRow}>
+                  <StationLogo
+                    uri=""
+                    name="Tunofy Radio"
+                    style={[styles.previewLogo, { width: sz(56), height: sz(56) }]}
+                    letterSize={sz(24)}
+                  />
+                  <View style={styles.previewText}>
+                    <Text
+                      style={{
+                        color: colors.text.primary,
+                        fontSize: typography.body.large.size,
+                        fontWeight: '700',
+                      }}
+                      numberOfLines={1}
+                    >
+                      Tunofy Radio
+                    </Text>
+                    <Text
+                      style={{
+                        color: colors.text.secondary,
+                        fontSize: typography.body.medium.size,
+                      }}
+                      numberOfLines={1}
+                    >
+                      Telugu Music • India
+                    </Text>
+                  </View>
+                </View>
                 <Text
-                  style={{
-                    color: colors.text.primary,
-                    fontSize: typography.body.large.size,
-                    fontWeight: '700',
-                  }}
-                  numberOfLines={1}
+                  style={[
+                    styles.previewBody,
+                    {
+                      color: colors.text.secondary,
+                      fontSize: typography.body.medium.size,
+                      lineHeight: Math.round(typography.body.medium.size * 1.4),
+                    },
+                  ]}
                 >
-                  Tunofy Radio
-                </Text>
-                <Text
-                  style={{ color: colors.text.secondary, fontSize: typography.body.medium.size }}
-                  numberOfLines={1}
-                >
-                  Telugu Music • India
+                  Live radio from around the world, in your language.
                 </Text>
               </View>
             </View>
-          </View>,
+            <View style={[styles.block, styles.divided, { borderTopColor: colors.border.main }]}>
+              <Text
+                style={[
+                  styles.label,
+                  { color: colors.text.primary, fontSize: typography.body.medium.size },
+                ]}
+              >
+                App Theme
+              </Text>
+              <ThemeSegmentedControl value={mode} onChange={setMode} />
+            </View>
+          </>,
         )}
 
         {renderSection(
@@ -142,17 +152,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     ...shadows.sm,
   },
-  themeContainer: {
+  block: {
     paddingVertical: spacing.lg,
   },
-  themeLabel: {
+  divided: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  label: {
     fontWeight: '600',
+    marginBottom: spacing.xs,
+  },
+  hint: {
     marginBottom: spacing.md,
   },
   preview: {
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  previewRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.lg,
+  },
+  previewBody: {
+    marginTop: spacing.sm,
   },
   previewLogo: {
     borderRadius: borderRadius.md,
