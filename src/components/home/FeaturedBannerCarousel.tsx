@@ -24,7 +24,10 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
   data,
   onPress,
 }) => {
-  const { width } = useWindowDimensions();
+  // The carousel's own width, not the window's: on tablets and computers the screen is
+  // narrower than the window (side rail, centred content). The window is the first guess.
+  const window = useWindowDimensions();
+  const [width, setWidth] = useState(window.width);
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
@@ -83,7 +86,13 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
   );
 
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      onLayout={(event) => {
+        const measured = Math.round(event.nativeEvent.layout.width);
+        if (measured > 0 && measured !== width) setWidth(measured);
+      }}
+    >
       <FlatList
         data={data}
         renderItem={renderItem}

@@ -12,12 +12,14 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { LayoutGrid, List } from 'lucide-react-native';
 import { GlassScreen } from '../../components/layout/GlassScreen';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { useLayout } from '../../hooks/useLayout';
 import { BackButton } from '../../components/common/BackButton';
 import { IconButton } from '../../components/common/IconButton';
 
 export const ExploreCountriesScreen = ({ navigation }: any) => {
   const { colors, typography } = useTheme();
   const chrome = useChromeInsets();
+  const { gridColumns } = useLayout();
   const [query, setQuery] = useState('');
   const source = useAsync(() => getCountries(), []);
   const all = source.data;
@@ -51,7 +53,12 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
   };
 
   const renderItem = ({ item }: { item: any }) => (
-    <CountryCard country={item} variant={viewMode} onPress={handleCountryPress} />
+    <CountryCard
+      country={item}
+      variant={viewMode}
+      columns={gridColumns}
+      onPress={handleCountryPress}
+    />
   );
 
   const listPadding = { paddingTop: chrome.top, paddingBottom: chrome.bottom };
@@ -105,8 +112,8 @@ export const ExploreCountriesScreen = ({ navigation }: any) => {
         <FlatList
           data={filteredCountries}
           renderItem={renderItem}
-          numColumns={2}
-          key="grid"
+          numColumns={gridColumns}
+          key={`grid-${gridColumns}`}
           keyExtractor={(item) => item.id}
           contentContainerStyle={[styles.listContent, listPadding]}
           ListHeaderComponent={listHeader}

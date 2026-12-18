@@ -5,7 +5,7 @@
 > question. If the code and this file disagree, **fix the code to match this file, or
 > update this file deliberately — never let them silently diverge.**
 
-_Last confirmed with the product owner: 2026-12-17 (scope = **radio only**, **Android and
+_Last confirmed with the product owner: 2026-12-18 (scope = **radio only**, **Android and
 iPhone app plus an installable website for iPhone**, stations from the **Radio Browser API**, **no login in version 1**,
 favorites and history **saved on the device**, **first-launch details form**, **no Alerts
 tab**, **no Feedback or Contact screens**)._
@@ -157,13 +157,16 @@ from the curated station shown on the first page.
   (pages network-first, hashed app files cache-first), so the installed app opens without
   internet and shows the offline banner, favorites and history. Streams and the station
   directory are never cached.
-- **Desktop** shows the app full width. Since 2026-12-17 every screen sizes itself from the
-  live window size, which a tablet/desktop layout needs; that layout itself is deferred
-  until after this release (owner, 2026-12-17).
 - **Player:** one station at a time (the browser would otherwise pre-download the next
   live stream). Lock-screen play/pause, next and previous use the browser's media
   controls. iOS may pause audio when a Home Screen web app has been in the background for
   a long time; that is an iOS limit.
+- **Media notification** (checked 2026-12-18 from the owner's Android screenshot): the
+  notification shows no seek bar and no time (live radio has neither; it used to show a
+  made-up "00:00 / 04:00"). Play, pause, stop, next and previous there go through the app.
+  Pausing keeps the station loaded, so the notification stays with a Play button that
+  reconnects to the live stream; Stop ends playback and closes the mini player. Genres
+  drop a leading "#" some stations put on their tags ("#freefm" → "Freefm").
 - **No notification permission** and no other permissions on the website.
 - **Hosting:** Netlify, static files only (`netlify.toml`): no functions, no backend, no
   keys. The Privacy Policy names Netlify, which sees visitors' IP addresses.
@@ -287,7 +290,23 @@ from the curated station shown on the first page.
 - The station that is playing shows small moving sound bars on its card and row (owner,
   2026-12-17); they stand still when the device asks for reduced motion.
 - The Full Player always fits the screen: the artwork shrinks to leave room for the title,
-  status and controls (favourite and share sit at the ends of the control row).
+  status and controls. The control row is previous, play/pause and next only;
+  **favourite and share are in the ⋮ menu** at the top right (owner, 2026-12-18), above the
+  sleep timer, repeat and the station page.
+
+### Tablet and desktop layout (owner approved, 2026-12-18)
+
+Same app and screens; only the arrangement changes with the window width
+(`src/hooks/useLayout.ts`, sizes in `src/constants/layout.ts`):
+
+| Window width | Layout |
+| --- | --- |
+| Under 600 (phones) | As before: bottom tab bar, two-column grids. |
+| 600–899 (tablets in portrait) | Bottom tab bar as a centred capsule (max 480 wide), mini player max 640 wide, three-column grids, bigger player artwork. |
+| 900 and up (landscape tablets, computers) | The tabs move to a **rail on the left**; screens sit beside it and stop growing at 1200 wide (centred); mini player centred at the bottom; four-column grids; the Full Player puts the artwork on the left and the station and controls on the right; the ⋮ menu is a centred sheet. |
+
+Onboarding and the details form are a centred column on wide windows. The phone app uses
+the same rules, so Android tablets get this layout too.
 - Starting a station adds it to the listening history and tells the station directory it
   was played (the directory asks every app to do this).
 
@@ -330,7 +349,6 @@ from the curated station shown on the first page.
 
 | Question | Notes |
 | --- | --- |
-| Tablet and desktop layout | Deferred by the owner on 2026-12-17 until after the UI-audit fixes ship. Ask before building it. |
 | Recent searches | The owner decided against them earlier; asked again 2026-12-17 and not approved. Do not add without asking. |
 
 **Settled, for reference:** no backend and no cloud storage (such as Cloudflare R2) in

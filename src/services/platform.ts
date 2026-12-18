@@ -35,10 +35,24 @@ export const isOnline = (): Promise<boolean> =>
     .catch(() => true);
 
 /**
- * Connects next and previous outside the app to `onSkip`. On the phone the audio
- * library's playlist handles them itself, so there is nothing to do.
+ * Whether a paused station stays loaded (see `platform.web.ts`). On the phone pausing
+ * drops the connection and the player, as before.
  */
-export function bindExternalSkip(_onSkip: (direction: 1 | -1) => void): void {
+export const KEEPS_PAUSED_PLAYER = false;
+
+/** What the buttons outside the app do (notification panel, lock screen). */
+export interface ExternalControls {
+  play: () => void;
+  pause: () => void;
+  stop: () => void;
+  skip: (direction: 1 | -1) => void;
+}
+
+/**
+ * Connects the buttons outside the app to it. On the phone the audio library's playlist
+ * handles them itself and reports back through its status events, so there is nothing to do.
+ */
+export function bindExternalControls(_controls: ExternalControls): void {
   // Handled natively by the playlist player.
 }
 

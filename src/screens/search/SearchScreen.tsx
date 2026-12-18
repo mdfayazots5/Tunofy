@@ -50,6 +50,7 @@ import { GENRES } from '../../constants/catalog';
 import { GlassScreen } from '../../components/layout/GlassScreen';
 import { GlassSurface } from '../../components/common/GlassSurface';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { useLayout } from '../../hooks/useLayout';
 import { HD_MIN_BITRATE } from '../../utils/stationQuality';
 import { hasStationFilters } from '../../utils/searchFilters';
 import { useScaledStyles } from '../../hooks/useScaledStyles';
@@ -83,6 +84,7 @@ export const SearchScreen = ({ navigation }: any) => {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const chrome = useChromeInsets();
+  const { gridColumns } = useLayout();
   // The glass search header grows when filters are shown, so its height is measured.
   const [headerHeight, setHeaderHeight] = useState(insets.top + 112);
   const [query, setQuery] = useState('');
@@ -192,7 +194,9 @@ export const SearchScreen = ({ navigation }: any) => {
     })),
   ];
   const tileRows: (typeof tiles)[] = [];
-  for (let i = 0; i < tiles.length; i += 2) tileRows.push(tiles.slice(i, i + 2));
+  for (let i = 0; i < tiles.length; i += gridColumns) {
+    tileRows.push(tiles.slice(i, i + gridColumns));
+  }
 
   const renderPreSearch = () => (
     <ScrollView
@@ -219,7 +223,9 @@ export const SearchScreen = ({ navigation }: any) => {
               onPress={tile.onPress}
             />
           ))}
-          {row.length === 1 && <View style={styles.tileSpacer} />}
+          {Array.from({ length: gridColumns - row.length }, (_, i) => (
+            <View key={`spacer-${i}`} style={styles.tileSpacer} />
+          ))}
         </View>
       ))}
     </ScrollView>
@@ -386,8 +392,10 @@ const baseStyles = StyleSheet.create({
     gap: spacing.md,
     marginBottom: spacing.md,
   },
+  // Same padding as a tile, so a short last row keeps the tiles the same width.
   tileSpacer: {
     flex: 1,
+    padding: spacing.md,
   },
   centered: {
     flex: 1,

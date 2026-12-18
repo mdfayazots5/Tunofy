@@ -17,12 +17,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import {
   ChevronDown,
-  Heart,
   MoonStar,
   MoreVertical,
   Play,
   Pause,
-  Share2,
   SkipBack,
   SkipForward,
 } from 'lucide-react-native';
@@ -49,6 +47,15 @@ import { artworkTemplateFor } from '../../constants/artworkTemplates';
 const NON_ARTWORK_HEIGHT = 400;
 const MIN_ARTWORK = 140;
 const MAX_ARTWORK = 320;
+/** Tablets have room for a bigger picture. */
+const MAX_ARTWORK_TABLET = 420;
+/**
+ * From this width (a landscape tablet or a computer) the artwork sits on the left and the
+ * station, status and controls on the right, so nothing has to shrink to fit the height.
+ */
+const SIDE_BY_SIDE_WIDTH = 900;
+/** Header and padding above and below the artwork when it sits beside the controls. */
+const SIDE_BY_SIDE_CHROME = 180;
 /** Pull the sheet down further than this, or flick it, and it closes. */
 const CLOSE_DISTANCE = 140;
 const CLOSE_VELOCITY = 1.1;
@@ -58,11 +65,22 @@ export const FullPlayerScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, spacing, typography } = useTheme();
   const { width, height } = useWindowDimensions();
+  const sideBySide = width >= SIDE_BY_SIDE_WIDTH;
+  const freeHeight = height - insets.top - insets.bottom;
   const artworkSize = Math.round(
-    Math.max(
-      MIN_ARTWORK,
-      Math.min(width * 0.72, MAX_ARTWORK, height - insets.top - insets.bottom - NON_ARTWORK_HEIGHT),
-    ),
+    sideBySide
+      ? Math.max(
+          MIN_ARTWORK,
+          Math.min(width * 0.4, MAX_ARTWORK_TABLET, freeHeight - SIDE_BY_SIDE_CHROME),
+        )
+      : Math.max(
+          MIN_ARTWORK,
+          Math.min(
+            width * 0.72,
+            width >= 600 ? MAX_ARTWORK_TABLET : MAX_ARTWORK,
+            freeHeight - NON_ARTWORK_HEIGHT,
+          ),
+        ),
   );
 
   const {
@@ -82,6 +100,8 @@ export const FullPlayerScreen: React.FC = () => {
   const isStationFavorite = useFavoritesStore((state) =>
     station ? state.favorites.some((f) => f.id === station.id) : false,
   );
+  // Favourite and share live in the ⋮ menu (owner, 2026-12-18), keeping the controls to
+  // previous, play and next.
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
 
   // The player is a sheet: drag it down to put it away, like the big player in music apps.
@@ -140,10 +160,7 @@ export const FullPlayerScreen: React.FC = () => {
         resizeMode="cover"
         blurRadius={30}
       />
-      <LinearGradient
-        colors={onDark.backdropFade}
-        style={StyleSheet.absoluteFill}
-      />
+      <LinearGradient colors={onDark.backdropFade} style={StyleSheet.absoluteFill} />
 
       <View
         style={[
@@ -155,6 +172,7 @@ export const FullPlayerScreen: React.FC = () => {
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.closeButton}
+          accessibilityRole="button"
           accessibilityLabel="Close player"
         >
           <ChevronDown size={32} color={onDark.text} />
@@ -165,7 +183,7 @@ export const FullPlayerScreen: React.FC = () => {
           style={styles.menuButton}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Sleep timer and more"
+          accessibilityLabel="More options"
         >
           {sleepTimerEndsAt ? (
             <MoonStar size={24} color={colors.brand.primary} />
@@ -187,108 +205,98 @@ export const FullPlayerScreen: React.FC = () => {
           scrollOffset.current = event.nativeEvent.contentOffset.y;
         }}
       >
-        <PlayerArtwork logo={station.logo} name={station.name} size={artworkSize} />
-
-        <View style={[styles.info, { marginTop: spacing.lg, paddingHorizontal: spacing.xl }]}>
-          {/* "LIVE" sits centred above the name (only while sound is actually playing), so a
-              long name that wraps stays centred too. The slot keeps its height either way. */}
-          <View style={styles.liveSlot}>
-            {playbackState === 'playing' && !isBuffering && <LiveBadge />}
-          </View>
-          <Text style={[styles.stationName, { fontSize: typography.size.xl }]} numberOfLines={2}>
-            {station.name}
-          </Text>
-          {meta !== '' && (
-            <Text style={[styles.stationMeta, { fontSize: typography.size.md }]} numberOfLines={1}>
-              {meta}
-            </Text>
-          )}
-          <HDBadge station={station} style={styles.hdBadge} />
-        </View>
-
-        <View style={styles.statusContainer}>
-          {playbackState === 'error' ? (
-            <PlayerStatusState
-              type={
-                errorKind === 'offline'
-                  ? 'no-internet'
-                  : errorKind === 'needs-tap'
-                    ? 'needs-tap'
-                    : 'error'
-              }
-              message={error || 'This station is not responding right now.'}
-              onRetry={retry}
-            />
-          ) : isBuffering ? (
-            <View style={styles.buffering}>
-              <ActivityIndicator color={colors.brand.primary} size="large" />
+        <View style={sideBySide ? styles.sideBySide : styles.stacked}>
+          <PlayerArtwork logo={station.logo} name={station.name} size={artworkSize} />
+          <View style={sideBySide ? styles.detailsBeside : styles.detailsBelow}>
+            <View style={[styles.info, { marginTop: spacing.lg, paddingHorizontal: spacing.xl }]}>
+              {/* "LIVE" sits centred above the name (only while sound is actually playing), so a
+                  long name that wraps stays centred too. The slot keeps its height either way. */}
+              <View style={styles.liveSlot}>
+                {playbackState === 'playing' && !isBuffering && <LiveBadge />}
+              </View>
               <Text
-                style={[styles.statusText, { color: colors.brand.primary, marginTop: spacing.sm }]}
+                style={[styles.stationName, { fontSize: typography.size.xl }]}
+                numberOfLines={2}
               >
-                Connecting...
+                {station.name}
               </Text>
+              {meta !== '' && (
+                <Text
+                  style={[styles.stationMeta, { fontSize: typography.size.md }]}
+                  numberOfLines={1}
+                >
+                  {meta}
+                </Text>
+              )}
+              <HDBadge station={station} style={styles.hdBadge} />
             </View>
-          ) : null}
-        </View>
 
-        {/* Favourite and share sit on the ends of the control row, so the whole player fits
-            on one screen. */}
-        <View style={[styles.controls, { gap: spacing.lg }]}>
-          <TouchableOpacity
-            onPress={() => toggleFavorite(station)}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={isStationFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          >
-            <Heart
-              size={26}
-              color={isStationFavorite ? colors.error : onDark.text}
-              fill={isStationFavorite ? colors.error : 'transparent'}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={previous}
-            disabled={!canPrevious}
-            hitSlop={12}
-            style={!canPrevious && styles.disabled}
-            accessibilityRole="button"
-            accessibilityLabel="Previous station"
-          >
-            <SkipBack size={34} color={onDark.text} fill={onDark.text} />
-          </TouchableOpacity>
+            <View style={styles.statusContainer}>
+              {playbackState === 'error' ? (
+                <PlayerStatusState
+                  type={
+                    errorKind === 'offline'
+                      ? 'no-internet'
+                      : errorKind === 'needs-tap'
+                        ? 'needs-tap'
+                        : 'error'
+                  }
+                  message={error || 'This station is not responding right now.'}
+                  onRetry={retry}
+                />
+              ) : isBuffering ? (
+                <View style={styles.buffering}>
+                  <ActivityIndicator color={colors.brand.primary} size="large" />
+                  <Text
+                    style={[
+                      styles.statusText,
+                      { color: colors.brand.primary, marginTop: spacing.sm },
+                    ]}
+                  >
+                    Connecting...
+                  </Text>
+                </View>
+              ) : null}
+            </View>
 
-          <PlayerControlButton
-            primary
-            size={80}
-            accessibilityLabel={isActive ? 'Pause' : 'Play'}
-            icon={
-              isActive ? (
-                <Pause size={40} color={onDark.text} fill={onDark.text} />
-              ) : (
-                <Play size={40} color={onDark.text} fill={onDark.text} />
-              )
-            }
-            onPress={togglePlayPause}
-          />
+            <View style={[styles.controls, { gap: spacing.xl }]}>
+              <TouchableOpacity
+                onPress={previous}
+                disabled={!canPrevious}
+                hitSlop={12}
+                style={!canPrevious && styles.disabled}
+                accessibilityRole="button"
+                accessibilityLabel="Previous station"
+              >
+                <SkipBack size={34} color={onDark.text} fill={onDark.text} />
+              </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={next}
-            disabled={!canNext}
-            hitSlop={12}
-            style={!canNext && styles.disabled}
-            accessibilityRole="button"
-            accessibilityLabel="Next station"
-          >
-            <SkipForward size={34} color={onDark.text} fill={onDark.text} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => shareStation(station)}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Share station"
-          >
-            <Share2 size={26} color={onDark.text} />
-          </TouchableOpacity>
+              <PlayerControlButton
+                primary
+                size={80}
+                accessibilityLabel={isActive ? 'Pause' : 'Play'}
+                icon={
+                  isActive ? (
+                    <Pause size={40} color={onDark.text} fill={onDark.text} />
+                  ) : (
+                    <Play size={40} color={onDark.text} fill={onDark.text} />
+                  )
+                }
+                onPress={togglePlayPause}
+              />
+
+              <TouchableOpacity
+                onPress={next}
+                disabled={!canNext}
+                hitSlop={12}
+                style={!canNext && styles.disabled}
+                accessibilityRole="button"
+                accessibilityLabel="Next station"
+              >
+                <SkipForward size={34} color={onDark.text} fill={onDark.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       </ScrollView>
 
@@ -301,6 +309,8 @@ export const FullPlayerScreen: React.FC = () => {
         onSetRepeatStations={setRepeatStations}
         onOpenStationPage={() => openStationPage(station.id)}
         onShare={() => shareStation(station)}
+        isFavorite={isStationFavorite}
+        onToggleFavorite={() => toggleFavorite(station)}
       />
     </Animated.View>
   );
@@ -366,6 +376,28 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  stacked: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  sideBySide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    maxWidth: 1100,
+    gap: 56,
+    paddingHorizontal: 32,
+  },
+  detailsBelow: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  detailsBeside: {
+    flex: 1,
+    maxWidth: 460,
+    alignItems: 'center',
   },
   info: {
     alignItems: 'center',

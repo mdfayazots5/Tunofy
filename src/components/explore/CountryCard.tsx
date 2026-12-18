@@ -10,16 +10,23 @@ interface CountryCardProps {
   country: ExploreCountry;
   onPress?: (country: ExploreCountry) => void;
   variant?: 'grid' | 'list';
+  /** How many cards share a grid row (more on tablets and computers). */
+  columns?: number;
 }
 
-export const CountryCard: React.FC<CountryCardProps> = ({ country, onPress, variant = 'grid' }) => {
+export const CountryCard: React.FC<CountryCardProps> = ({
+  country,
+  onPress,
+  variant = 'grid',
+  columns = 2,
+}) => {
   const styles = useScaledStyles(baseStyles);
   const { colors, typography } = useTheme();
 
   // A grid card sits in a half-width cell, so a last card on its own keeps the same size
   // instead of stretching across the row.
   return (
-    <View style={variant === 'grid' ? CELL : undefined}>
+    <View style={variant === 'grid' ? [CELL, { width: `${100 / columns}%` }] : undefined}>
       <TouchableOpacity
         accessibilityRole="button"
         style={[
@@ -57,7 +64,7 @@ export const CountryCard: React.FC<CountryCardProps> = ({ country, onPress, vari
   );
 };
 
-const CELL = { width: '50%', padding: spacing.xs } as const;
+const CELL = { padding: spacing.xs } as const;
 
 const baseStyles = StyleSheet.create({
   container: {

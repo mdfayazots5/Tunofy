@@ -26,6 +26,10 @@ export const YourDetailsScreen: React.FC = () => {
           paddingTop: insets.top + spacing.xl,
           paddingBottom: insets.bottom + spacing.xl,
           paddingHorizontal: spacing.lg,
+          // A form column, not a full-width stretch, on tablets and computers.
+          width: '100%',
+          maxWidth: 560,
+          alignSelf: 'center',
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

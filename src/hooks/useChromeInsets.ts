@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from '../theme/tokens';
 import { usePlayerStore } from '../store/usePlayerStore';
+import { useLayout } from './useLayout';
 import {
   HEADER_HEIGHT,
   MINI_PLAYER_HEIGHT,
@@ -12,14 +13,17 @@ import {
 /**
  * How much room the floating glass takes at the top and bottom of a screen inside the tabs.
  * Content scrolls behind the header, tab bar and mini player, so scroll views add these as
- * padding to keep their first and last items clear.
+ * padding to keep their first and last items clear. With the side rail (wide windows) there
+ * is no bar at the bottom, and the mini player sits on the bottom edge.
  */
 export function useChromeInsets() {
   const insets = useSafeAreaInsets();
+  const { hasSideRail } = useLayout();
   const hasStation = usePlayerStore((state) => state.currentStation !== null);
 
   const tabBarBottom = tabBarBottomOffset(insets.bottom);
-  const miniPlayerBottom = tabBarBottom + TAB_BAR_HEIGHT + MINI_PLAYER_MARGIN;
+  const bottomBarHeight = hasSideRail ? 0 : TAB_BAR_HEIGHT + MINI_PLAYER_MARGIN;
+  const miniPlayerBottom = tabBarBottom + bottomBarHeight;
 
   return {
     /** Status bar only — for screens whose header is transparent. */
@@ -29,7 +33,7 @@ export function useChromeInsets() {
     /** Tab bar, plus the mini player while a station is loaded. */
     bottom:
       tabBarBottom +
-      TAB_BAR_HEIGHT +
+      (hasSideRail ? 0 : TAB_BAR_HEIGHT) +
       spacing.md +
       (hasStation ? MINI_PLAYER_HEIGHT + MINI_PLAYER_MARGIN : 0),
     tabBarBottom,

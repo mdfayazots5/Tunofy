@@ -18,11 +18,12 @@ import { MiniPlayerControls } from './MiniPlayerControls';
 import { GlassSurface } from '../common/GlassSurface';
 import {
   MINI_PLAYER_HEIGHT,
-  MINI_PLAYER_MARGIN,
-  TAB_BAR_HEIGHT,
+  MINI_PLAYER_MAX_WIDTH,
+  RAIL_SPACE,
   TAB_BAR_SIDE_MARGIN,
-  tabBarBottomOffset,
 } from '../../constants/layout';
+import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { useLayout } from '../../hooks/useLayout';
 
 const HIDDEN_MINI_PLAYER_ROUTES = new Set<string>([
   RootRoutes.SPLASH,
@@ -35,6 +36,8 @@ const HIDDEN_MINI_PLAYER_ROUTES = new Set<string>([
 export const MiniPlayer: React.FC = () => {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
+  const { miniPlayerBottom } = useChromeInsets();
+  const { hasSideRail } = useLayout();
   const { currentStation, playbackState } = usePlayerStore();
   const canNext = usePlayerStore((state) => stationInDirection(state, 1) !== null);
   const canPrevious = usePlayerStore((state) => stationInDirection(state, -1) !== null);
@@ -60,54 +63,57 @@ export const MiniPlayer: React.FC = () => {
 
   if (!currentStation) return null;
 
-  const bottom = tabBarBottomOffset(insets.bottom) + TAB_BAR_HEIGHT + MINI_PLAYER_MARGIN;
+  // Above the bottom tab bar on phones and tablets; beside the rail on wide windows.
+  const left = insets.left + (hasSideRail ? RAIL_SPACE : TAB_BAR_SIDE_MARGIN);
 
   return (
     <Animated.View
-      style={[styles.container, { bottom }, animatedStyle]}
+      style={[styles.container, { bottom: miniPlayerBottom, left }, animatedStyle]}
       pointerEvents={isVisible ? 'auto' : 'none'}
     >
-      <GlassSurface floating style={styles.glass} radius={borderRadius.xl} intensity={70}>
-        <View style={styles.content}>
-          <TouchableOpacity
-            style={styles.leftSection}
-            onPress={openFullPlayer}
-            activeOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityLabel={`Open player for ${currentStation.name}`}
-          >
-            <MiniPlayerArtwork logo={currentStation.logo} name={currentStation.name} />
-            <View style={styles.info}>
-              <Text
-                style={[
-                  styles.name,
-                  { color: colors.text.primary, fontSize: typography.body.medium.size },
-                ]}
-                numberOfLines={1}
-              >
-                {currentStation.name}
-              </Text>
-              <Text
-                style={[
-                  styles.genre,
-                  { color: colors.text.secondary, fontSize: typography.caption.size },
-                ]}
-                numberOfLines={1}
-              >
-                {currentStation.genre}
-              </Text>
-            </View>
-          </TouchableOpacity>
-          <MiniPlayerControls
-            playbackState={playbackState}
-            onPlayPause={togglePlayPause}
-            onNext={next}
-            onPrevious={previous}
-            canNext={canNext}
-            canPrevious={canPrevious}
-          />
-        </View>
-      </GlassSurface>
+      <View style={styles.frame}>
+        <GlassSurface floating style={styles.glass} radius={borderRadius.xl} intensity={70}>
+          <View style={styles.content}>
+            <TouchableOpacity
+              style={styles.leftSection}
+              onPress={openFullPlayer}
+              activeOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel={`Open player for ${currentStation.name}`}
+            >
+              <MiniPlayerArtwork logo={currentStation.logo} name={currentStation.name} />
+              <View style={styles.info}>
+                <Text
+                  style={[
+                    styles.name,
+                    { color: colors.text.primary, fontSize: typography.body.medium.size },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {currentStation.name}
+                </Text>
+                <Text
+                  style={[
+                    styles.genre,
+                    { color: colors.text.secondary, fontSize: typography.caption.size },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {currentStation.genre}
+                </Text>
+              </View>
+            </TouchableOpacity>
+            <MiniPlayerControls
+              playbackState={playbackState}
+              onPlayPause={togglePlayPause}
+              onNext={next}
+              onPrevious={previous}
+              canNext={canNext}
+              canPrevious={canPrevious}
+            />
+          </View>
+        </GlassSurface>
+      </View>
     </Animated.View>
   );
 };
@@ -118,8 +124,15 @@ const styles = StyleSheet.create({
     left: TAB_BAR_SIDE_MARGIN,
     right: TAB_BAR_SIDE_MARGIN,
     height: MINI_PLAYER_HEIGHT,
-    borderRadius: borderRadius.xl,
     zIndex: 1000,
+    alignItems: 'center',
+  },
+  // On tablets and computers the mini player keeps a readable width in the middle.
+  frame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MINI_PLAYER_MAX_WIDTH,
+    borderRadius: borderRadius.xl,
     // A shadow under a see-through view draws a dark box on Android, so iOS only.
     ...(Platform.OS === 'ios' ? shadows.md : null),
   },

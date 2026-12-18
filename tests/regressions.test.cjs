@@ -66,11 +66,15 @@ const nativePlatform = (net = { online: true }) =>
 
 function webPlatform(net = { online: true }) {
   const mediaActions = new Map();
+  const positions = [];
   const navigator = {
     get onLine() {
       return net.online;
     },
-    mediaSession: { setActionHandler: (action, fn) => mediaActions.set(action, fn) },
+    mediaSession: {
+      setActionHandler: (action, fn) => mediaActions.set(action, fn),
+      setPositionState: (...args) => positions.push(args),
+    },
   };
   // A browser audio element whose play() the browser may refuse without a tap.
   class HTMLMediaElement {
@@ -81,12 +85,10 @@ function webPlatform(net = { online: true }) {
     }
   }
   return {
-    module: load(
-      'src/services/platform.web.ts',
-      {},
-      { navigator, HTMLMediaElement, DOMException },
-    ),
+    module: load('src/services/platform.web.ts', {}, { navigator, HTMLMediaElement, DOMException }),
     mediaActions,
+    positions,
+    mediaSession: navigator.mediaSession,
     HTMLMediaElement,
   };
 }
@@ -192,6 +194,7 @@ function audioHarness(
     metadata,
     net,
     mediaActions: platform.mediaActions,
+    platform,
     MediaElement: platform.HTMLMediaElement,
     timeout() {
       for (const [id, timer] of [...timers]) {
@@ -385,7 +388,7 @@ test('every discovery filter can enable results without a station name', () => {
   assert.match(source, /query\.trim\(\)\.length >= MIN_QUERY_LENGTH \|\| isFilterActive/);
 });
 
-function radioHarness({ duplicates = false, failOffset = -1 } = {}) {
+function radioHarness({ duplicates = false, failOffset = -1, tags = 'pop' } = {}) {
   const offsets = [];
   const curated = load('src/constants/curatedStations.ts');
   const rawStation = (i) => ({
@@ -395,7 +398,7 @@ function radioHarness({ duplicates = false, failOffset = -1 } = {}) {
     url_resolved: '',
     homepage: '',
     favicon: '',
-    tags: 'pop',
+    tags,
     country: 'India',
     countrycode: 'IN',
     language: 'telugu',
@@ -794,7 +797,10 @@ test('the install hint shows only in iPhone Safari, never once installed or in t
 test('website: a play the browser refuses without a tap shows "Tap to play" at once', async () => {
   const h = audioHarness(undefined, undefined, { web: true });
   await h.controls.playStation(station('a'));
-  assert.equal(h.store.getState().isBuffering || h.store.getState().playbackState !== 'error', true);
+  assert.equal(
+    h.store.getState().isBuffering || h.store.getState().playbackState !== 'error',
+    true,
+  );
   const media = new h.MediaElement();
   media.refuse = true;
   await media.play().catch(() => undefined);
@@ -814,4 +820,75 @@ test('the region row fails loudly when every directory request fails', async () 
   });
   const regions = load('src/constants/regions.ts');
   await assert.rejects(h.radio.findRegionStations(regions.HYDERABAD_REGION, 24), /directory/);
+});
+
+test('genres drop the hashtag some stations put on their tags', async () => {
+  const h = radioHarness({ tags: '#freefm,#music' });
+  const page = await h.radio.findStationPage({ limit: 30 });
+  assert.equal(page.stations[0].genre, 'Freefm');
+  assert.deepEqual([...page.stations[0].tags], ['freefm', 'music']);
+});
+
+test('website notification: no seek bar, and play, pause and stop go through the app', async () => {
+  const h = audioHarness(undefined, undefined, { web: true });
+  const a = station('A');
+  await h.controls.playStation(a);
+  h.playlists.at(-1).healthy();
+  for (const seek of ['seekto', 'seekforward', 'seekbackward']) {
+    assert.equal(h.mediaActions.get(seek), null);
+  }
+  // Whatever the audio library reports, the browser is told there is no position.
+  h.platform.mediaSession.setPositionState({ duration: 240, position: 0, playbackRate: 1 });
+  assert.equal(
+    h.platform.positions.every((args) => args.length === 0),
+    true,
+  );
+
+  // Pause from the notification keeps the paused player, so the notification stays.
+  h.mediaActions.get('pause')();
+  assert.equal(h.store.getState().playbackState, 'paused');
+  assert.equal(h.playlists.at(-1).destroyed, false);
+  assert.equal(h.playlists.at(-1).playing, false);
+
+  // Play reconnects to the live stream with a fresh player.
+  h.mediaActions.get('play')();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.playlists.length, 2);
+  assert.equal(h.playlists[0].destroyed, true);
+  h.playlists.at(-1).healthy();
+  assert.equal(h.store.getState().playbackState, 'playing');
+
+  h.mediaActions.get('stop')();
+  assert.equal(h.store.getState().currentStation, null);
+  assert.equal(h.playlists.at(-1).destroyed, true);
+});
+
+test('phone: pausing still drops the live connection', async () => {
+  const h = audioHarness();
+  await h.controls.playStation(station('A'));
+  h.playlists.at(-1).healthy();
+  await h.controls.togglePlayPause();
+  assert.equal(h.store.getState().playbackState, 'paused');
+  assert.equal(h.playlists.at(-1).destroyed, true);
+});
+
+test('layout: phones keep the bottom bar, tablets get 3 columns, wide windows a side rail', () => {
+  const layout = load('src/hooks/useLayout.ts', {
+    'react-native': { useWindowDimensions: () => ({ width: 0, height: 0 }) },
+    '../constants/layout': load('src/constants/layout.ts', {
+      '../theme/tokens': { spacing: { md: 16, sm: 8 } },
+    }),
+  });
+  const cases = [
+    [375, 'phone', 2],
+    [599, 'phone', 2],
+    [768, 'tablet', 3],
+    [899, 'tablet', 3],
+    [1024, 'wide', 4],
+    [1440, 'wide', 4],
+  ];
+  for (const [width, size, columns] of cases) {
+    assert.equal(layout.layoutSizeFor(width), size);
+    assert.equal(layout.gridColumnsFor(size), columns);
+  }
 });

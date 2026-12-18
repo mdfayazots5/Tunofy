@@ -190,9 +190,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // Keeps lines a readable length on tablets and computers.
   textContainer: {
     flex: 0.4,
     alignItems: 'center',
+    maxWidth: 560,
   },
   title: {
     fontWeight: 'bold',
@@ -207,6 +209,9 @@ const styles = StyleSheet.create({
   footer: {
     padding: spacing.xl,
     alignItems: 'center',
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   pagination: {
     flexDirection: 'row',

@@ -11,8 +11,9 @@ import { useFavoritesStore } from '../store/useFavoritesStore';
 import { getSimilarStations, reportStationClick } from './radioBrowser';
 import { knownArtworkFor, lockScreenArtworkFor } from './artwork';
 import {
-  bindExternalSkip,
+  bindExternalControls,
   isOnline,
+  KEEPS_PAUSED_PLAYER,
   ONE_STATION_PER_PLAYER,
   watchPlaybackRefusal,
 } from './platform';
@@ -317,8 +318,19 @@ class AudioService {
         showPreviousTrack: true,
         isLiveStream: true,
       });
-      bindExternalSkip((direction) => {
-        if (this.playlist === playlist) this.skip(direction);
+      bindExternalControls({
+        play: () => {
+          if (this.playlist === playlist) this.resume();
+        },
+        pause: () => {
+          if (this.playlist === playlist) this.pause();
+        },
+        stop: () => {
+          if (this.playlist === playlist) this.stop();
+        },
+        skip: (direction) => {
+          if (this.playlist === playlist) this.skip(direction);
+        },
       });
       this.showArtwork(playlist, station);
       playlist.play();
@@ -402,8 +414,18 @@ class AudioService {
     if (!store.currentStation) return;
     this.openRequestId += 1;
     this.wantsToPlay = false;
-    // Radio is live, so pausing drops the connection; resuming reconnects at "now".
-    this.release();
+    // Radio is live, so resuming always reconnects at "now". The phone drops the player at
+    // once; the website keeps it paused so the browser's media notification stays.
+    if (KEEPS_PAUSED_PLAYER && this.playlist) {
+      this.clearConnectTimer();
+      try {
+        this.playlist.pause();
+      } catch {
+        this.release();
+      }
+    } else {
+      this.release();
+    }
     store.setBuffering(false);
     store.setPlaybackState('paused');
   }

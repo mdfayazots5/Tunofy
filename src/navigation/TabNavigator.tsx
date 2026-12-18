@@ -10,11 +10,14 @@ import { FavoritesStack } from './stacks/FavoritesStack';
 import { ProfileStack } from './stacks/ProfileStack';
 import { TabIcon } from '../components/common/TabIcon';
 import { GlassTabBar } from '../components/layout/GlassTabBar';
+import { useLayout } from '../hooks/useLayout';
+import { RAIL_SPACE } from '../constants/layout';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
 export const TabNavigator = () => {
   const { colors } = useTheme();
+  const { hasSideRail } = useLayout();
 
   return (
     <Tab.Navigator
@@ -24,7 +27,11 @@ export const TabNavigator = () => {
       backBehavior="history"
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.surface.main },
+        // On wide windows the tabs are a rail on the left; the screens start beside it.
+        sceneStyle: {
+          backgroundColor: colors.surface.main,
+          paddingLeft: hasSideRail ? RAIL_SPACE : 0,
+        },
       }}
     >
       <Tab.Screen

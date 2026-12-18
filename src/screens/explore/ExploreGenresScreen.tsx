@@ -1,11 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  ScrollView,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, ScrollView } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { AppHeader } from '../../components/layout/AppHeader';
@@ -15,17 +9,17 @@ import { GENRES } from '../../constants/catalog';
 import { AppRoutes } from '../../navigation/navigation.constants';
 import { GlassScreen } from '../../components/layout/GlassScreen';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { useLayout } from '../../hooks/useLayout';
 import { BackButton } from '../../components/common/BackButton';
 
 export const ExploreGenresScreen = ({ navigation }: any) => {
   const { colors, typography } = useTheme();
   const chrome = useChromeInsets();
+  const { gridColumns } = useLayout();
   const [query, setQuery] = useState('');
 
   const filteredGenres = useMemo(() => {
-    return GENRES.filter((g) =>
-      g.name.toLowerCase().includes(query.toLowerCase())
-    );
+    return GENRES.filter((g) => g.name.toLowerCase().includes(query.toLowerCase()));
   }, [query]);
 
   const popularGenres = useMemo(() => GENRES.slice(0, 6), []);
@@ -45,16 +39,21 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: chrome.top, paddingBottom: chrome.bottom }}
       >
-      <SearchBar
-        value={query}
-        onChangeText={setQuery}
-        onClear={() => setQuery('')}
-        showFilter={false}
-        placeholder="Search genres..."
-      />
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          onClear={() => setQuery('')}
+          showFilter={false}
+          placeholder="Search genres..."
+        />
         {!query && (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: colors.text.primary, fontSize: typography.heading.small.size },
+              ]}
+            >
               Popular Genres
             </Text>
             <FlatList
@@ -71,7 +70,12 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
         )}
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text.primary, fontSize: typography.heading.small.size }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: colors.text.primary, fontSize: typography.heading.small.size },
+            ]}
+          >
             All Genres
           </Text>
           <FlatList
@@ -79,7 +83,8 @@ export const ExploreGenresScreen = ({ navigation }: any) => {
             renderItem={({ item }) => (
               <GenreCard genre={item} variant="grid" onPress={handleGenrePress} />
             )}
-            numColumns={2}
+            numColumns={gridColumns}
+            key={gridColumns}
             keyExtractor={(item) => item.id}
             scrollEnabled={false}
             contentContainerStyle={styles.gridList}

@@ -21,18 +21,65 @@ export const isOnline = (): Promise<boolean> =>
   Promise.resolve(typeof navigator === 'undefined' || navigator.onLine !== false);
 
 /**
- * Next and previous on the lock screen and in the browser's media controls. The player
- * holds one station only, so they are routed back to the app, which picks the station.
+ * The website keeps a paused station loaded, so the browser's media notification stays
+ * with its Play button (dropping the player would remove the notification). Play there
+ * reconnects to the live stream, like the in-app Play button.
  */
-export function bindExternalSkip(onSkip: (direction: 1 | -1) => void): void {
+export const KEEPS_PAUSED_PLAYER = true;
+
+/** What the buttons outside the app (notification panel, lock screen, keyboard keys) do. */
+export interface ExternalControls {
+  play: () => void;
+  pause: () => void;
+  stop: () => void;
+  skip: (direction: 1 | -1) => void;
+}
+
+let livePositionOnly = false;
+
+/**
+ * Radio is live: there is no length and nothing to seek. The audio library reports a
+ * length whenever a stream claims one, which showed a made-up "00:00 / 04:00" bar in the
+ * notification. Every position update is turned into "no position" instead.
+ */
+function keepPositionLive(session: MediaSession) {
+  if (livePositionOnly || typeof session.setPositionState !== 'function') return;
+  livePositionOnly = true;
+  const clearPosition = session.setPositionState.bind(session);
+  session.setPositionState = () => clearPosition();
+  try {
+    clearPosition();
+  } catch {
+    // An older browser without position state shows no bar anyway.
+  }
+}
+
+/**
+ * Connects the buttons in the browser's media notification to the app. The audio library
+ * would otherwise play and pause its own player behind the app's back, offer seeking on
+ * a live stream, and skip within a player that holds one station only.
+ */
+export function bindExternalControls(controls: ExternalControls): void {
   const session = typeof navigator === 'undefined' ? undefined : navigator.mediaSession;
   if (!session) return;
-  try {
-    session.setActionHandler('nexttrack', () => onSkip(1));
-    session.setActionHandler('previoustrack', () => onSkip(-1));
-  } catch {
-    // An older browser without these actions keeps the in-app buttons only.
-  }
+  keepPositionLive(session);
+  const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+    ['play', () => controls.play()],
+    ['pause', () => controls.pause()],
+    ['stop', () => controls.stop()],
+    ['nexttrack', () => controls.skip(1)],
+    ['previoustrack', () => controls.skip(-1)],
+    ['seekto', null],
+    ['seekforward', null],
+    ['seekbackward', null],
+  ];
+  handlers.forEach(([action, handler]) => {
+    try {
+      session.setActionHandler(action, handler);
+    } catch {
+      // A browser without this action keeps the in-app buttons only.
+    }
+  });
 }
 
 /**

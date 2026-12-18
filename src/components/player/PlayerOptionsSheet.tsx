@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Info, MoonStar, Repeat, Share2 } from 'lucide-react-native';
+import { Check, Heart, Info, MoonStar, Repeat, Share2 } from 'lucide-react-native';
 import { borderRadius, lightColors, onDark, spacing } from '../../theme/tokens';
 import { useScaledStyles } from '../../hooks/useScaledStyles';
 
@@ -19,14 +19,17 @@ interface PlayerOptionsSheetProps {
   onSetRepeatStations: (repeat: boolean) => void;
   onOpenStationPage: () => void;
   onShare: () => void;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
 }
 
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 /**
- * The menu behind the top-right button of the Full Player: the sleep timer, repeat for
- * stations, the station's page and sharing. The player is always dark, so this sheet is too.
+ * The menu behind the top-right button of the Full Player: favourite and share (moved here
+ * from the control row, owner 2026-12-18), the sleep timer, repeat for stations and the
+ * station's page. The player is always dark, so this sheet is too.
  */
 export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
   visible,
@@ -37,6 +40,8 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
   onSetRepeatStations,
   onOpenStationPage,
   onShare,
+  isFavorite,
+  onToggleFavorite,
 }) => {
   const styles = useScaledStyles(baseStyles);
   const insets = useSafeAreaInsets();
@@ -48,97 +53,132 @@ export const PlayerOptionsSheet: React.FC<PlayerOptionsSheetProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        <View style={styles.grabber} />
+      <View style={styles.screen}>
+        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu" />
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          <View style={styles.grabber} />
 
-        <View style={styles.sectionHeader}>
-          <MoonStar size={18} color={onDark.text} />
-          <Text style={styles.sectionTitle}>Sleep timer</Text>
-        </View>
-        <Text style={styles.hint}>
-          {sleepTimerEndsAt
-            ? `The radio will stop at ${formatTime(sleepTimerEndsAt)}.`
-            : 'Stops the radio by itself after the time you pick.'}
-        </Text>
-
-        <View style={styles.chips}>
-          {TIMER_MINUTES.map((minutes) => (
-            <TouchableOpacity
-              key={minutes}
-              style={styles.chip}
-              onPress={() => choose(minutes)}
-              accessibilityRole="button"
-              accessibilityLabel={`Stop after ${minutes} minutes`}
-            >
-              <Text style={styles.chipText}>{minutes} min</Text>
-            </TouchableOpacity>
-          ))}
           <TouchableOpacity
-            style={[styles.chip, sleepTimerEndsAt === null && styles.chipActive]}
-            onPress={() => choose(null)}
+            style={styles.row}
+            onPress={() => {
+              onToggleFavorite();
+              onClose();
+            }}
             accessibilityRole="button"
-            accessibilityLabel="Turn the sleep timer off"
           >
-            {sleepTimerEndsAt === null && <Check size={14} color={onDark.text} />}
-            <Text style={styles.chipText}>Off</Text>
+            <Heart
+              size={20}
+              color={isFavorite ? lightColors.error : onDark.text}
+              fill={isFavorite ? lightColors.error : 'transparent'}
+            />
+            <Text style={styles.rowText}>
+              {isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => {
+              onClose();
+              onShare();
+            }}
+            accessibilityRole="button"
+          >
+            <Share2 size={20} color={onDark.text} />
+            <Text style={styles.rowText}>Share station</Text>
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <View style={styles.sectionHeader}>
+            <MoonStar size={18} color={onDark.text} />
+            <Text style={styles.sectionTitle}>Sleep timer</Text>
+          </View>
+          <Text style={styles.hint}>
+            {sleepTimerEndsAt
+              ? `The radio will stop at ${formatTime(sleepTimerEndsAt)}.`
+              : 'Stops the radio by itself after the time you pick.'}
+          </Text>
+
+          <View style={styles.chips}>
+            {TIMER_MINUTES.map((minutes) => (
+              <TouchableOpacity
+                key={minutes}
+                style={styles.chip}
+                onPress={() => choose(minutes)}
+                accessibilityRole="button"
+                accessibilityLabel={`Stop after ${minutes} minutes`}
+              >
+                <Text style={styles.chipText}>{minutes} min</Text>
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity
+              style={[styles.chip, sleepTimerEndsAt === null && styles.chipActive]}
+              onPress={() => choose(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Turn the sleep timer off"
+            >
+              {sleepTimerEndsAt === null && <Check size={14} color={onDark.text} />}
+              <Text style={styles.chipText}>Off</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.row}>
+            <Repeat size={20} color={onDark.text} />
+            <View style={styles.rowBody}>
+              <Text style={styles.rowText}>Repeat stations</Text>
+              <Text style={styles.rowHint}>
+                {repeatStations
+                  ? 'After the last station, Next starts again from the first.'
+                  : 'Next stops at the last station.'}
+              </Text>
+            </View>
+            <Switch
+              value={repeatStations}
+              onValueChange={onSetRepeatStations}
+              trackColor={{ false: onDark.track, true: lightColors.brand.primary }}
+              thumbColor={onDark.text}
+              accessibilityLabel="Repeat stations"
+            />
+          </View>
+
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => {
+              onClose();
+              onOpenStationPage();
+            }}
+            accessibilityRole="button"
+          >
+            <Info size={20} color={onDark.text} />
+            <Text style={styles.rowText}>Station page</Text>
           </TouchableOpacity>
         </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.row}>
-          <Repeat size={20} color={onDark.text} />
-          <View style={styles.rowBody}>
-            <Text style={styles.rowText}>Repeat stations</Text>
-            <Text style={styles.rowHint}>
-              {repeatStations
-                ? 'After the last station, Next starts again from the first.'
-                : 'Next stops at the last station.'}
-            </Text>
-          </View>
-          <Switch
-            value={repeatStations}
-            onValueChange={onSetRepeatStations}
-            trackColor={{ false: onDark.track, true: lightColors.brand.primary }}
-            thumbColor={onDark.text}
-            accessibilityLabel="Repeat stations"
-          />
-        </View>
-
-        <TouchableOpacity
-          style={styles.row}
-          onPress={() => {
-            onClose();
-            onOpenStationPage();
-          }}
-          accessibilityRole="button"
-        >
-          <Info size={20} color={onDark.text} />
-          <Text style={styles.rowText}>Station page</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.row}
-          onPress={() => {
-            onClose();
-            onShare();
-          }}
-          accessibilityRole="button"
-        >
-          <Share2 size={20} color={onDark.text} />
-          <Text style={styles.rowText}>Share station</Text>
-        </TouchableOpacity>
       </View>
     </Modal>
   );
 };
 
 const baseStyles = StyleSheet.create({
-  backdrop: {
+  // The dimmed backdrop covers the whole screen, also beside the centred sheet on wide ones.
+  screen: {
     flex: 1,
+    justifyContent: 'flex-end',
     backgroundColor: onDark.scrim,
   },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  // A phone-width sheet in the middle on tablets and computers.
   sheet: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
     backgroundColor: onDark.sheet,
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,

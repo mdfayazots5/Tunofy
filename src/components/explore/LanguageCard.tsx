@@ -9,19 +9,22 @@ interface LanguageCardProps {
   language: ExploreLanguage;
   onPress?: (language: ExploreLanguage) => void;
   variant?: 'grid' | 'list';
+  /** How many cards share a grid row (more on tablets and computers). */
+  columns?: number;
 }
 
 export const LanguageCard: React.FC<LanguageCardProps> = ({
   language,
   onPress,
   variant = 'grid',
+  columns = 2,
 }) => {
   const { colors, typography } = useTheme();
 
   // A grid card sits in a half-width cell, so a last card on its own keeps the same size
   // instead of stretching across the row.
   return (
-    <View style={variant === 'grid' ? CELL : undefined}>
+    <View style={variant === 'grid' ? [CELL, { width: `${100 / columns}%` }] : undefined}>
       <TouchableOpacity
         accessibilityRole="button"
         style={[
@@ -56,7 +59,7 @@ export const LanguageCard: React.FC<LanguageCardProps> = ({
   );
 };
 
-const CELL = { width: '50%', padding: spacing.xs } as const;
+const CELL = { padding: spacing.xs } as const;
 
 const styles = StyleSheet.create({
   container: {

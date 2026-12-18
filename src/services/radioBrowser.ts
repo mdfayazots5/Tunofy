@@ -11,7 +11,7 @@ import { CAN_SET_USER_AGENT, HTTPS_STREAMS_ONLY } from './platform';
  * mapped to the app's own types here, so no screen ever sees the raw API shape.
  */
 
-const USER_AGENT = 'Tunofy/1.0.9';
+const USER_AGENT = 'Tunofy/1.0.10';
 const SERVER_LIST_URL = 'https://all.api.radio-browser.info/json/servers';
 const FALLBACK_SERVERS = [
   'de1.api.radio-browser.info',
@@ -166,7 +166,7 @@ function pickStreamUrl(raw: RawStation): string {
 function mapStation(raw: RawStation): Station {
   const tags = raw.tags
     .split(',')
-    .map((tag) => tag.trim())
+    .map((tag) => tag.trim().replace(/^#+/, '').trim())
     .filter(Boolean);
   const station: Station = {
     id: raw.stationuuid,
@@ -237,11 +237,11 @@ function curatedMatches(query: StationQuery): Station[] {
   // user searches by name or narrows results to a station attribute.
   const hasSearchIntent = Boolean(
     searchTerms?.length ||
-      query.tag ||
-      query.tags?.length ||
-      query.countryCode ||
-      query.language ||
-      query.state,
+    query.tag ||
+    query.tags?.length ||
+    query.countryCode ||
+    query.language ||
+    query.state,
   );
   if (!hasSearchIntent) return [];
 

@@ -12,12 +12,14 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { LayoutGrid, List } from 'lucide-react-native';
 import { GlassScreen } from '../../components/layout/GlassScreen';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
+import { useLayout } from '../../hooks/useLayout';
 import { BackButton } from '../../components/common/BackButton';
 import { IconButton } from '../../components/common/IconButton';
 
 export const ExploreLanguagesScreen = ({ navigation }: any) => {
   const { colors } = useTheme();
   const chrome = useChromeInsets();
+  const { gridColumns } = useLayout();
   const [query, setQuery] = useState('');
   const source = useAsync(() => getLanguages(), []);
   const all = source.data;
@@ -85,10 +87,15 @@ export const ExploreLanguagesScreen = ({ navigation }: any) => {
       <FlatList
         data={filteredLanguages}
         renderItem={({ item }) => (
-          <LanguageCard language={item} variant={viewMode} onPress={handleLanguagePress} />
+          <LanguageCard
+            language={item}
+            variant={viewMode}
+            columns={gridColumns}
+            onPress={handleLanguagePress}
+          />
         )}
-        numColumns={viewMode === 'grid' ? 2 : 1}
-        key={viewMode}
+        numColumns={viewMode === 'grid' ? gridColumns : 1}
+        key={`${viewMode}-${gridColumns}`}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.listContent, listPadding]}
         ListHeaderComponent={listHeader}
