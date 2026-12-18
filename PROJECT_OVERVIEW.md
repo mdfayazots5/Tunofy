@@ -90,7 +90,7 @@ There is no maintenance or forced-update screen: nothing could trigger one witho
 
 | Tab | Screens |
 | --- | --- |
-| **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), HD Stations, In <language>, Because You Like <genre> and Trending Worldwide. Stations to play only: browsing by genre, language and country lives in the Search tab (owner, 2026-12-05) |
+| **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), Popular in Hindi (India, when the listener's language is not Hindi; owner, 2026-12-18), HD Stations, In <language>, Because You Like <genre> and Trending Worldwide. Stations to play only: browsing by genre, language and country lives in the Search tab (owner, 2026-12-05) |
 | **Search** | Search (by station name, with genre / language / country / quality / sort filters), a "Browse all" grid of colour tiles (HD, Trending, Languages, Countries and every genre), Explore Genres, Explore Languages, Explore Countries. Filters and the typed text reset whenever the user leaves the Search tab. Recent searches are **not** kept (owner, 2026-11-15). |
 | **Favorites** | Favorites (sort by name, recently added, most played) |
 | Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (**text size**, theme), **Offline FM** (phone app only), Listening History, About, Privacy, Terms |
@@ -201,7 +201,9 @@ from the curated station shown on the first page.
   VB Telugu Hyderabad, Akashvani Hyderabad, Akashvani Nizamabad, Akashvani Kothagudem,
   Telangana FM, Ravist Radio, and TORi Live Radio (phone app only: no HTTPS stream).
   Hindi has about 350 stations in the directory (about 290 with HTTPS), reached through
-  "In Hindi" on Home for Hindi listeners and Search → Languages → Hindi.
+  "In Hindi" on Home for Hindi listeners, **"Popular in Hindi"** on Home for every other
+  listener in India (owner, 2026-12-18; `INDIA_SHARED_LANGUAGE`), and Search → Languages →
+  Hindi.
 - A name search also matches the word as a **state** and as a **tag**, and a city or state
   word (e.g. "hyderabad") brings in its whole region on the first page. Other filters
   still apply.

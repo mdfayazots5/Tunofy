@@ -94,6 +94,7 @@ export const HomeSectionRenderer: React.FC<HomeSectionRendererProps> = ({
     case 'local_stations':
     case 'region_stations':
     case 'your_language':
+    case 'popular_hindi':
     case 'for_you':
     case 'hd_stations':
     case 'recently_played':

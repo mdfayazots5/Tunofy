@@ -19,6 +19,13 @@ export const HYDERABAD_REGION: Region = {
 
 export const REGIONS: Region[] = [HYDERABAD_REGION];
 
+/**
+ * Hindi is heard across India alongside each listener's own language (Hyderabad listens in
+ * Telugu and Hindi). Listeners in India whose language is not Hindi get a "Popular in Hindi"
+ * row on Home too (owner, 2026-12-18).
+ */
+export const INDIA_SHARED_LANGUAGE = { countryCode: 'IN', language: 'hindi', label: 'Hindi' };
+
 export function regionById(id: string | undefined): Region | undefined {
   return REGIONS.find((region) => region.id === id);
 }

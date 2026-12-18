@@ -18,7 +18,7 @@ import { recentStations, useHistoryStore } from '../../store/useHistoryStore';
 import { useAsync } from '../../hooks/useAsync';
 import { findRegionStations, findStations } from '../../services/radioBrowser';
 import { genreLabel, titleCase } from '../../constants/catalog';
-import { HYDERABAD_REGION } from '../../constants/regions';
+import { HYDERABAD_REGION, INDIA_SHARED_LANGUAGE } from '../../constants/regions';
 
 const ROW_SIZE = 12;
 
@@ -50,6 +50,16 @@ export const HomeScreen: React.FC = () => {
   const region = useAsync(
     showRegion ? () => findRegionStations(HYDERABAD_REGION, ROW_SIZE * 2) : null,
     [showRegion],
+  );
+  // Popular in Hindi: listeners in India whose own language is something else (owner, 2026-12-18).
+  const showHindi =
+    countryCode.toUpperCase() === INDIA_SHARED_LANGUAGE.countryCode &&
+    language.trim().toLowerCase() !== INDIA_SHARED_LANGUAGE.language;
+  const hindi = useAsync(
+    showHindi
+      ? () => findStations({ language: INDIA_SHARED_LANGUAGE.language, limit: ROW_SIZE })
+      : null,
+    [showHindi],
   );
   const hd = useAsync(
     () => findStations({ countryCode, bitrateMin: HD_MIN_BITRATE, limit: ROW_SIZE }),
@@ -111,6 +121,18 @@ export const HomeScreen: React.FC = () => {
       });
     }
 
+    if (showHindi) {
+      list.push({
+        id: 'hindi',
+        type: 'popular_hindi',
+        title: `Popular in ${INDIA_SHARED_LANGUAGE.label}`,
+        data: hindi.data ?? [],
+        isLoading: hindi.loading,
+        isError: hindi.error !== null,
+        onRetry: hindi.reload,
+      });
+    }
+
     list.push(
       {
         id: 'hd',
@@ -163,6 +185,8 @@ export const HomeScreen: React.FC = () => {
     local,
     showRegion,
     region,
+    showHindi,
+    hindi,
     hd,
     inLanguage,
     forYou,
@@ -201,6 +225,13 @@ export const HomeScreen: React.FC = () => {
         break;
       case 'your_language':
         openStationList({ type: 'language', id: language, label: titleCase(language) });
+        break;
+      case 'popular_hindi':
+        openStationList({
+          type: 'language',
+          id: INDIA_SHARED_LANGUAGE.language,
+          label: INDIA_SHARED_LANGUAGE.label,
+        });
         break;
       case 'for_you':
         if (favoriteGenre) {

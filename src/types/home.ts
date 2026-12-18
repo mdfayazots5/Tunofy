@@ -27,6 +27,7 @@ export type HomeSectionType =
   | 'hd_stations'
   | 'for_you'
   | 'your_language'
+  | 'popular_hindi'
   | 'browse_genre'
   | 'browse_language'
   | 'browse_country';
