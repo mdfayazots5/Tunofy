@@ -124,6 +124,15 @@ export function watchPlaybackRefusal(onRefused: () => void): void {
   };
 }
 
+/** Opened from the Home Screen icon (an installed web app), not in a browser tab. */
+function isInstalledApp(): boolean {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
+  return (
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true
+  );
+}
+
 /** iPhone or iPad Safari (or Chrome) that has not been opened from the Home Screen. */
 export function shouldOfferInstall(): boolean {
   if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
@@ -131,8 +140,14 @@ export function shouldOfferInstall(): boolean {
   const isIos =
     /iPhone|iPad|iPod/.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone =
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    window.matchMedia?.('(display-mode: standalone)').matches === true;
-  return isIos && !standalone;
+  return isIos && !isInstalledApp();
+}
+
+/**
+ * The landing page (owner, 2026-12-18) is for people who find Tunofy in a browser. Opened
+ * from the Home Screen icon, Tunofy is already installed, so it goes straight in.
+ */
+export function shouldShowLanding(): boolean {
+  if (typeof window === 'undefined') return false;
+  return !isInstalledApp();
 }

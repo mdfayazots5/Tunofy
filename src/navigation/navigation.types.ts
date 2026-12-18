@@ -12,6 +12,7 @@ import { StationListType } from '../types/search';
 
 export type RootStackParamList = {
   [RootRoutes.SPLASH]: undefined;
+  [RootRoutes.LANDING]: undefined;
   [RootRoutes.ONBOARDING]: undefined;
   [RootRoutes.YOUR_DETAILS]: undefined;
   [RootRoutes.APP]: NavigatorScreenParams<AppStackParamList>;

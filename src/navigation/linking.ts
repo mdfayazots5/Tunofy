@@ -19,7 +19,8 @@ import { SITE_URL } from '../constants/site';
  * Station List and Station Details live in every tab; the Home tab owns the short
  * addresses and the other tabs' addresses start with the tab's own path (/search/station/…),
  * so every address is unique.
- * The Full Player, splash and first-launch screens have no address of their own.
+ * The landing page is /welcome. The Full Player, splash and first-launch screens have no
+ * address of their own.
  */
 const sharedScreens = {
   [AppRoutes.STATION_DETAILS]: 'station/:stationId',
@@ -28,6 +29,8 @@ const sharedScreens = {
 
 const config = {
   screens: {
+    // The landing page (website only): what Tunofy is, for anyone, at any time.
+    [RootRoutes.LANDING]: 'welcome',
     [RootRoutes.APP]: {
       path: '',
       screens: {

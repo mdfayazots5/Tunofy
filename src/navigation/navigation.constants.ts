@@ -1,5 +1,6 @@
 export enum RootRoutes {
   SPLASH = 'Splash',
+  LANDING = 'Landing',
   ONBOARDING = 'Onboarding',
   YOUR_DETAILS = 'YourDetails',
   APP = 'App',

@@ -83,3 +83,8 @@ export function watchPlaybackRefusal(_onRefused: () => void): void {
 export function shouldOfferInstall(): boolean {
   return false;
 }
+
+/** The landing page is the website's (owner, 2026-12-18); the phone app opens straight in. */
+export function shouldShowLanding(): boolean {
+  return false;
+}

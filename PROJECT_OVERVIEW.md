@@ -136,6 +136,15 @@ from the curated station shown on the first page.
   website's data after 7 days without a visit; a Home Screen app is exempt. Safari and the
   Home Screen app keep **separate** data on iPhone. Real accounts would need a backend and
   stay out of version 1.
+- **Landing page** (owner, 2026-12-18): new visitors in a browser first see a page about
+  Tunofy: what it does, its features, how to start, how it is built (for clients and
+  recruiters), how to add it to the Home Screen, and the Privacy Policy and Terms. The
+  button at the top right says **"Open Tunofy"**, not "Sign in": there are still no
+  accounts (owner chose this, 2026-12-18). It leads to the welcome slides and the details
+  form. Anyone whose details are already saved on the device goes straight to Home and never
+  sees it, and the Home Screen app opens straight in. The page also has its own address,
+  **/welcome**, and a button in About Tunofy, so it can be shown to someone at any time.
+  Its text is in `src/constants/landingContent.ts` and must stay true of the app.
 - **Install banner** (owner, 2026-12-17; made compact after the UI audit the same day): in
   iPhone/iPad Safari, when not opened from the Home Screen and **once a station has been
   played**, Home shows a one-line "Add Tunofy to your Home Screen" banner. "How?" opens the

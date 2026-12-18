@@ -940,3 +940,18 @@ test('layout: phones keep the bottom bar, tablets get 3 columns, wide windows a 
     assert.equal(layout.gridColumnsFor(size), columns);
   }
 });
+
+test('the landing page shows in a browser tab, never in the installed or phone app', () => {
+  const landing = (standalone) =>
+    load(
+      'src/services/platform.web.ts',
+      {},
+      {
+        navigator: { userAgent: 'Mozilla/5.0', standalone },
+        window: { matchMedia: () => ({ matches: standalone }) },
+      },
+    ).shouldShowLanding();
+  assert.equal(landing(false), true);
+  assert.equal(landing(true), false);
+  assert.equal(nativePlatform().shouldShowLanding(), false);
+});

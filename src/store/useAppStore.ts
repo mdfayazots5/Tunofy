@@ -9,9 +9,12 @@ interface AppState {
   installHintDismissed: boolean;
   /** In memory only: saved data has been loaded and the splash can go away. */
   startupResolved: boolean;
+  /** In memory only: "Open Tunofy" was pressed on the website's landing page this visit. */
+  landingPassed: boolean;
   setOnboardingSeen: (seen: boolean) => void;
   dismissInstallHint: () => void;
   setStartupResolved: (resolved: boolean) => void;
+  passLanding: () => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -20,9 +23,11 @@ export const useAppStore = create<AppState>()(
       onboardingSeen: false,
       installHintDismissed: false,
       startupResolved: false,
+      landingPassed: false,
       setOnboardingSeen: (seen) => set({ onboardingSeen: seen }),
       dismissInstallHint: () => set({ installHintDismissed: true }),
       setStartupResolved: (resolved) => set({ startupResolved: resolved }),
+      passLanding: () => set({ landingPassed: true }),
     }),
     {
       name: 'app-storage',
