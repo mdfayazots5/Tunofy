@@ -28,6 +28,12 @@ export const USES_WEB_ADDRESSES = false;
 /** The Offline FM guide applies to phones with an FM chip (Android); the website hides it. */
 export const OFFERS_OFFLINE_FM = true;
 
+/**
+ * Where the stations added in Admin are kept (owner, 2026-12-18). The phone app asks the
+ * Tunofy website's server; the website asks its own address.
+ */
+export const STATIONS_API_URL = 'https://tunofy.netlify.app/api/stations';
+
 /** True unless the phone reports it is offline (an unknown state is treated as online). */
 export const isOnline = (): Promise<boolean> =>
   NetInfo.fetch()

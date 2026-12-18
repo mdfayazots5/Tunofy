@@ -11,6 +11,7 @@ import { useHistoryStore } from '../../store/useHistoryStore';
 import { useSearchStore } from '../../store/useSearchStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { waitForHydration } from '../../services/storage';
+import { useManagedStationsStore } from '../../store/useManagedStationsStore';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { useTheme } from '../../theme/ThemeProvider';
 
@@ -115,6 +116,11 @@ export const SplashScreen = () => {
     const minimumDelay = new Promise<void>((resolve) => {
       delayTimer = setTimeout(resolve, MIN_SPLASH_MS);
     });
+    // Stations added in Admin load alongside; the app never waits for them (a failure only
+    // leaves them out, and Admin shows why).
+    if (useManagedStationsStore.getState().status === 'idle') {
+      void useManagedStationsStore.getState().load();
+    }
     const savedDataLoaded = waitForHydration([
       useAppStore,
       useProfileStore,

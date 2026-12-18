@@ -28,6 +28,7 @@ import { ProfileRoutes, TabRoutes } from '../../navigation/navigation.constants'
 import { ABOUT_CONTENT } from '../../constants/staticContent';
 import { flagEmoji, genreLabel, titleCase } from '../../constants/catalog';
 import { useScaledStyles } from '../../hooks/useScaledStyles';
+import { useDoubleTap } from '../../hooks/useDoubleTap';
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -56,6 +57,9 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
   );
 
   const openEdit = () => navigation.navigate(ProfileRoutes.EDIT_PROFILE);
+  // Hidden Admin (owner, 2026-12-18): a double tap on the profile card opens it; a single
+  // tap still edits your details.
+  const handleCardPress = useDoubleTap(openEdit, () => navigation.navigate(ProfileRoutes.ADMIN));
 
   const stats: { label: string; value: number; Icon: IconType; onPress: () => void }[] = [
     {
@@ -157,7 +161,7 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
         {profile && (
           <TouchableOpacity
             activeOpacity={0.9}
-            onPress={openEdit}
+            onPress={handleCardPress}
             accessibilityRole="button"
             accessibilityLabel="Edit your details"
           >

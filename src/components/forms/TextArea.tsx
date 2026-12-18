@@ -61,6 +61,7 @@ export const TextArea: React.FC<TextAreaProps> = ({
         ]}
       >
         <TextInput
+          accessibilityLabel={label}
           style={[
             styles.input,
             {

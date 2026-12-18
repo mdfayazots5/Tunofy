@@ -2,6 +2,7 @@ import { Station, StationPage } from '../types/station';
 import { ExploreCountry, ExploreLanguage, Region } from '../types/search';
 import { flagEmoji, titleCase } from '../constants/catalog';
 import { CURATED_STATIONS } from '../constants/curatedStations';
+import { managedEntries, onManagedStations } from './managedStations';
 import { regionById, regionForTerm } from '../constants/regions';
 import { CAN_SET_USER_AGENT, HTTPS_STREAMS_ONLY } from './platform';
 
@@ -62,6 +63,13 @@ let servers: string[] | null = null;
 const responseCache = new Map<string, { at: number; value: unknown }>();
 const stationCache = new Map<string, Station>();
 CURATED_STATIONS.forEach(({ station }) => stationCache.set(station.id, station));
+// Stations added in Admin (owner, 2026-12-18) stay playable by id once loaded.
+onManagedStations((stations) =>
+  stations.forEach((station) => stationCache.set(station.id, station)),
+);
+
+/** Hand-added stations: the built-in one, the demo setting's, then those added in Admin. */
+const handAdded = () => [...CURATED_STATIONS, ...managedEntries()];
 
 async function fetchJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
@@ -245,48 +253,53 @@ function curatedMatches(query: StationQuery): Station[] {
   );
   if (!hasSearchIntent) return [];
 
-  return CURATED_STATIONS.filter(({ station, searchTerms: aliases }) => {
-    if (!canPlayHere(station)) return false;
-    const fields = [
-      station.name,
-      station.genre,
-      station.country,
-      station.language,
-      ...station.tags,
-      ...aliases,
-    ]
-      .join(' ')
-      .toLocaleLowerCase();
-    // A word the station is known by (its name, city or frequency), and nothing that rules
-    // it out. A language alone ("telugu") is not a name.
-    const knownBy = aliases.filter((alias) => alias !== station.language.toLocaleLowerCase());
-    const isDirectNameMatch = Boolean(
-      searchTerms?.some((term) => knownBy.includes(term)) &&
-      searchTerms.every((term) => fields.includes(term)),
-    );
-    if (searchTerms?.length && !isDirectNameMatch) return false;
+  return handAdded()
+    .filter(({ station, searchTerms: aliases }) => {
+      if (!canPlayHere(station)) return false;
+      const fields = [
+        station.name,
+        station.genre,
+        station.country,
+        station.language,
+        ...station.tags,
+        ...aliases,
+      ]
+        .join(' ')
+        .toLocaleLowerCase();
+      // A word the station is known by (its name, city or frequency), and nothing that rules
+      // it out. A language alone ("telugu") is not a name.
+      const knownBy = aliases.filter((alias) => alias !== station.language.toLocaleLowerCase());
+      const isDirectNameMatch = Boolean(
+        searchTerms?.some((term) => knownBy.includes(term)) &&
+        searchTerms.every((term) => fields.includes(term)),
+      );
+      if (searchTerms?.length && !isDirectNameMatch) return false;
 
-    // A direct station-name search is stronger than saved discovery filters. Keep the
-    // station discoverable, then let the screen disclose any language/quality mismatch.
-    if (isDirectNameMatch) return true;
+      // A direct station-name search is stronger than saved discovery filters. Keep the
+      // station discoverable, then let the screen disclose any language/quality mismatch.
+      if (isDirectNameMatch) return true;
 
-    if (
-      query.countryCode &&
-      station.countryCode.toLowerCase() !== query.countryCode.toLowerCase()
-    ) {
-      return false;
-    }
-    if (query.language && !station.language.toLowerCase().includes(query.language.toLowerCase())) {
-      return false;
-    }
-    if (query.tag && !station.tags.some((tag) => tag.includes(query.tag!.toLowerCase())))
-      return false;
-    if (query.tags?.some((tag) => !station.tags.includes(tag.toLowerCase()))) return false;
-    if (query.state && !station.tags.some((tag) => tag === query.state!.toLowerCase()))
-      return false;
-    if (query.bitrateMin && station.bitrate < query.bitrateMin) return false;
-    return true;
-  }).map(({ station }) => station);
+      if (
+        query.countryCode &&
+        station.countryCode.toLowerCase() !== query.countryCode.toLowerCase()
+      ) {
+        return false;
+      }
+      if (
+        query.language &&
+        !station.language.toLowerCase().includes(query.language.toLowerCase())
+      ) {
+        return false;
+      }
+      if (query.tag && !station.tags.some((tag) => tag.includes(query.tag!.toLowerCase())))
+        return false;
+      if (query.tags?.some((tag) => !station.tags.includes(tag.toLowerCase()))) return false;
+      if (query.state && !station.tags.some((tag) => tag === query.state!.toLowerCase()))
+        return false;
+      if (query.bitrateMin && station.bitrate < query.bitrateMin) return false;
+      return true;
+    })
+    .map(({ station }) => station);
 }
 
 const SEARCH_PATH = '/json/stations/search';
@@ -350,12 +363,14 @@ export async function findRegionStations(region: Region, limit = 100): Promise<S
   const settled = await Promise.allSettled(
     variants.map((params) => request<RawStation[]>(SEARCH_PATH, params)),
   );
-  const curated = CURATED_STATIONS.map(({ station }) => station).filter(
-    (station) =>
-      canPlayHere(station) &&
-      station.countryCode === region.countryCode &&
-      region.cities.some((city) => station.tags.includes(city)),
-  );
+  const curated = handAdded()
+    .map(({ station }) => station)
+    .filter(
+      (station) =>
+        canPlayHere(station) &&
+        station.countryCode === region.countryCode &&
+        region.cities.some((city) => station.tags.includes(city)),
+    );
   const answered = settled.filter(
     (result): result is PromiseFulfilledResult<RawStation[]> => result.status === 'fulfilled',
   );
@@ -498,5 +513,7 @@ export async function getLanguages(limit = 120): Promise<ExploreLanguage[]> {
  * what keeps the popularity lists meaningful. A failure here never affects playback.
  */
 export function reportStationClick(id: string): void {
+  // Hand-added stations are not in the directory.
+  if (id.startsWith('tunofy-')) return;
   request<unknown>(`/json/url/${encodeURIComponent(id)}`, {}, false).catch(() => undefined);
 }

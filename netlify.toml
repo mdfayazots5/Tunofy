@@ -1,5 +1,7 @@
 # The Tunofy website (installable on iPhone with Add to Home Screen). Owner approved
-# Netlify hosting, 2026-12-17. Static files only: no functions, no backend, no keys.
+# Netlify hosting, 2026-12-17. One server piece since 2026-12-18 (owner approved): the
+# stations added in the hidden Admin screen (netlify/functions/stations.mts, kept in
+# Netlify Blobs). Its admin password is the TUNOFY_ADMIN_KEY setting in Netlify, never here.
 
 [build]
   command = "npm run build:web"
@@ -8,6 +10,16 @@
 [build.environment]
   NODE_VERSION = "22"
   EXPO_NO_TELEMETRY = "1"
+
+[functions]
+  directory = "netlify/functions"
+
+# The Admin stations list. Must come before the one-page-app rule below.
+[[redirects]]
+  from = "/api/stations"
+  to = "/.netlify/functions/stations"
+  status = 200
+  force = true
 
 # One-page app: every address opens the app, which shows the right screen.
 [[redirects]]

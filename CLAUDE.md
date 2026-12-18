@@ -83,7 +83,7 @@ role when a change is non-trivial, then act.
 | Layer | Location | Responsibility |
 | --- | --- | --- |
 | **Types** | `src/types/` | Single source of type truth: `Station`, `StationDetail`, `PlaybackState`, profile, search, library. |
-| **Data sources** | `src/services/radioBrowser.ts` (Radio Browser API) | The only place that knows where stations come from. Screens never call the network directly. |
+| **Data sources** | `src/services/radioBrowser.ts` (Radio Browser API), `src/services/managedStations.ts` (Admin stations from Tunofy's server) | The only places that know where stations come from. Screens never call the network directly. |
 | **Audio service** | `src/services/audioService.ts` | The *only* module that touches the audio library. |
 | **Storage** | `src/services/storage.ts` | The *only* on-device storage adapter. Every persisted store uses it. |
 | **State** | `src/store/` | One Zustand store per concern (app, profile, player, favorites, history, search, theme). |
@@ -115,7 +115,9 @@ role when a change is non-trivial, then act.
   app name in the `User-Agent`, pick a server from its server list instead of hard-coding
   one, and report a click when a station starts playing.
 - **No login in version 1.** No accounts, tokens, register or password screens, and no
-  screen that asks anyone to sign in. Favorites and history are saved on the device.
+  screen that asks listeners to sign in. The only password is the owner's hidden Admin
+  screen (double-tap the profile card, `PROJECT_OVERVIEW.md` §4 "Admin"), kept in memory
+  only. Favorites and history are saved on the device.
 - **First-launch details are not an account.** The details form (name, etc. — see
   `PROJECT_OVERVIEW.md` §2) saves to the device only. Never send those details off the
   phone, and never add a field to the form without the owner's approval.
@@ -131,8 +133,11 @@ role when a change is non-trivial, then act.
 - **No cloud storage keys in the app.** A mobile app can be unpacked by anyone, so API
   secrets, storage keys (Cloudflare R2, S3 and similar) and admin tokens never go into the
   app code or an `EXPO_PUBLIC_*` variable. If a secret is needed, it lives on a server.
-- **No backend and no cloud storage in version 1** (owner, 2026-11-15). Do not add one, or
-  a storage bucket, without the owner's decision.
+- **No backend and no cloud storage in version 1** (owner, 2026-11-15), with **one
+  exception** (owner, 2026-12-18): the Admin stations list, a Netlify Function in
+  `netlify/` storing only that list in Netlify Blobs. Its admin password is the
+  `TUNOFY_ADMIN_KEY` Netlify setting, never in the app or an `EXPO_PUBLIC_*` variable. Do not
+  add anything else server-side without the owner's decision.
 - **Fail loudly.** A failed stream or a failed data load shows the real error state
   (`StreamErrorState`, `ErrorState`). Never substitute sample data for a failed request.
 - **No sample data.** Every station on screen comes from the directory or from what the
@@ -171,7 +176,7 @@ npm run ios          # build and open on an iPhone simulator (Mac only)
 npm run web          # run the website locally
 npm run build:web    # build the website into dist/ (what Netlify deploys)
 npm start            # start the Expo dev server for an already-installed dev build
-npm run typecheck    # strict TypeScript check
+npm run typecheck    # strict TypeScript check (app and netlify/ server code)
 npm run lint         # ESLint — quality gate
 npm run format       # Prettier
 npx expo-doctor      # checks package versions against the Expo SDK

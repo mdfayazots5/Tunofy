@@ -25,7 +25,7 @@ favorites and see what they listened to recently.
 | Scope | **Radio only.** No songs, albums, artists, playlists, queue or downloads. |
 | Platform | **Android and iPhone app**, built with Expo / React Native, **plus the same app as an installable website** (owner, 2026-12-17) so iPhone users can add it to the Home Screen without the App Store. See §3 "Website". |
 | Station source | **Radio Browser API** (free, public, no key): https://www.radio-browser.info |
-| Login | **None in version 1.** No accounts, no register, no password screens, no backend. |
+| Login | **None for listeners in version 1.** No accounts, no register, no password screens. The one exception is the owner's hidden **Admin** screen (owner, 2026-12-18; see §4 "Admin"), whose password is checked by Tunofy's only server piece. |
 | First-launch details | The first time the app opens it asks for the user's **name, country, language** (required) and **favourite genres** (optional), and keeps them **in the app's own storage on that phone**. It is not an account. |
 | Alerts tab | **Removed.** No notifications in version 1. |
 | Feedback and Contact | **Removed.** |
@@ -181,8 +181,10 @@ from the curated station shown on the first page.
   reconnects to the live stream; Stop ends playback and closes the mini player. Genres
   drop a leading "#" some stations put on their tags ("#freefm" → "Freefm").
 - **No notification permission** and no other permissions on the website.
-- **Hosting:** Netlify, static files only (`netlify.toml`): no functions, no backend, no
-  keys. The Privacy Policy names Netlify, which sees visitors' IP addresses.
+- **Hosting:** Netlify (`netlify.toml`): the website's files plus one function, the Admin
+  stations list (§4 "Admin", owner, 2026-12-18). No keys in the code. The Privacy Policy
+  names Netlify, which sees the IP address of visitors and of the phone app when it loads
+  that list.
 - **Code:** the only per-platform files are `src/services/platform.ts` / `platform.web.ts`
   and `src/components/common/glassSupport.ts` / `glassSupport.web.ts`. Screens and
   components never branch on the platform. PWA files live in `public/` (manifest, icons,
@@ -222,7 +224,39 @@ from the curated station shown on the first page.
   search, language rows and the city's Home row like the hand-added station, are never
   labelled HD, and fail loudly when a stream stops. **Before the site is made public or
   the app goes to a store, the setting must be emptied** unless each broadcaster has
-  given permission. Code: `src/constants/demoStations.ts`.
+  given permission. Code: `src/constants/demoStations.ts`. Since the Admin screen
+  (below), the demo setting is a fallback; Admin is the everyday way to add stations.
+
+### Admin: stations the owner adds (owner, 2026-12-18)
+
+- **Opening it:** double-tap the profile card on the Profile screen (a single tap still opens
+  Your details). Also at `/profile/admin` on the website. There is no visible button.
+- **Who sees the stations:** every listener. They are kept on Tunofy's one server piece, a
+  Netlify Function (`netlify/functions/stations.mts`, rules in `netlify/stationsApi.ts`)
+  storing the list in **Netlify Blobs**, served at `/api/stations`. The owner approved this
+  backend on 2026-12-18; it holds only the station list, nothing about listeners.
+- **Password:** reading the list is open; adding, importing and deleting need the admin
+  password, set as **`TUNOFY_ADMIN_KEY`** in the Netlify settings (never in the app or the
+  code). The app keeps it in memory only, so closing the app locks Admin; a wrong or changed
+  password locks it again. Without the setting, Admin says it is not set up.
+- **What Admin does:** add one station (name, stream address, language; genre, city,
+  frequency and website optional), **Test play** before adding, paste a JSON list to add
+  many at once (the demo setting's format works), play or delete (second tap confirms) any
+  station. The server refuses a station without a name, an http(s) stream address or a
+  language, a stream address already in the list, and more than 500 stations.
+- **How the stations appear:** like the hand-added station — in search (by name, city or
+  frequency), in language rows ("In Telugu", "Popular in Hindi"), in the Hyderabad row when
+  the city is "hyderabad", and in country rows for India. Never labelled HD (bitrate
+  unknown), never reported to the directory as plays. The list loads at start-up without
+  holding the splash screen; if it fails, listeners still get the directory's stations and
+  Admin shows the error with Retry. A new station reaches listeners the next time they open
+  Tunofy.
+- **The website login catch:** while the website is behind the Netlify team login (since
+  2026-12-18), only people logged in to Netlify can load `/api/stations`, so the **phone app
+  cannot read the list** until the list (or the site) is open to everyone. Open decision §5.
+- **Legal:** Admin can add any stream. Third-party copies of broadcasters' stations need the
+  broadcaster's permission before Tunofy is public or in a store (§4 Demo stations, CLAUDE.md
+  §5).
 
 ### Station artwork (owner, 2026-12-05)
 
@@ -401,9 +435,11 @@ the same rules, so Android tablets get this layout too.
 | Question | Notes |
 | --- | --- |
 | Recent searches | The owner decided against them earlier; asked again 2026-12-17 and not approved. Do not add without asking. |
+| Admin list and the website login | The phone app cannot load the Admin stations while the whole site needs a Netlify login. Options: open only `/api/stations` to everyone (needs a change to the site's access settings), or wait until the site is public. Ask the owner. |
 
-**Settled, for reference:** no backend and no cloud storage (such as Cloudflare R2) in
-version 1 — nothing needs them while there are no accounts.
+**Settled, for reference:** no accounts and no cloud storage (such as Cloudflare R2) in
+version 1. The one server piece is the Admin stations list on Netlify (owner, 2026-12-18);
+do not add anything else to it without the owner's decision.
 
 ---
 

@@ -9,7 +9,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "build:web": "expo export -p web",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p netlify/tsconfig.json",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "test": "node --test tests/regressions.test.cjs",
     "format": "prettier --write .",
@@ -19,6 +19,7 @@
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
     "@gorhom/bottom-sheet": "^5.2.14",
+    "@netlify/blobs": "^10.7.13",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "12.0.1",
     "@react-navigation/bottom-tabs": "^7.21.0",

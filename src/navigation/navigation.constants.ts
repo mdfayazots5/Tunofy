@@ -44,4 +44,5 @@ export enum ProfileRoutes {
   PRIVACY = 'Privacy',
   TERMS = 'Terms',
   OFFLINE_FM = 'OfflineFm',
+  ADMIN = 'Admin',
 }

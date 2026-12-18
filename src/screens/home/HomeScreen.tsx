@@ -19,6 +19,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { findRegionStations, findStations } from '../../services/radioBrowser';
 import { genreLabel, titleCase } from '../../constants/catalog';
 import { HYDERABAD_REGION, INDIA_SHARED_LANGUAGE } from '../../constants/regions';
+import { useManagedStationsStore } from '../../store/useManagedStationsStore';
 
 const ROW_SIZE = 12;
 
@@ -39,17 +40,22 @@ export const HomeScreen: React.FC = () => {
   const language = profile?.language ?? '';
   const favoriteGenre = profile?.favoriteGenres[0];
 
+  // Stations added in Admin join the rows below when their list arrives or changes.
+  const managed = useManagedStationsStore((state) => state.version);
   const featured = useAsync(
     () => findStations({ countryCode, order: 'trending', limit: 5 }),
-    [countryCode],
+    [countryCode, managed],
   );
   const trending = useAsync(() => findStations({ order: 'trending', limit: ROW_SIZE }), []);
-  const local = useAsync(() => findStations({ countryCode, limit: ROW_SIZE }), [countryCode]);
+  const local = useAsync(
+    () => findStations({ countryCode, limit: ROW_SIZE }),
+    [countryCode, managed],
+  );
   // Hyderabad & Telangana: shown to listeners in India (owner request, 2026-12-05).
   const showRegion = countryCode.toUpperCase() === HYDERABAD_REGION.countryCode;
   const region = useAsync(
     showRegion ? () => findRegionStations(HYDERABAD_REGION, ROW_SIZE * 2) : null,
-    [showRegion],
+    [showRegion, managed],
   );
   // Popular in Hindi: listeners in India whose own language is something else (owner, 2026-12-18).
   const showHindi =
@@ -59,13 +65,16 @@ export const HomeScreen: React.FC = () => {
     showHindi
       ? () => findStations({ language: INDIA_SHARED_LANGUAGE.language, limit: ROW_SIZE })
       : null,
-    [showHindi],
+    [showHindi, managed],
   );
   const hd = useAsync(
     () => findStations({ countryCode, bitrateMin: HD_MIN_BITRATE, limit: ROW_SIZE }),
     [countryCode],
   );
-  const inLanguage = useAsync(() => findStations({ language, limit: ROW_SIZE }), [language]);
+  const inLanguage = useAsync(
+    () => findStations({ language, limit: ROW_SIZE }),
+    [language, managed],
+  );
   const forYou = useAsync(
     favoriteGenre ? () => findStations({ tag: favoriteGenre, limit: ROW_SIZE }) : null,
     [favoriteGenre],

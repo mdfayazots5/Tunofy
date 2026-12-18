@@ -72,6 +72,7 @@ const config = {
                 [ProfileRoutes.PRIVACY]: 'privacy',
                 [ProfileRoutes.TERMS]: 'terms',
                 [ProfileRoutes.OFFLINE_FM]: 'offline-fm',
+                [ProfileRoutes.ADMIN]: 'admin',
                 ...sharedScreens,
               },
             },

@@ -429,10 +429,23 @@ test('every discovery filter can enable results without a station name', () => {
 });
 
 // The hand-added stations, with the private demo setting as a build would see it.
+const loadStationInput = () => load('src/utils/stationInput.ts');
 const loadCurated = (env = {}) =>
   load('src/constants/curatedStations.ts', {
-    './demoStations': load('src/constants/demoStations.ts', {}, { process: { env } }),
+    './demoStations': load(
+      'src/constants/demoStations.ts',
+      { '../utils/stationInput': loadStationInput() },
+      { process: { env } },
+    ),
   });
+
+// The Admin list as the station search sees it; empty unless a test fills it.
+function managedService(list = [], { web = false } = {}) {
+  return load('src/services/managedStations.ts', {
+    '../utils/stationInput': loadStationInput(),
+    './platform': web ? webPlatform().module : nativePlatform(),
+  });
+}
 
 function radioHarness({ duplicates = false, failOffset = -1, tags = 'pop' } = {}) {
   const offsets = [];
@@ -457,6 +470,7 @@ function radioHarness({ duplicates = false, failOffset = -1, tags = 'pop' } = {}
     {
       '../constants/catalog': load('src/constants/catalog.ts'),
       '../constants/curatedStations': curated,
+      './managedStations': managedService(),
       '../constants/regions': load('src/constants/regions.ts'),
       './platform': nativePlatform(),
     },
@@ -534,7 +548,7 @@ test('fixed-size home and search callers still respect their requested limit', a
 
 // --- Hyderabad / region discovery -------------------------------------------------------
 
-function regionHarness(answer, { web = false, env = {} } = {}) {
+function regionHarness(answer, { web = false, env = {}, managed } = {}) {
   const requests = [];
   const headers = [];
   const raw = (id, extra = {}) => ({
@@ -558,6 +572,7 @@ function regionHarness(answer, { web = false, env = {} } = {}) {
     {
       '../constants/catalog': load('src/constants/catalog.ts'),
       '../constants/curatedStations': loadCurated(env),
+      './managedStations': managed ?? managedService([], { web }),
       '../constants/regions': load('src/constants/regions.ts'),
       './platform': web ? webPlatform().module : nativePlatform(),
     },
@@ -890,7 +905,11 @@ test('the region row fails loudly when every directory request fails', async () 
 test('demo stations come only from the private setting, and join search, Hindi and Hyderabad', async () => {
   // No setting (the public code and any public build): no demo stations.
   assert.equal(loadCurated().CURATED_STATIONS.length, 1);
-  const { parseDemoStations } = load('src/constants/demoStations.ts', {}, { process: { env: {} } });
+  const { parseDemoStations } = load(
+    'src/constants/demoStations.ts',
+    { '../utils/stationInput': loadStationInput() },
+    { process: { env: {} } },
+  );
   assert.deepEqual(Array.from(parseDemoStations('not json')), []);
   assert.deepEqual(Array.from(parseDemoStations('{"name":"x"}')), []);
   // Entries without a name, a stream address or a language are skipped.
@@ -932,6 +951,217 @@ test('demo stations come only from the private setting, and join search, Hindi a
   assert.equal(byNumber.stations[0].id, 'tunofy-demo-city-demo-91-1-hyderabad');
   // Never labelled HD: the bitrate is unknown.
   assert.equal(byNumber.stations[0].bitrate, 0);
+});
+
+// ---- Admin stations (owner, 2026-12-18) ----
+
+function stationsServer(adminKey = 'open-sesame') {
+  const api = load('netlify/stationsApi.ts', {}, { Response });
+  let saved = [];
+  let n = 0;
+  const options = {
+    store: { read: async () => saved, write: async (next) => void (saved = next) },
+    adminKey,
+    sameSecret: (a, b) => a === b,
+    now: () => new Date('2026-12-18T10:00:00Z'),
+    randomId: () => `r${++n}`,
+  };
+  const send = async (method, body, key = adminKey) => {
+    const headers = { 'Content-Type': 'application/json' };
+    if (key) headers.Authorization = `Bearer ${key}`;
+    const response = await api.handleStationsRequest(
+      new Request('https://tunofy.example/api/stations', {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+      options,
+    );
+    const text = await response.text();
+    return { status: response.status, body: text ? JSON.parse(text) : null };
+  };
+  return { send, saved: () => saved, api };
+}
+
+const ADMIN_STATION = {
+  name: 'Radio Test 91.1',
+  streamUrl: 'https://stream.example/test',
+  language: 'Telugu',
+  city: 'Hyderabad',
+  frequency: '91.1',
+};
+
+test('stations server: anyone reads, only the right password changes the list', async () => {
+  const server = stationsServer();
+  assert.deepEqual((await server.send('GET')).body, { stations: [] });
+  assert.equal((await server.send('POST', { action: 'verify' }, 'wrong')).status, 401);
+  assert.equal((await server.send('POST', { action: 'verify' }, '')).status, 401);
+  assert.equal((await server.send('POST', { action: 'verify' })).status, 204);
+  assert.equal((await server.send('PUT', {})).status, 405);
+  // A wrong password changes nothing.
+  assert.equal(
+    (await server.send('POST', { action: 'add', station: ADMIN_STATION }, 'x')).status,
+    401,
+  );
+  assert.equal(server.saved().length, 0);
+
+  const added = await server.send('POST', { action: 'add', station: ADMIN_STATION });
+  assert.equal(added.status, 200);
+  const [stored] = added.body.stations;
+  assert.equal(stored.id, 'tunofy-admin-radio-test-91-1-r1');
+  assert.equal(stored.city, 'hyderabad');
+  assert.equal(stored.addedAt, '2026-12-18T10:00:00.000Z');
+  // The same stream twice, or a station without a proper address, is refused.
+  assert.equal((await server.send('POST', { action: 'add', station: ADMIN_STATION })).status, 409);
+  const bad = await server.send('POST', {
+    action: 'add',
+    station: { ...ADMIN_STATION, streamUrl: 'javascript:alert(1)' },
+  });
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.error, /stream address/);
+
+  const imported = await server.send('POST', {
+    action: 'import',
+    stations: [
+      { name: 'Hindi One', streamUrl: 'https://stream.example/h1', language: 'Hindi' },
+      { name: 'No Language', streamUrl: 'https://stream.example/h2' },
+      ADMIN_STATION,
+    ],
+  });
+  assert.equal(imported.body.added, 1);
+  assert.equal(imported.body.skipped.length, 2);
+  assert.equal(server.saved().length, 2);
+
+  assert.equal((await server.send('POST', { action: 'remove', id: 'nope' })).status, 404);
+  const removed = await server.send('POST', { action: 'remove', id: stored.id });
+  assert.deepEqual(
+    removed.body.stations.map((s) => s.name),
+    ['Hindi One'],
+  );
+});
+
+test('stations server: without the password setting, Admin says it is not set up', async () => {
+  const server = stationsServer(null);
+  const answer = await server.send('POST', { action: 'verify' }, 'anything');
+  assert.equal(answer.status, 503);
+  assert.match(answer.body.error, /TUNOFY_ADMIN_KEY/);
+  assert.equal((await server.send('GET')).status, 200);
+});
+
+function adminClient(serverList, { status = 200, html = false } = {}) {
+  const calls = [];
+  const service = load(
+    'src/services/managedStations.ts',
+    { '../utils/stationInput': loadStationInput(), './platform': nativePlatform() },
+    {
+      fetch: async (url, init = {}) => {
+        calls.push({ url, init });
+        return {
+          ok: status >= 200 && status < 300,
+          status,
+          json: async () => {
+            if (html) throw new SyntaxError('Unexpected token <');
+            return status === 401 ? { error: 'Wrong admin password.' } : { stations: serverList };
+          },
+        };
+      },
+    },
+  );
+  return { service, calls };
+}
+
+test('Admin stations join search, language rows and the Hyderabad row, and play by id', async () => {
+  const list = [
+    {
+      ...ADMIN_STATION,
+      id: 'tunofy-admin-radio-test-r1',
+      addedAt: '2026-12-18T10:00:00Z',
+      city: 'hyderabad',
+    },
+    {
+      id: 'tunofy-admin-hindi-one-r2',
+      name: 'Hindi One',
+      streamUrl: 'https://stream.example/h1',
+      language: 'Hindi',
+      addedAt: '2026-12-18T10:00:00Z',
+    },
+  ];
+  const { service, calls } = adminClient(list);
+  const h = regionHarness(hyderabadDirectory, { managed: service });
+  await service.loadManagedStations();
+  assert.equal(calls[0].url, 'https://tunofy.netlify.app/api/stations');
+
+  const region = await h.radio.findStationPage({ region: 'hyderabad' });
+  assert.equal(
+    region.stations.some((s) => s.id === 'tunofy-admin-radio-test-r1'),
+    true,
+  );
+  assert.equal(
+    region.stations.some((s) => s.id === 'tunofy-admin-hindi-one-r2'),
+    false,
+  );
+  const hindi = await h.radio.findStationPage({ language: 'Hindi' });
+  assert.equal(
+    hindi.stations.some((s) => s.id === 'tunofy-admin-hindi-one-r2'),
+    true,
+  );
+  const byNumber = await h.radio.findStationPage({ name: '91.1' });
+  assert.equal(byNumber.stations[0].id, 'tunofy-admin-radio-test-r1');
+  // A shared link or a favourite to an Admin station still opens it.
+  assert.equal((await h.radio.getStation('tunofy-admin-hindi-one-r2')).name, 'Hindi One');
+  // Hand-added stations are not reported to the directory as plays.
+  const before = h.requests.length;
+  h.radio.reportStationClick('tunofy-admin-hindi-one-r2');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(h.requests.length, before);
+});
+
+test('Admin sends the password only to the stations server, and explains failures', async () => {
+  const ok = adminClient([]);
+  await ok.service.addManagedStation('pw', ADMIN_STATION);
+  const sent = ok.calls[0].init;
+  assert.equal(sent.method, 'POST');
+  assert.equal(sent.headers.Authorization, 'Bearer pw');
+  assert.deepEqual(JSON.parse(sent.body), { action: 'add', station: ADMIN_STATION });
+
+  const wrong = adminClient([], { status: 401 });
+  await assert.rejects(wrong.service.verifyAdmin('nope'), (error) => {
+    assert.equal(error.status, 401);
+    assert.match(error.message, /Wrong admin password/);
+    return true;
+  });
+  // A login page in front of the site is not mistaken for an empty list.
+  const page = adminClient([], { html: true });
+  await assert.rejects(page.service.loadManagedStations(), /did not answer with a station list/);
+
+  assert.match(ok.service.parseStationList('nope'), /not a valid list/);
+  assert.match(ok.service.parseStationList('{}'), /starts with \[/);
+  assert.equal(ok.service.parseStationList('[{"name":"a"}]').length, 1);
+});
+
+test('a wrong password locks Admin again; the password is never saved on the device', async () => {
+  let reply = async () => [];
+  const fake = {
+    loadManagedStations: async () => [],
+    verifyAdmin: async () => {},
+    addManagedStation: (...args) => reply(...args),
+    importManagedStations: async () => ({ stations: [], added: 0, skipped: [] }),
+    removeManagedStation: async () => [],
+  };
+  const { useManagedStationsStore: store } = load('src/store/useManagedStationsStore.ts', {
+    '../services/managedStations': fake,
+  });
+  assert.equal(store.persist, undefined);
+  await store.getState().unlock('pw');
+  assert.equal(store.getState().adminPassword, 'pw');
+  const version = store.getState().version;
+  await store.getState().add(ADMIN_STATION);
+  assert.equal(store.getState().version, version + 1);
+  reply = async () => {
+    throw Object.assign(new Error('Wrong admin password.'), { status: 401 });
+  };
+  await assert.rejects(store.getState().add(ADMIN_STATION), /Wrong admin password/);
+  assert.equal(store.getState().adminPassword, null);
 });
 
 test('genres drop the hashtag some stations put on their tags', async () => {

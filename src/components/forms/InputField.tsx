@@ -76,6 +76,7 @@ export const InputField: React.FC<InputFieldProps> = ({
       >
         {leftIcon && <View style={styles.iconContainer}>{leftIcon}</View>}
         <TextInput
+          accessibilityLabel={label}
           style={[
             styles.input,
             {

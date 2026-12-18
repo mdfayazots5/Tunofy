@@ -67,4 +67,5 @@ export type ProfileStackParamList = SharedStackParamList & {
   [ProfileRoutes.PRIVACY]: undefined;
   [ProfileRoutes.TERMS]: undefined;
   [ProfileRoutes.OFFLINE_FM]: undefined;
+  [ProfileRoutes.ADMIN]: undefined;
 };

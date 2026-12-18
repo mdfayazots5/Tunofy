@@ -26,7 +26,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: '3. What leaves your device',
       content:
-        "To list stations, the app asks Radio Browser (radio-browser.info), a public station directory, for stations by country, language, genre or search text, and tells it when a station is played so its popularity lists stay accurate. To play a station, the app connects directly to that station's own stream. Like any internet connection, these requests reveal your IP address to the directory and to the station. The Tunofy website's files are delivered by our hosting provider, Netlify, which also sees your IP address when the website loads. Your name is never included.",
+        "To list stations, the app asks Radio Browser (radio-browser.info), a public station directory, for stations by country, language, genre or search text, and tells it when a station is played so its popularity lists stay accurate. To play a station, the app connects directly to that station's own stream. Like any internet connection, these requests reveal your IP address to the directory and to the station. The Tunofy website's files, and the list of stations we add ourselves, are delivered by our hosting provider, Netlify, which also sees your IP address when the website or that list loads. Your name is never included.",
     },
     {
       title: '4. Permissions',

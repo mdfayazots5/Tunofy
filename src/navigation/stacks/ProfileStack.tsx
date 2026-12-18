@@ -10,6 +10,7 @@ import { AboutScreen } from '../../screens/profile/AboutScreen';
 import { PrivacyScreen } from '../../screens/profile/PrivacyScreen';
 import { TermsScreen } from '../../screens/profile/TermsScreen';
 import { OfflineFmScreen } from '../../screens/profile/OfflineFmScreen';
+import { AdminScreen } from '../../screens/profile/AdminScreen';
 import { sharedScreens } from './sharedScreens';
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
@@ -24,6 +25,7 @@ export const ProfileStack = () => (
     <Stack.Screen name={ProfileRoutes.PRIVACY} component={PrivacyScreen} />
     <Stack.Screen name={ProfileRoutes.TERMS} component={TermsScreen} />
     <Stack.Screen name={ProfileRoutes.OFFLINE_FM} component={OfflineFmScreen} />
+    <Stack.Screen name={ProfileRoutes.ADMIN} component={AdminScreen} />
     {sharedScreens(Stack)}
   </Stack.Navigator>
 );

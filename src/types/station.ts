@@ -21,10 +21,10 @@ export interface Station {
 }
 
 /**
- * A demo station the owner lists in the private EXPO_PUBLIC_DEMO_STATIONS setting (owner,
- * 2026-12-18): never in the code, never in a public build. See PROJECT_OVERVIEW.md §4.
+ * A station the owner enters by hand: in the hidden Admin screen (owner, 2026-12-18) or in
+ * the private EXPO_PUBLIC_DEMO_STATIONS setting. See PROJECT_OVERVIEW.md §4.
  */
-export interface DemoStationInput {
+export interface StationInput {
   name: string;
   streamUrl: string;
   /** e.g. "Telugu", "Hindi". */
@@ -35,6 +35,17 @@ export interface DemoStationInput {
   /** e.g. "91.1": found when someone searches the number. */
   frequency?: string;
   homepage?: string;
+}
+
+/** @deprecated Same shape; kept for the demo setting. */
+export type DemoStationInput = StationInput;
+
+/** A station saved through Admin on Tunofy's server, shown to every listener. */
+export interface ManagedStation extends StationInput {
+  /** Given by the server, starts with "tunofy-admin-". */
+  id: string;
+  /** ISO time it was added. */
+  addedAt: string;
 }
 
 /** A directory page: its cursor counts API rows, not curated/displayed stations. */

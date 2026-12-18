@@ -103,7 +103,7 @@ export const Button: React.FC<ButtonProps> = ({
         styles.container,
         sizeStyles,
         variantStyles.container,
-        disabled && { opacity: 0.5, backgroundColor: colors.surface.card },
+        disabled && styles.disabled,
         style,
       ]}
       {...props}
@@ -137,6 +137,10 @@ export const Button: React.FC<ButtonProps> = ({
 };
 
 const styles = StyleSheet.create({
+  // Faded, but in its own colours: a card-coloured fill hid primary buttons on cards.
+  disabled: {
+    opacity: 0.45,
+  },
   container: {
     borderRadius: borderRadius.md,
     flexDirection: 'row',

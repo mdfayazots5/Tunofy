@@ -1,17 +1,13 @@
-import { DemoStationInput, Station } from '../types/station';
+import { StationInput } from '../types/station';
+import { HandAddedEntry, stationFromInput, stationIdFor } from '../utils/stationInput';
 
 /**
- * Demo stations (owner, 2026-12-18). The owner is showing Tunofy privately (the website is
- * behind a Netlify login) before asking broadcasters for permission, and wanted stations
- * that are not in the directory. Their addresses are not in this public code: they come
- * from the EXPO_PUBLIC_DEMO_STATIONS setting, kept in the private Netlify site's settings
- * and in an uncommitted .env file for phone builds. A public or store build must leave it
- * empty (PROJECT_OVERVIEW.md §4).
+ * Demo stations (owner, 2026-12-18), from the EXPO_PUBLIC_DEMO_STATIONS build setting, never
+ * from this public code. Kept for builds without the Admin server; stations added in Admin
+ * (src/services/managedStations.ts) are the everyday way. A public or store build must leave
+ * the setting empty (PROJECT_OVERVIEW.md §4).
  */
-export interface DemoStationEntry {
-  station: Station;
-  searchTerms: string[];
-}
+export type DemoStationEntry = HandAddedEntry;
 
 function readSetting(): string | undefined {
   try {
@@ -20,46 +16,6 @@ function readSetting(): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-const slug = (text: string) =>
-  text
-    .toLocaleLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-function toEntry(input: DemoStationInput): DemoStationEntry | null {
-  const name = input.name?.trim();
-  const streamUrl = input.streamUrl?.trim();
-  const language = input.language?.trim();
-  if (!name || !streamUrl || !language || !/^https?:\/\//.test(streamUrl)) return null;
-  const city = input.city?.trim().toLocaleLowerCase();
-  const genre = input.genre?.trim() || `${language} Music`;
-  const frequency = input.frequency?.trim();
-  return {
-    station: {
-      id: `tunofy-demo-${slug(name)}`,
-      name,
-      logo: '',
-      genre,
-      country: 'India',
-      countryCode: 'IN',
-      language,
-      streamUrl,
-      homepage: input.homepage?.trim() || undefined,
-      tags: [city, language.toLocaleLowerCase(), genre.toLocaleLowerCase()].filter(
-        (tag): tag is string => Boolean(tag),
-      ),
-      // Unknown: a demo station is never labelled HD.
-      bitrate: 0,
-      votes: 0,
-    },
-    searchTerms: [
-      ...name.toLocaleLowerCase().split(/\s+/),
-      ...(city ? [city] : []),
-      ...(frequency ? [frequency, frequency.replace('.', '')] : []),
-    ],
-  };
 }
 
 /** Reads the setting; a missing or malformed one gives no demo stations. */
@@ -75,7 +31,10 @@ export function parseDemoStations(raw: string | undefined): DemoStationEntry[] {
   if (!Array.isArray(list)) return [];
   const seen = new Set<string>();
   return list
-    .map((item) => toEntry(item as DemoStationInput))
+    .map((item) => {
+      const input = item as StationInput;
+      return stationFromInput(input, stationIdFor('tunofy-demo-', String(input?.name ?? '')));
+    })
     .filter((entry): entry is DemoStationEntry => {
       if (!entry || seen.has(entry.station.id)) return false;
       seen.add(entry.station.id);

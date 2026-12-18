@@ -13,6 +13,9 @@ export const USES_WEB_ADDRESSES = true;
 /** iPhones and computers have no FM receiver, so the Offline FM guide is hidden (owner, 2026-12-17). */
 export const OFFERS_OFFLINE_FM = false;
 
+/** The stations added in Admin, from this website's own server (same address, same login). */
+export const STATIONS_API_URL = '/api/stations';
+
 /**
  * The browser's own online flag. It answers at once, so a tap on play still counts as the
  * user's tap when the stream starts (browsers block sound that starts later than that).
