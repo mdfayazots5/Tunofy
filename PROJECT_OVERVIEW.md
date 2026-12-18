@@ -172,7 +172,11 @@ from the curated station shown on the first page.
   a long time; that is an iOS limit.
 - **Media notification** (checked 2026-12-18 from the owner's Android screenshot): the
   notification shows no seek bar and no time (live radio has neither; it used to show a
-  made-up "00:00 / 04:00"). Play, pause, stop, next and previous there go through the app.
+  made-up "00:00 / 04:00"). Some stations' servers claim a fixed length (one sends "2 GB",
+  which Edge on Android showed as a 37-hour track with a working scrub bar and ⏪ ⏩; owner's
+  screenshot, 2026-12-18): the browser is now told every station is **live** (an endless
+  length), and any seek the browser makes on its own is sent straight back, so the station
+  stays live whatever the notification offers. Play, pause, stop, next and previous there go through the app.
   Pausing keeps the station loaded, so the notification stays with a Play button that
   reconnects to the live stream; Stop ends playback and closes the mini player. Genres
   drop a leading "#" some stations put on their tags ("#freefm" → "Freefm").

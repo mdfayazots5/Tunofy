@@ -39,21 +39,74 @@ export interface ExternalControls {
 
 let livePositionOnly = false;
 
+/** What the browser is told about every station: live, with no length and no position. */
+const LIVE_POSITION: MediaPositionState = { duration: Infinity, playbackRate: 1, position: 0 };
+
 /**
- * Radio is live: there is no length and nothing to seek. The audio library reports a
- * length whenever a stream claims one, which showed a made-up "00:00 / 04:00" bar in the
- * notification. Every position update is turned into "no position" instead.
+ * Radio is live: there is no length and nothing to seek. Some stations' servers claim a
+ * fixed length (one sends "2 GB", which the browser read as a 37-hour recording), and the
+ * audio library passes that on, so the notification showed a seek bar and a running clock.
+ * Clearing the position was not enough: the browser then fell back to the audio element's
+ * own made-up length. Every position update is turned into "live" (an endless length,
+ * which browsers show without a bar); a browser that refuses that gets no position.
  */
 function keepPositionLive(session: MediaSession) {
   if (livePositionOnly || typeof session.setPositionState !== 'function') return;
   livePositionOnly = true;
-  const clearPosition = session.setPositionState.bind(session);
-  session.setPositionState = () => clearPosition();
-  try {
-    clearPosition();
-  } catch {
-    // An older browser without position state shows no bar anyway.
-  }
+  const setPosition = session.setPositionState.bind(session);
+  const showLive = () => {
+    try {
+      setPosition(LIVE_POSITION);
+    } catch {
+      try {
+        setPosition();
+      } catch {
+        // An older browser without position state shows no bar anyway.
+      }
+    }
+  };
+  session.setPositionState = showLive;
+  showLive();
+}
+
+const heldLive = new WeakSet<HTMLMediaElement>();
+
+/**
+ * The browser's own notification buttons (scrub, ⏪ ⏩) seek the audio element directly,
+ * without asking the app, whenever a station's server claims a length. That replayed old
+ * audio from the buffer while the app said LIVE. Any seek the app did not ask for (it never
+ * asks: radio has no seeking) is sent straight back to where the listener was.
+ */
+function holdAtLiveEdge(media: HTMLMediaElement) {
+  if (heldLive.has(media)) return;
+  heldLive.add(media);
+  let heard: number | null = null;
+  let returningTo: number | null = null;
+  media.addEventListener('timeupdate', () => {
+    if (!media.seeking) heard = media.currentTime;
+  });
+  media.addEventListener('seeking', () => {
+    if (returningTo !== null && Math.abs(media.currentTime - returningTo) < 0.5) {
+      returningTo = null;
+      return;
+    }
+    if (heard === null || Math.abs(media.currentTime - heard) < 1) return;
+    returningTo = heard;
+    media.currentTime = heard;
+  });
+}
+
+let holdingStreamsLive = false;
+
+/** Every audio element the website plays is a live station, so each one is held live. */
+function keepStreamsLive() {
+  if (holdingStreamsLive || typeof HTMLMediaElement === 'undefined') return;
+  holdingStreamsLive = true;
+  const originalPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+    holdAtLiveEdge(this);
+    return originalPlay.call(this);
+  };
 }
 
 /**
@@ -63,6 +116,7 @@ function keepPositionLive(session: MediaSession) {
  */
 export function bindExternalControls(controls: ExternalControls): void {
   const session = typeof navigator === 'undefined' ? undefined : navigator.mediaSession;
+  keepStreamsLive();
   if (!session) return;
   keepPositionLive(session);
   const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [

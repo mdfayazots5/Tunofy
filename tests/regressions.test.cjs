@@ -73,11 +73,36 @@ function webPlatform(net = { online: true }) {
     },
     mediaSession: {
       setActionHandler: (action, fn) => mediaActions.set(action, fn),
-      setPositionState: (...args) => positions.push(args),
+      setPositionState: (...args) => {
+        // Like an older browser that accepts no endless length.
+        if (net.refusesLive && args[0] && args[0].duration === Infinity) {
+          throw new TypeError('duration must be finite');
+        }
+        positions.push(args);
+      },
     },
   };
   // A browser audio element whose play() the browser may refuse without a tap.
   class HTMLMediaElement {
+    constructor() {
+      this.listeners = {};
+      this.time = 0;
+      this.seeking = false;
+    }
+    addEventListener(type, fn) {
+      (this.listeners[type] ||= []).push(fn);
+    }
+    emit(type) {
+      (this.listeners[type] || []).forEach((fn) => fn());
+    }
+    get currentTime() {
+      return this.time;
+    }
+    // Setting the time seeks, as in a browser.
+    set currentTime(value) {
+      this.time = value;
+      this.emit('seeking');
+    }
     play() {
       return this.refuse
         ? Promise.reject(new DOMException('needs a tap', 'NotAllowedError'))
@@ -861,6 +886,33 @@ test('genres drop the hashtag some stations put on their tags', async () => {
   assert.deepEqual([...page.stations[0].tags], ['freefm', 'music']);
 });
 
+test('website notification: a browser that refuses "live" gets no position at all', () => {
+  const web = webPlatform({ online: true, refusesLive: true });
+  web.module.bindExternalControls({ play() {}, pause() {}, stop() {}, skip() {} });
+  web.mediaSession.setPositionState({ duration: 134217, position: 10, playbackRate: 1 });
+  assert.ok(web.positions.length > 0);
+  assert.ok(web.positions.every((args) => args.length === 0));
+});
+
+test("website: the browser's own scrub and seek buttons cannot move a live station", async () => {
+  const web = webPlatform();
+  web.module.bindExternalControls({ play() {}, pause() {}, stop() {}, skip() {} });
+  const media = new web.HTMLMediaElement();
+  await media.play();
+  media.time = 42;
+  media.emit('timeupdate');
+  // The notification's scrub bar jumps 18 hours ahead, as in the owner's screenshot.
+  media.currentTime = 64778;
+  assert.equal(media.currentTime, 42);
+  // Its rewind button goes 10 seconds back into the buffer.
+  media.currentTime = 32;
+  assert.equal(media.currentTime, 42);
+  // Ordinary playback carries on.
+  media.time = 43;
+  media.emit('timeupdate');
+  assert.equal(media.currentTime, 43);
+});
+
 test('website notification: no seek bar, and play, pause and stop go through the app', async () => {
   const h = audioHarness(undefined, undefined, { web: true });
   const a = station('A');
@@ -869,12 +921,13 @@ test('website notification: no seek bar, and play, pause and stop go through the
   for (const seek of ['seekto', 'seekforward', 'seekbackward']) {
     assert.equal(h.mediaActions.get(seek), null);
   }
-  // Whatever the audio library reports, the browser is told there is no position.
-  h.platform.mediaSession.setPositionState({ duration: 240, position: 0, playbackRate: 1 });
-  assert.equal(
-    h.platform.positions.every((args) => args.length === 0),
-    true,
-  );
+  // Whatever length the stream claims, the browser is told the station is live.
+  h.platform.mediaSession.setPositionState({ duration: 134217, position: 64778, playbackRate: 1 });
+  assert.ok(h.platform.positions.length > 0);
+  for (const args of h.platform.positions) {
+    assert.equal(args[0].duration, Infinity);
+    assert.equal(args[0].position, 0);
+  }
 
   // Pause from the notification keeps the paused player, so the notification stays.
   h.mediaActions.get('pause')();
