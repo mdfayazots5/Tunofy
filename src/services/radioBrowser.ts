@@ -234,7 +234,13 @@ export interface StationQuery {
   offset?: number;
 }
 
-function curatedMatches(query: StationQuery): Station[] {
+/**
+ * The hand-added stations that fit a query. `byName` is true when the listener typed a name
+ * (not just "radio" or "fm"): those matches lead the results, because the listener asked for
+ * that station. For every other list (Home rows, "View all", language, country and genre
+ * lists) the hand-added stations follow the directory's (owner, 2026-12-18).
+ */
+function curatedMatches(query: StationQuery): { stations: Station[]; byName: boolean } {
   const searchTerms = query.name
     ?.toLocaleLowerCase()
     .split(/\s+/)
@@ -251,9 +257,9 @@ function curatedMatches(query: StationQuery): Station[] {
     query.language ||
     query.state,
   );
-  if (!hasSearchIntent) return [];
+  if (!hasSearchIntent) return { stations: [], byName: false };
 
-  return handAdded()
+  const stations = handAdded()
     .filter(({ station, searchTerms: aliases }) => {
       if (!canPlayHere(station)) return false;
       const fields = [
@@ -300,6 +306,7 @@ function curatedMatches(query: StationQuery): Station[] {
       return true;
     })
     .map(({ station }) => station);
+  return { stations, byName: Boolean(searchTerms?.length) };
 }
 
 const SEARCH_PATH = '/json/stations/search';
@@ -338,12 +345,26 @@ async function nameSearchExtras(query: StationQuery, base: Params): Promise<RawS
   return settled.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
 }
 
+/** What a query found, with the directory's stations and the hand-added ones kept apart. */
+interface Found {
+  directory: Station[];
+  handAdded: Station[];
+  /** The listener typed a station name that the hand-added stations match: those lead. */
+  handAddedFirst: boolean;
+  nextOffset: number;
+  hasMore: boolean;
+}
+
 /**
- * Every station of a local area, in one list: by state, by city in the name and by city
- * tag, only from the area's country, with the area's hand-added stations first.
- * Fails only when the directory could not be reached at all and nothing was hand-added.
+ * Every station of a local area: by state, by city in the name and by city tag, only from
+ * the area's country. The directory's stations come first, the most voted first; the area's
+ * hand-added stations follow them (owner, 2026-12-18). Fails only when the directory could
+ * not be reached at all and nothing was hand-added.
  */
-export async function findRegionStations(region: Region, limit = 100): Promise<Station[]> {
+async function listRegion(
+  region: Region,
+  limit: number,
+): Promise<{ directory: Station[]; handAdded: Station[] }> {
   const common: Params = {
     countrycode: region.countryCode,
     order: 'clickcount',
@@ -363,7 +384,7 @@ export async function findRegionStations(region: Region, limit = 100): Promise<S
   const settled = await Promise.allSettled(
     variants.map((params) => request<RawStation[]>(SEARCH_PATH, params)),
   );
-  const curated = handAdded()
+  const handAddedHere = handAdded()
     .map(({ station }) => station)
     .filter(
       (station) =>
@@ -382,17 +403,32 @@ export async function findRegionStations(region: Region, limit = 100): Promise<S
       ? failure.reason
       : new Error('Could not reach the station directory.');
   }
-  const curatedIds = new Set(curated.map((station) => station.id));
+  const handAddedIds = new Set(handAddedHere.map((station) => station.id));
   const directory = mapStations(answered.flatMap((result) => result.value)).filter(
     (station) =>
-      !curatedIds.has(station.id) && station.countryCode.toUpperCase() === region.countryCode,
+      !handAddedIds.has(station.id) && station.countryCode.toUpperCase() === region.countryCode,
   );
   directory.sort((a, b) => b.votes - a.votes);
-  return [...curated, ...directory];
+  return { directory, handAdded: handAddedHere };
 }
 
-/** A page keeps the directory cursor independent of curated and duplicate rows. */
-export async function findStationPage(query: StationQuery = {}): Promise<StationPage> {
+/** Every station of a local area in one list: the directory's first, then the hand-added. */
+export async function findRegionStations(region: Region, limit = 100): Promise<Station[]> {
+  const { directory, handAdded: added } = await listRegion(region, limit);
+  return [...directory, ...added];
+}
+
+/**
+ * A Home row for a local area: the directory's `size` most voted stations, then up to `size`
+ * of the area's hand-added stations after them (owner, 2026-12-18).
+ */
+export async function findRegionRow(region: Region, size: number): Promise<Station[]> {
+  const { directory, handAdded: added } = await listRegion(region, size * 2);
+  return [...directory.slice(0, size), ...added.slice(0, size)];
+}
+
+/** Runs a query: the directory's page and the hand-added stations that fit, kept apart. */
+async function searchStations(query: StationQuery): Promise<Found> {
   const { order, reverse } = ORDER_PARAMS[query.order ?? 'popularity'];
   const offset = query.offset ?? 0;
   const limit = query.limit ?? 30;
@@ -400,12 +436,27 @@ export async function findStationPage(query: StationQuery = {}): Promise<Station
   if (query.region) {
     const region = regionById(query.region);
     if (!region) throw new Error('This area is not available.');
-    if (offset > 0) return { stations: [], nextOffset: offset, hasMore: false };
-    const stations = await findRegionStations(region);
-    return { stations, nextOffset: stations.length, hasMore: false };
+    if (offset > 0) {
+      return {
+        directory: [],
+        handAdded: [],
+        handAddedFirst: false,
+        nextOffset: offset,
+        hasMore: false,
+      };
+    }
+    const { directory, handAdded: added } = await listRegion(region, 100);
+    return {
+      directory,
+      handAdded: added,
+      handAddedFirst: false,
+      nextOffset: directory.length + added.length,
+      hasMore: false,
+    };
   }
 
-  const curated = offset === 0 ? curatedMatches(query) : [];
+  const matches = offset === 0 ? curatedMatches(query) : { stations: [], byName: false };
+  const curated = matches.stations;
   const base: Params = {
     name: query.name?.trim(),
     tag: query.tag,
@@ -430,27 +481,69 @@ export async function findStationPage(query: StationQuery = {}): Promise<Station
     // down. Every other list fails loudly: showing it alone under "Popular" or "Trending"
     // made a broken directory look like a list with one station.
     if (curated.length > 0 && query.name?.trim()) {
-      return { stations: curated, nextOffset: offset, hasMore: false };
+      return {
+        directory: [],
+        handAdded: curated,
+        handAddedFirst: true,
+        nextOffset: offset,
+        hasMore: false,
+      };
     }
     throw error;
   }
 
-  const directoryStations = mapStations([...raw, ...(await extras)]);
   const curatedIds = new Set(curated.map((station) => station.id));
-  const combined = [
-    ...curated,
-    ...directoryStations.filter((station) => !curatedIds.has(station.id)),
-  ];
+  const directory = mapStations([...raw, ...(await extras)]).filter(
+    (station) => !curatedIds.has(station.id),
+  );
+  return {
+    directory,
+    handAdded: curated,
+    handAddedFirst: matches.byName,
+    nextOffset: offset + raw.length,
+    hasMore: raw.length === limit,
+  };
+}
+
+/**
+ * One list from what a query found. The directory's stations come first and the hand-added
+ * ones after them (owner, 2026-12-18), so the owner's stations do not crowd out the
+ * directory's most popular ones in every list. The exception is a typed station name: the
+ * listener asked for that station, so it leads. Sorting by name is one alphabetical list.
+ */
+function arrange(found: Found, query: StationQuery): Station[] {
+  const combined = found.handAddedFirst
+    ? [...found.handAdded, ...found.directory]
+    : [...found.directory, ...found.handAdded];
   if (query.order === 'name') {
     combined.sort((a, b) => a.name.localeCompare(b.name));
   }
-  return { stations: combined, nextOffset: offset + raw.length, hasMore: raw.length === limit };
+  return combined;
 }
 
-/** Fixed-size rows/search results; paginated screens use findStationPage instead. */
+/** A page keeps the directory cursor independent of curated and duplicate rows. */
+export async function findStationPage(query: StationQuery = {}): Promise<StationPage> {
+  const found = await searchStations(query);
+  return {
+    stations: arrange(found, query),
+    nextOffset: found.nextOffset,
+    hasMore: found.hasMore,
+  };
+}
+
+/**
+ * Fixed-size rows and search results; paginated screens use findStationPage instead. A row
+ * holds the directory's `limit` stations, then up to `limit` hand-added ones after them, so
+ * a few of the owner's stations still show at the end of a row without crowding the first
+ * screen (owner, 2026-12-18).
+ */
 export async function findStations(query: StationQuery = {}): Promise<Station[]> {
-  const page = await findStationPage(query);
-  return page.stations.slice(0, query.limit ?? 30);
+  const limit = query.limit ?? 30;
+  const found = await searchStations(query);
+  if (found.handAddedFirst || query.order === 'name') {
+    return arrange(found, query).slice(0, limit);
+  }
+  return [...found.directory.slice(0, limit), ...found.handAdded.slice(0, limit)];
 }
 
 /** One station by id. Uses what was already loaded when it can. */

@@ -16,12 +16,14 @@ import { HomeSection, Station, Banner } from '../../types/home';
 import { useProfileStore } from '../../store/useProfileStore';
 import { recentStations, useHistoryStore } from '../../store/useHistoryStore';
 import { useAsync } from '../../hooks/useAsync';
-import { findRegionStations, findStations } from '../../services/radioBrowser';
+import { findRegionRow, findStations } from '../../services/radioBrowser';
 import { genreLabel, titleCase } from '../../constants/catalog';
 import { HYDERABAD_REGION, INDIA_SHARED_LANGUAGE } from '../../constants/regions';
 import { useManagedStationsStore } from '../../store/useManagedStationsStore';
 
 const ROW_SIZE = 12;
+/** Slides in the featured carousel: the directory's trending stations only. */
+const BANNER_SIZE = 5;
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -43,7 +45,7 @@ export const HomeScreen: React.FC = () => {
   // Stations added in Admin join the rows below when their list arrives or changes.
   const managed = useManagedStationsStore((state) => state.version);
   const featured = useAsync(
-    () => findStations({ countryCode, order: 'trending', limit: 5 }),
+    () => findStations({ countryCode, order: 'trending', limit: BANNER_SIZE }),
     [countryCode, managed],
   );
   const trending = useAsync(() => findStations({ order: 'trending', limit: ROW_SIZE }), []);
@@ -53,10 +55,10 @@ export const HomeScreen: React.FC = () => {
   );
   // Hyderabad & Telangana: shown to listeners in India (owner request, 2026-12-05).
   const showRegion = countryCode.toUpperCase() === HYDERABAD_REGION.countryCode;
-  const region = useAsync(
-    showRegion ? () => findRegionStations(HYDERABAD_REGION, ROW_SIZE * 2) : null,
-    [showRegion, managed],
-  );
+  const region = useAsync(showRegion ? () => findRegionRow(HYDERABAD_REGION, ROW_SIZE) : null, [
+    showRegion,
+    managed,
+  ]);
   // Popular in Hindi: listeners in India whose own language is something else (owner, 2026-12-18).
   const showHindi =
     countryCode.toUpperCase() === INDIA_SHARED_LANGUAGE.countryCode &&
@@ -83,7 +85,9 @@ export const HomeScreen: React.FC = () => {
   const recent = useMemo(() => recentStations(history, ROW_SIZE), [history]);
 
   const sections: HomeSection[] = useMemo(() => {
-    const banners: Banner[] = (featured.data ?? []).map((station) => ({
+    // The hand-added stations that fit follow the trending ones in the list; they are not
+    // "trending", so the carousel stops before them (owner, 2026-12-18).
+    const banners: Banner[] = (featured.data ?? []).slice(0, BANNER_SIZE).map((station) => ({
       id: station.id,
       stationId: station.id,
       title: station.name,
@@ -123,7 +127,7 @@ export const HomeScreen: React.FC = () => {
         id: 'region',
         type: 'region_stations',
         title: HYDERABAD_REGION.label,
-        data: (region.data ?? []).slice(0, ROW_SIZE),
+        data: region.data ?? [],
         isLoading: region.loading,
         isError: region.error !== null,
         onRetry: region.reload,

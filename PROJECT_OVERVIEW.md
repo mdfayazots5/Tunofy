@@ -90,7 +90,7 @@ There is no maintenance or forced-update screen: nothing could trigger one witho
 
 | Tab | Screens |
 | --- | --- |
-| **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), Popular in Hindi (India, when the listener's language is not Hindi; owner, 2026-12-18), HD Stations, In <language>, Because You Like <genre> and Trending Worldwide. Stations to play only: browsing by genre, language and country lives in the Search tab (owner, 2026-12-05) |
+| **Home** | Home (no search bar — the Search tab is one tap away): featured carousel (trending in the user's country), Recently Played, Popular in <country>, Hyderabad & Telangana (India only), Popular in Hindi (India, when the listener's language is not Hindi; owner, 2026-12-18), HD Stations, In <language>, Because You Like <genre> and Trending Worldwide. Stations to play only: browsing by genre, language and country lives in the Search tab (owner, 2026-12-05). Every row lists the directory's stations first and the hand-added ones after them (owner, 2026-12-18; see "Order of stations") |
 | **Search** | Search (by station name, with genre / language / country / quality / sort filters), a "Browse all" grid of colour tiles (HD, Trending, Languages, Countries and every genre), Explore Genres, Explore Languages, Explore Countries. Filters and the typed text reset whenever the user leaves the Search tab. Recent searches are **not** kept (owner, 2026-11-15). |
 | **Favorites** | Favorites (sort by name, recently added, most played) |
 | Profile (no tab; owner 2026-12-05) | Opened from the avatar in Home's header, with a Back button. Profile, Your details (edit), Settings (**text size**, theme), **Offline FM** (phone app only), Listening History, About, Privacy, Terms |
@@ -195,13 +195,15 @@ from the curated station shown on the first page.
 - Listeners whose country is **India** get a **Hyderabad & Telangana** row on Home, after
   "Popular in India", with a "See all" list. It gathers directory stations filed under the
   state (Telangana), with Hyderabad/Secunderabad in the name, or with a city tag, from India
-  only, plus the hand-added Radio Mirchi Hyderabad first (`src/constants/regions.ts`).
+  only (`src/constants/regions.ts`), most voted first, and then the city's hand-added stations
+  (Radio Mirchi Hyderabad and those added in Admin) after them (owner, 2026-12-18).
   Also stations with only "Telangana" in their name and no state (e.g. **Telangana FM**,
   added after the 2026-12-18 directory survey).
-- **Directory survey, 2026-12-18:** the row lists 11 stations: Radio Mirchi Hyderabad
-  (hand-added), Vividh Bharati 102.8 FM Hyderabad, FM Rainbow Hyderabad (two streams),
-  VB Telugu Hyderabad, Akashvani Hyderabad, Akashvani Nizamabad, Akashvani Kothagudem,
-  Telangana FM, Ravist Radio, and TORi Live Radio (phone app only: no HTTPS stream).
+- **Directory survey, 2026-12-18:** the directory's part of the row lists 10 stations:
+  Vividh Bharati 102.8 FM Hyderabad, FM Rainbow Hyderabad (two streams), VB Telugu
+  Hyderabad, Akashvani Hyderabad, Akashvani Nizamabad, Akashvani Kothagudem, Telangana FM,
+  Ravist Radio, and TORi Live Radio (phone app only: no HTTPS stream), then the hand-added
+  Radio Mirchi Hyderabad and the city's Admin stations.
   Hindi has about 350 stations in the directory (about 290 with HTTPS), reached through
   "In Hindi" on Home for Hindi listeners, **"Popular in Hindi"** on Home for every other
   listener in India (owner, 2026-12-18; `INDIA_SHARED_LANGUAGE`), and Search → Languages →
@@ -262,7 +264,8 @@ from the curated station shown on the first page.
   closed.
 - **How the stations appear:** like the hand-added station — in search (by name, city or
   frequency), in language rows ("In Telugu", "Popular in Hindi"), in the Hyderabad row when
-  the city is "hyderabad", and in country rows for India. Never labelled HD (bitrate
+  the city is "hyderabad", and in country rows for India, always **after** the directory's
+  stations (see "Order of stations" below). Never labelled HD (bitrate
   unknown), never reported to the directory as plays. The list loads at start-up without
   holding the splash screen; if it fails, listeners still get the directory's stations and
   Admin shows the error with Retry. A new station reaches listeners the next time they open
@@ -273,6 +276,29 @@ from the curated station shown on the first page.
 - **Legal:** Admin can add any stream. Third-party copies of broadcasters' stations need the
   broadcaster's permission before Tunofy is public or in a store (§4 Demo stations, CLAUDE.md
   §5).
+
+### Order of stations (owner, 2026-12-18)
+
+The owner found the same few hand-added stations repeating across Home, so the **directory's
+stations now come first and the hand-added ones after them**. "Hand-added" means Radio
+Mirchi Hyderabad (built in), the Admin list, and the private demo setting.
+
+- **A Home row** (Popular in <country>, In <language>, Popular in Hindi, Because You Like
+  <genre>, Hyderabad & Telangana) holds the directory's 12 most popular stations, then up to
+  12 of the hand-added ones that fit the row, so a few of the owner's stations still show at
+  the end of a row without crowding the first screen.
+- **"View all" lists** (and the Search lists for a genre, language or country): the
+  directory's first page, then every hand-added station that fits, then the directory's
+  later pages. The Hyderabad list is the directory's stations, then the hand-added ones.
+- **The featured carousel** is the directory's five trending stations only. **Trending
+  Worldwide** and **HD Stations** never contain hand-added stations (they have no trend or
+  quality data).
+- **Exception: a name the listener types.** Searching for a hand-added station by its name,
+  city or frequency puts that station first, because they asked for it. A name made only of
+  "radio", "fm", "live", "online" or "station" is not a station name. Sorting by name is one
+  alphabetical list.
+- Code: `src/services/radioBrowser.ts` (`arrange`, `findStations`, `findStationPage`,
+  `findRegionRow`); tests keep the order (`npm test`).
 
 ### Station covers (owner, 2026-12-18)
 
@@ -453,7 +479,7 @@ the same rules, so Android tablets get this layout too.
 | Website (2026-12-17) | Live at https://tunofy.netlify.app (Netlify builds `main`). Checked against the real station directory (it allows browser requests). Built: `npm run build:web` → `dist/`, Netlify config in `netlify.toml`. Checked in a headless iPhone-size browser (onboarding, Home, Station, play, mini player, light and dark) with the directory stubbed; still to check on a real iPhone: Add to Home Screen, the notch, lock-screen controls, background audio. |
 | Checks | Strict TypeScript: 0 errors. ESLint: 0 errors (unused-import warnings remain in older component files). Android JS bundle builds. |
 | **Tested on a real phone** | **Partial review completed, 2026-11-17.** Installed 1.0.0 was audited on the connected IV2201 / Android 13 with 63 captured states; see [phone review](share/phone-review-2026-11-17/REVIEW.md). Subsequently installed 1.0.1 / code 2 as an update at the owner's request, confirmed Home opens and the existing profile/history remain. The update's failing-flow retests are still pending; separate native Android 15 emulator checks passed. |
-| Tests | 57 regression tests pass (`npm test`): storage recovery, native playback state, playlist context, navigation, filter gates and pagination, the website, Admin, and the generated station covers (frequency reading, titles, palettes, variety, motion layers). Emulator checks also cover a data-preserving upgrade, startup retry, native Pause/Next and short-screen player scrolling. |
+| Tests | 60 regression tests pass (`npm test`): storage recovery, native playback state, playlist context, navigation, filter gates and pagination, the website, Admin, and the generated station covers (frequency reading, titles, palettes, variety, motion layers). Emulator checks also cover a data-preserving upgrade, startup retry, native Pause/Next and short-screen player scrolling. |
 
 ### Known gaps
 
@@ -478,13 +504,14 @@ the same rules, so Android tablets get this layout too.
 | --- | --- |
 | Recent searches | The owner decided against them earlier; asked again 2026-12-17 and not approved. Do not add without asking. |
 | Admin list and the website login | The phone app cannot load the Admin stations while the whole site needs a Netlify login. Options: open only `/api/stations` to everyone (needs a change to the site's access settings), or wait until the site is public. Ask the owner. |
-| Home order: directory first or hand-added first | Today every Home row lists the owner's hand-added stations (the first one and the Admin list) **before** the directory's stations, so the same few stations repeat across the banner, "Popular in India", "In Telugu" and "Popular in Hindi". Option: put the directory's popular stations first and the hand-added ones after, which needs the "hand-added first" test and the Admin text above to change. Not decided; ask the owner. |
 | Real audio-reactive cover | The cover motion is a designed animation. Moving with the actual sound needs a native audio-analysis add-on (an Expo native dependency, so the owner must approve it) and would work on the phone app only, not the website. Not decided. |
 | Lock-screen artwork from the new covers | The lock screen and notification panel still use the 100 bundled pictures. They could be regenerated from the new designs (a build-time script, no new dependency in the app). Not decided. |
 
 **Settled, for reference:** no accounts and no cloud storage (such as Cloudflare R2) in
 version 1. The one server piece is the Admin stations list on Netlify (owner, 2026-12-18);
-do not add anything else to it without the owner's decision.
+do not add anything else to it without the owner's decision. **Home order** (owner,
+2026-12-18): the directory's stations first, the hand-added ones after (see "Order of
+stations").
 
 ---
 

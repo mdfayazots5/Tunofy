@@ -550,11 +550,31 @@ test('a failed directory fails Home rows loudly, but a name search still finds t
   assert.equal(named[0].id, h.curatedId);
 });
 
-test('fixed-size home and search callers still respect their requested limit', async () => {
+test('a Home row holds the directory first, then the hand-added station after it', async () => {
   const h = radioHarness();
   const found = await h.radio.findStations({ countryCode: 'IN', limit: 5 });
-  assert.equal(found.length, 5);
-  assert.equal(found[0].id, h.curatedId);
+  assert.deepEqual(
+    Array.from(found, (s) => s.id),
+    ['directory-0', 'directory-1', 'directory-2', 'directory-3', 'directory-4', h.curatedId],
+  );
+  // With no filter (Trending Worldwide) the hand-added station is not in the row at all.
+  const trending = await h.radio.findStations({ order: 'trending', limit: 5 });
+  assert.equal(trending.length, 5);
+  assert.equal(
+    trending.some((s) => s.id === h.curatedId),
+    false,
+  );
+  // A name made only of "radio" words is not a station name the listener typed.
+  const generic = await h.radio.findStations({ name: 'radio', countryCode: 'IN', limit: 5 });
+  assert.equal(generic[0].id, 'directory-0');
+  assert.equal(generic.at(-1).id, h.curatedId);
+  // Sorting by name is one alphabetical list, the hand-added station among the others.
+  const byName = await h.radio.findStations({ countryCode: 'IN', order: 'name', limit: 5 });
+  const names = Array.from(byName, (s) => s.name);
+  assert.deepEqual(
+    names,
+    [...names].sort((a, b) => a.localeCompare(b)),
+  );
 });
 
 // --- Hyderabad / region discovery -------------------------------------------------------
@@ -626,13 +646,18 @@ test('a Hyderabad search also finds stations filed only under Telangana or a cit
   assert.equal(page.nextOffset, 2);
 });
 
-test('the region list merges state, city name and city tag, keeps one country, curated first', async () => {
+test('the region list merges state, city name and city tag, keeps one country, hand-added last', async () => {
   const h = regionHarness(hyderabadDirectory);
   const page = await h.radio.findStationPage({ region: 'hyderabad' });
   const ids = page.stations.map((s) => s.id);
-  assert.equal(ids[0], 'tunofy-radio-mirchi-hyderabad-983');
+  assert.equal(ids.at(-1), 'tunofy-radio-mirchi-hyderabad-983');
   assert.equal(ids.includes('fm100-pakistan-hyderabad'), false);
-  assert.deepEqual(Array.from(ids.slice(1)), ['tori', 'ravist', 'telangana-fm', 'akashvani-hyd']);
+  assert.deepEqual(Array.from(ids.slice(0, -1)), [
+    'tori',
+    'ravist',
+    'telangana-fm',
+    'akashvani-hyd',
+  ]);
   assert.equal(page.hasMore, false);
   const later = await h.radio.findStationPage({ region: 'hyderabad', offset: ids.length });
   assert.equal(later.stations.length, 0);
@@ -1054,8 +1079,8 @@ test('the website asks for HTTPS streams and drops any station it cannot play', 
   assert.equal('http-only' in byId, false);
   assert.equal(byId['https-only'], 'https://a.example/live');
   assert.equal(byId.upgradable, 'https://c.example/live');
-  // The hand-added station streams over HTTPS, so it stays.
-  assert.equal(page.stations[0].id, 'tunofy-radio-mirchi-hyderabad-983');
+  // The hand-added station streams over HTTPS, so it stays (after the directory's stations).
+  assert.equal(page.stations.at(-1).id, 'tunofy-radio-mirchi-hyderabad-983');
   // A browser cannot name itself; only the safelisted Accept header is sent.
   assert.equal('User-Agent' in h.headers.at(-1), false);
 });
@@ -1376,6 +1401,105 @@ test('Admin stations join search, language rows and the Hyderabad row, and play 
   h.radio.reportStationClick('tunofy-admin-hindi-one-r2');
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(h.requests.length, before);
+});
+
+// Hand-added stations follow the directory's on Home and in lists (owner, 2026-12-18).
+const SAMPLE_WORDS = [
+  'Zephyr',
+  'Quasar',
+  'Nimbus',
+  'Orchid',
+  'Pebble',
+  'Ripple',
+  'Saffron',
+  'Tundra',
+  'Velvet',
+  'Willow',
+];
+const hindiList = SAMPLE_WORDS.map((word, i) => ({
+  id: `tunofy-admin-${word.toLowerCase()}-r${i}`,
+  name: `${word} Hindi Radio`,
+  streamUrl: `https://stream.example/${word.toLowerCase()}`,
+  language: 'Hindi',
+  addedAt: '2026-12-18T10:00:00Z',
+}));
+const popularHindi = (params, raw) =>
+  Array.from({ length: Number(params.limit) }, (_, i) =>
+    raw(`dir-${i}`, { language: 'hindi', votes: 100 - i }),
+  );
+const isAdmin = (s) => s.id.startsWith('tunofy-admin-');
+
+test("Home rows and lists: the directory leads, the owner's stations follow, a typed name leads", async () => {
+  const { service } = adminClient(hindiList);
+  const h = regionHarness(popularHindi, { managed: service });
+  await service.loadManagedStations();
+
+  // A row: the directory's 5 first, then at most 5 of the 10 hand-added stations.
+  const row = Array.from(await h.radio.findStations({ language: 'Hindi', limit: 5 }), (s) => s.id);
+  assert.deepEqual(row.slice(0, 5), ['dir-0', 'dir-1', 'dir-2', 'dir-3', 'dir-4']);
+  assert.equal(row.length, 10);
+  assert.equal(
+    row.slice(5).every((id) => id.startsWith('tunofy-admin-')),
+    true,
+  );
+
+  // "View all": the first page is the directory's stations, then every hand-added one.
+  const page = await h.radio.findStationPage({ language: 'Hindi', limit: 5 });
+  assert.deepEqual(
+    Array.from(page.stations.slice(0, 5), (s) => s.id),
+    ['dir-0', 'dir-1', 'dir-2', 'dir-3', 'dir-4'],
+  );
+  assert.equal(page.stations.length, 15);
+  assert.equal(page.stations.slice(5).every(isAdmin), true);
+  assert.equal(page.hasMore, true);
+  // Later pages are the directory's only: the hand-added stations are listed once.
+  const next = await h.radio.findStationPage({
+    language: 'Hindi',
+    limit: 5,
+    offset: page.nextOffset,
+  });
+  assert.equal(next.stations.some(isAdmin), false);
+
+  // A station name the listener typed still leads: they asked for that station.
+  const typed = await h.radio.findStations({ name: 'Quasar Hindi Radio', limit: 5 });
+  assert.equal(typed[0].id, 'tunofy-admin-quasar-r1');
+  const typedPage = await h.radio.findStationPage({ name: 'Quasar Hindi Radio', limit: 5 });
+  assert.equal(typedPage.stations[0].id, 'tunofy-admin-quasar-r1');
+});
+
+test('the Hyderabad row: the directory first, then up to a row of hand-added stations', async () => {
+  const local = SAMPLE_WORDS.slice(0, 4).map((word, i) => ({
+    id: `tunofy-admin-${word.toLowerCase()}-h${i}`,
+    name: `${word} FM Hyderabad`,
+    streamUrl: `https://stream.example/h-${word.toLowerCase()}`,
+    language: 'Telugu',
+    city: 'hyderabad',
+    addedAt: '2026-12-18T10:00:00Z',
+  }));
+  const { service } = adminClient(local);
+  const h = regionHarness(hyderabadDirectory, { managed: service });
+  await service.loadManagedStations();
+  const { HYDERABAD_REGION } = load('src/constants/regions.ts');
+
+  // The directory's three most voted, then three of the five hand-added ones.
+  const row = Array.from(await h.radio.findRegionRow(HYDERABAD_REGION, 3), (s) => s.id);
+  assert.deepEqual(row.slice(0, 3), ['tori', 'ravist', 'telangana-fm']);
+  assert.equal(row.length, 6);
+  assert.equal(row[3], 'tunofy-radio-mirchi-hyderabad-983');
+  assert.equal(
+    row.slice(4).every((id) => id.startsWith('tunofy-admin-')),
+    true,
+  );
+  // "See all" lists all of the directory's stations, then every hand-added one.
+  const all = Array.from(await h.radio.findRegionStations(HYDERABAD_REGION), (s) => s.id);
+  assert.deepEqual(all.slice(0, 4), ['tori', 'ravist', 'telangana-fm', 'akashvani-hyd']);
+  assert.equal(all.length, 9);
+});
+
+test('Home shows only trending stations in the carousel and the area row from findRegionRow', () => {
+  const source = fs.readFileSync(path.join(root, 'src/screens/home/HomeScreen.tsx'), 'utf8');
+  assert.match(source, /\(featured\.data \?\? \[\]\)\.slice\(0, BANNER_SIZE\)/);
+  assert.match(source, /findRegionRow\(HYDERABAD_REGION, ROW_SIZE\)/);
 });
 
 test('Admin sends the password only to the stations server, and explains failures', async () => {
