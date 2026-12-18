@@ -16,6 +16,15 @@ export const OFFERS_OFFLINE_FM = false;
 /** The stations added in Admin, from this website's own server (same address, same login). */
 export const STATIONS_API_URL = '/api/stations';
 
+/** Copies text with the browser's clipboard (it needs the user's tap, which it has). */
+export const copyText = (text: string): Promise<'copied' | 'shared' | 'failed'> => {
+  if (typeof navigator === 'undefined' || !navigator.clipboard) return Promise.resolve('failed');
+  return navigator.clipboard
+    .writeText(text)
+    .then((): 'copied' => 'copied')
+    .catch((): 'failed' => 'failed');
+};
+
 /**
  * The browser's own online flag. It answers at once, so a tap on play still counts as the
  * user's tap when the stream starts (browsers block sound that starts later than that).

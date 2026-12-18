@@ -27,7 +27,14 @@ interface OptionPickerModalProps {
   onRetry?: () => void;
   onSelect: (option: PickerOption) => void;
   onClose: () => void;
+  /** Lets the user keep what they typed in the search box when it is not in the list. */
+  onCustom?: (text: string) => void;
+  /** How a typed value is tidied before it is kept (shown in the row, so there is no surprise). */
+  formatCustom?: (text: string) => string;
 }
+
+const CUSTOM_ID = '__typed__';
+const keepAsTyped = (text: string) => text;
 
 /** A full-screen, searchable list for picking one option out of many (countries, languages). */
 export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
@@ -40,16 +47,26 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
   onRetry,
   onSelect,
   onClose,
+  onCustom,
+  formatCustom = keepAsTyped,
 }) => {
   const { colors, typography, isDark, cz } = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
-    const text = query.trim().toLowerCase();
+    const typed = query.trim();
+    const text = typed.toLowerCase();
     if (!text) return options;
-    return options.filter((option) => option.label.toLowerCase().includes(text));
-  }, [options, query]);
+    const matches = options.filter((option) => option.label.toLowerCase().includes(text));
+    const exact = options.some((option) => option.label.toLowerCase() === text);
+    return onCustom && !exact
+      ? [
+          { id: CUSTOM_ID, label: `Use “${formatCustom(typed)}”`, hint: 'Not in the list' },
+          ...matches,
+        ]
+      : matches;
+  }, [options, query, onCustom, formatCustom]);
 
   const close = () => {
     setQuery('');
@@ -100,7 +117,8 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search"
+            placeholder={onCustom ? 'Search or type a new one' : 'Search'}
+            accessibilityLabel="Search the list"
             placeholderTextColor={colors.text.muted}
             autoCorrect={false}
             style={[
@@ -155,7 +173,8 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
                   accessibilityRole="button"
                   style={[styles.row, { borderBottomColor: colors.border.subtle }]}
                   onPress={() => {
-                    onSelect(item);
+                    if (item.id === CUSTOM_ID) onCustom?.(formatCustom(query.trim()));
+                    else onSelect(item);
                     close();
                   }}
                 >

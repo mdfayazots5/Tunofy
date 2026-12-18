@@ -56,18 +56,29 @@ const station = (id) => ({
 });
 
 // `platform.ts` is the phone app's build; `platform.web.ts` is the website's (Metro picks it).
-const nativePlatform = (net = { online: true }) =>
+const nativePlatform = (net = { online: true }, shared = []) =>
   load('src/services/platform.ts', {
+    // The share sheet: it records what was offered, or refuses when `net.noShare` is set.
+    'react-native': {
+      Share: {
+        share: async (content) => {
+          if (net.noShare) throw new Error('sharing unavailable');
+          shared.push(content);
+          return { action: 'sharedAction' };
+        },
+      },
+    },
     '@react-native-community/netinfo': {
       __esModule: true,
       default: { fetch: async () => ({ isConnected: net.online }) },
     },
   });
 
-function webPlatform(net = { online: true }) {
+function webPlatform(net = { online: true }, clipboard = undefined) {
   const mediaActions = new Map();
   const positions = [];
   const navigator = {
+    clipboard,
     get onLine() {
       return net.online;
     },
@@ -1309,4 +1320,107 @@ test('the landing page shows in a browser tab, never in the installed or phone a
   assert.equal(landing(false), true);
   assert.equal(landing(true), false);
   assert.equal(nativePlatform().shouldShowLanding(), false);
+});
+
+// ---- Admin: lists to choose from, and the instructions for an AI helper (owner, 2026-12-18) ----
+
+const loadAdminOptions = () =>
+  load('src/constants/adminOptions.ts', { './catalog': load('src/constants/catalog.ts') });
+
+test('Admin copy: clipboard on the website, share sheet in the app, honest when it cannot', async () => {
+  const written = [];
+  const web = (clipboard) => webPlatform({ online: true }, clipboard).module;
+  assert.equal(
+    await web({ writeText: async (text) => void written.push(text) }).copyText('hello'),
+    'copied',
+  );
+  assert.deepEqual(written, ['hello']);
+  assert.equal(
+    await web({
+      writeText: async () => {
+        throw new Error('blocked');
+      },
+    }).copyText('hello'),
+    'failed',
+  );
+  assert.equal(await web(undefined).copyText('hello'), 'failed');
+
+  const shared = [];
+  assert.equal(await nativePlatform({ online: true }, shared).copyText('hello'), 'shared');
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].message, 'hello');
+  assert.equal(await nativePlatform({ online: true, noShare: true }, []).copyText('x'), 'failed');
+});
+
+test('Admin lists: language, genre, city and FM frequency choices are clean and complete', () => {
+  const options = loadAdminOptions();
+  for (const name of ['ADMIN_LANGUAGES', 'ADMIN_GENRES', 'ADMIN_CITIES', 'ADMIN_FREQUENCIES']) {
+    const list = options[name];
+    assert.ok(list.length > 5, `${name} has choices`);
+    assert.equal(
+      new Set(list.map((v) => v.toLowerCase())).size,
+      list.length,
+      `${name}: no repeats`,
+    );
+    assert.ok(
+      list.every((v) => v === v.trim() && v.length <= 40),
+      `${name}: tidy values`,
+    );
+  }
+  // Telugu and Hindi are what the owner adds most; Telugu is the form's starting value.
+  assert.equal(options.ADMIN_LANGUAGES[0], 'Telugu');
+  assert.ok(options.ADMIN_LANGUAGES.includes('Hindi'));
+  // The whole FM band, 87.5 to 108.0 in steps of 0.1.
+  const band = options.ADMIN_FREQUENCIES;
+  assert.equal(band.length, 206);
+  assert.equal(band[0], '87.5');
+  assert.equal(band[band.length - 1], '108.0');
+  assert.ok(band.includes('91.1') && band.includes('93.5') && band.includes('100.0'));
+  // The cities the Hyderabad row reads are the ones the picker tells the owner about.
+  const regions = load('src/constants/regions.ts');
+  assert.deepEqual(
+    Object.keys(options.ADMIN_REGION_CITIES).sort(),
+    [...regions.HYDERABAD_REGION.cities].sort(),
+  );
+});
+
+test('Admin AI instructions: the example, the rules and the languages match what the server accepts', () => {
+  const { AI_STATION_INSTRUCTIONS: text, ADMIN_LANGUAGES } = loadAdminOptions();
+  // The example list in the instructions is valid JSON and every station in it is accepted.
+  // "https://..." is the placeholder the reader replaces with a real address.
+  const block = text.slice(text.indexOf('\n[\n') + 1, text.indexOf('\n]\n') + 2);
+  const example = JSON.parse(block.replaceAll('https://...', 'https://stream.example/live'));
+  assert.ok(example.length >= 1);
+  const { checkStation } = stationsServer().api;
+  for (const item of example) {
+    assert.ok('station' in checkStation(item), `${item.name} passes the server's check`);
+    assert.ok(ADMIN_LANGUAGES.includes(item.language), 'the example uses a listed language');
+  }
+  // What a reader of the instructions must be told.
+  for (const needle of [
+    'ONLY a JSON list',
+    '"name", "streamUrl" and "language" are required',
+    'Never make up or guess',
+    'not a YouTube link',
+    'Up to 100 stations',
+    ...ADMIN_LANGUAGES,
+  ]) {
+    assert.ok(text.includes(needle), `instructions mention: ${needle}`);
+  }
+  // The owner is told where to say what they want, and no stream is hard-coded.
+  assert.ok(text.includes('[WRITE HERE'));
+  assert.equal(/https?:\/\/[a-z0-9]/i.test(text), false);
+  // A pasted reply goes through the same list reader the "Add all" button uses.
+  const { parseStationList } = managedService();
+  assert.equal(parseStationList(JSON.stringify(example)).length, example.length);
+  // AI chats wrap the list in a code fence or add a sentence around it; it is still read.
+  const reply = JSON.stringify(example, null, 2);
+  assert.equal(parseStationList('```json\n' + reply + '\n```').length, example.length);
+  assert.equal(
+    parseStationList(`Here you go [as asked]:\n${reply}\nHope this helps.`).length,
+    example.length,
+  );
+  // Nothing readable stays an honest message, and an empty answer is called empty.
+  assert.match(parseStationList('Sorry, I cannot browse the web.'), /not a valid list/);
+  assert.match(parseStationList('[]'), /empty/);
 });

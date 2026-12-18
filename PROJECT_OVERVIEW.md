@@ -239,11 +239,27 @@ from the curated station shown on the first page.
   password, set as **`TUNOFY_ADMIN_KEY`** in the Netlify settings (never in the app or the
   code). The app keeps it in memory only, so closing the app locks Admin; a wrong or changed
   password locks it again. Without the setting, Admin says it is not set up.
-- **What Admin does:** add one station (name, stream address, language; genre, city,
-  frequency and website optional), **Test play** before adding, paste a JSON list to add
-  many at once (the demo setting's format works), play or delete (second tap confirms) any
+- **What Admin does:** add one station (name, stream address and language; genre, city,
+  frequency and website optional), **Test play** before adding (it needs only the stream
+  address), paste a list to add many at once, play or delete (second tap confirms) any
   station. The server refuses a station without a name, an http(s) stream address or a
   language, a stream address already in the list, and more than 500 stations.
+- **Dropdowns (owner, 2026-12-18):** Language, Genre, City and Frequency are chosen from
+  searchable lists (`src/constants/adminOptions.ts`; frequency is the FM band 87.5–108.0).
+  Language, genre and city can also be typed in the list's search box when the value is
+  missing (the row reads "Use “…”"); the FM band is closed. Choosing the city Hyderabad or
+  Secunderabad tells the owner the station will show in the Hyderabad & Telangana row.
+- **Copy instructions for an AI helper (owner, 2026-12-18):** the "Add a list" card has a
+  **Copy instructions** button (clipboard on the website; the share sheet, which offers Copy,
+  in the phone app — no new package) and the full text to read. The owner pastes it into any
+  AI chat, replaces `[WRITE HERE …]` with the stations wanted, and pastes the reply back.
+  The reply is read even inside a code fence or with a sentence around it. The text asks
+  for exactly the shape the server accepts (a test keeps them in step), forbids made-up
+  addresses and playlist files, and lists the languages. An AI may still name a dead or
+  wrong stream: always **Test play** before listeners rely on one.
+- **Messages:** results and errors show in a banner pinned under the header (so they are seen
+  wherever the page is scrolled); good news fades after 6 seconds, a problem stays until
+  closed.
 - **How the stations appear:** like the hand-added station — in search (by name, city or
   frequency), in language rows ("In Telugu", "Popular in Hindi"), in the Hyderabad row when
   the city is "hyderabad", and in country rows for India. Never labelled HD (bitrate

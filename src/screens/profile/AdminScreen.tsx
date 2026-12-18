@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Lock, ShieldCheck } from 'lucide-react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { CircleAlert, CircleCheck, Lock, ShieldCheck, X } from 'lucide-react-native';
 import { AppHeader } from '../../components/layout/AppHeader';
 import { GlassScreen } from '../../components/layout/GlassScreen';
 import { BackButton } from '../../components/common/BackButton';
@@ -9,6 +17,7 @@ import { InputField } from '../../components/forms/InputField';
 import { TextArea } from '../../components/forms/TextArea';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { LoadingPlaceholder } from '../../components/feedback/LoadingPlaceholder';
+import { AdminListHelper } from '../../components/admin/AdminListHelper';
 import { AdminStationForm } from '../../components/admin/AdminStationForm';
 import { AdminStationRow } from '../../components/admin/AdminStationRow';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
@@ -59,6 +68,13 @@ export const AdminScreen: React.FC = () => {
   }, []);
 
   const tell = (text: string, ok: boolean) => setNotice({ text, ok });
+
+  // Good news fades by itself; a problem stays until it is closed or the next action starts.
+  useEffect(() => {
+    if (!notice?.ok) return undefined;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const handleUnlock = async () => {
     if (!password) return;
@@ -212,28 +228,6 @@ export const AdminScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {notice && (
-            <View
-              style={[
-                styles.notice,
-                {
-                  backgroundColor:
-                    (notice.ok ? colors.semantic.success : colors.semantic.error) + '22',
-                },
-              ]}
-              accessibilityLiveRegion="polite"
-            >
-              <Text
-                style={{
-                  color: notice.ok ? colors.semantic.success : colors.semantic.error,
-                  fontSize: typography.body.medium.size,
-                }}
-              >
-                {notice.text}
-              </Text>
-            </View>
-          )}
-
           {adminPassword ? (
             <>
               {card(
@@ -243,8 +237,9 @@ export const AdminScreen: React.FC = () => {
               {card(
                 'ADD A LIST',
                 <>
+                  <AdminListHelper onNotice={tell} />
                   <TextArea
-                    label="Paste a list of stations (JSON)"
+                    label="Paste the list here"
                     placeholder='[{"name": "…", "streamUrl": "https://…", "language": "Telugu"}]'
                     value={pasted}
                     onChangeText={setPasted}
@@ -302,6 +297,45 @@ export const AdminScreen: React.FC = () => {
           {card(`STATIONS${status === 'ready' ? ` (${stations.length})` : ''}`, renderList())}
         </ScrollView>
       </KeyboardAvoidingView>
+      {notice && (
+        <View
+          pointerEvents="box-none"
+          style={[styles.noticeLayer, { top: chrome.top + spacing.xs }]}
+        >
+          <View
+            style={[
+              styles.notice,
+              {
+                backgroundColor: colors.surface.card,
+                borderColor: notice.ok ? colors.semantic.success : colors.semantic.error,
+              },
+            ]}
+            accessibilityLiveRegion="polite"
+          >
+            {notice.ok ? (
+              <CircleCheck size={20} color={colors.semantic.success} />
+            ) : (
+              <CircleAlert size={20} color={colors.semantic.error} />
+            )}
+            <Text
+              style={[
+                styles.noticeText,
+                { color: colors.text.primary, fontSize: typography.body.medium.size },
+              ]}
+            >
+              {notice.text}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close this message"
+              hitSlop={12}
+              onPress={() => setNotice(null)}
+            >
+              <X size={18} color={colors.text.muted} />
+            </Pressable>
+          </View>
+        </View>
+      )}
     </GlassScreen>
   );
 };
@@ -323,10 +357,28 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
   },
+  noticeLayer: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    zIndex: 10,
+  },
   notice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    borderWidth: 1.5,
     borderRadius: borderRadius.md,
     padding: spacing.md,
-    marginBottom: spacing.lg,
+    shadowColor: '#000000',
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  noticeText: {
+    flex: 1,
+    fontWeight: '500',
   },
   lockRow: {
     flexDirection: 'row',

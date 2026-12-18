@@ -120,12 +120,26 @@ export async function removeManagedStation(
   return setList(body.stations);
 }
 
-/** Reads a pasted list: a JSON list of stations (the demo setting's format works too). */
-export function parseStationList(text: string): StationInput[] | string {
-  let list: unknown;
+const tryParse = (text: string): unknown => {
   try {
-    list = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Reads a pasted list: a JSON list of stations (the demo setting's format works too). An AI
+ * chat often wraps its answer in a ```json fence or adds a sentence before or after it, so
+ * when the whole text is not JSON the list is looked for inside it.
+ */
+export function parseStationList(text: string): StationInput[] | string {
+  let list = tryParse(text);
+  if (list === undefined) {
+    const inside = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
+    list = inside ? tryParse(inside[0]) : undefined;
+  }
+  if (list === undefined) {
     return 'That is not a valid list. Paste a JSON list like [{"name": …, "streamUrl": …}].';
   }
   if (!Array.isArray(list)) return 'Paste a list: it starts with [ and ends with ].';

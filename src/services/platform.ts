@@ -1,3 +1,4 @@
+import { Share } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 
 /**
@@ -33,6 +34,15 @@ export const OFFERS_OFFLINE_FM = true;
  * Tunofy website's server; the website asks its own address.
  */
 export const STATIONS_API_URL = 'https://tunofy.netlify.app/api/stations';
+
+/**
+ * Hands text to the user to copy. The phone app has no clipboard package, so it opens the
+ * share sheet, which offers Copy (and sending it straight to another app).
+ */
+export const copyText = (text: string): Promise<'copied' | 'shared' | 'failed'> =>
+  Share.share({ message: text })
+    .then((): 'shared' => 'shared')
+    .catch((): 'failed' => 'failed');
 
 /** True unless the phone reports it is offline (an unknown state is treated as online). */
 export const isOnline = (): Promise<boolean> =>

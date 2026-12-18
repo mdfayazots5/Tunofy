@@ -15,3 +15,10 @@ export const shareStation = async (station: Station): Promise<void> => {
     // The user closed the share sheet, or sharing is unavailable. Nothing to recover.
   }
 };
+
+/**
+ * Copies text for the user: onto the clipboard on the website, and in the phone app through
+ * the share sheet, which offers Copy (the app has no clipboard package). Used by Admin to
+ * hand over the instructions for an AI helper.
+ */
+export { copyText } from '../services/platform';
