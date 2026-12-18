@@ -80,8 +80,10 @@ After each successful build the script removes older Tunofy APKs from `releases/
 so only the newest app is kept. Uninstalling Tunofy removes all of its data;
 the app opts out of Android backup, so a reinstall always starts clean.
 
-Station artwork templates are generated with `node scripts/generate-artwork.mjs`
-(dev dependencies `@resvg/resvg-js` and `jpeg-js`; nothing extra ships in the app).
+The lock-screen and notification artwork pictures (used when a station has no logo) are
+generated with `node scripts/generate-artwork.mjs` (dev dependencies `@resvg/resvg-js` and
+`jpeg-js`; nothing extra ships in the app). The covers shown inside the app are drawn in
+code from the station's name (`src/utils/stationArt.ts`) and need no picture files.
 
 To re-sign an already built, unchanged release without recompiling it, add
 `-SkipBuild`. This fixes packaging only and keeps the existing app version.

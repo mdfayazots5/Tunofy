@@ -128,7 +128,12 @@ export const StationDetailsScreen: React.FC = () => {
           if (next !== scrolled) setScrolled(next);
         }}
       >
-        <StationHero logo={station.logo} name={station.name} topInset={chrome.safeTop} />
+        <StationHero
+          logo={station.logo}
+          name={station.name}
+          topInset={chrome.safeTop}
+          live={isPlaying}
+        />
 
         <View
           style={[

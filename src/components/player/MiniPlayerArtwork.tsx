@@ -17,7 +17,7 @@ export const MiniPlayerArtwork: React.FC<MiniPlayerArtworkProps> = ({ logo, name
       uri={logo}
       name={name}
       style={[styles.container, { width: side, height: side, borderRadius: side / 2 }]}
-      letterSize={cz(18)}
+      size={side}
     />
   );
 };

@@ -52,7 +52,7 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
         uri={station.logo}
         name={station.name}
         style={[styles.logo, { width: sz(56), height: sz(56) }]}
-        letterSize={sz(22)}
+        size={sz(56)}
       />
       <View style={styles.content}>
         <View style={styles.textContainer}>

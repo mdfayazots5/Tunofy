@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '@theme/ThemeProvider';
-import { spacing, borderRadius, shadows } from '@theme/tokens';
+import { spacing, borderRadius, shadows, onDark } from '@theme/tokens';
 import { Station } from '../../types/home';
 import { StationLogo } from './StationLogo';
 import { HDBadge } from './HDBadge';
@@ -41,19 +41,27 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({ station, onPress, ra
           uri={station.logo}
           name={station.name}
           style={styles.image}
-          letterSize={sz(38)}
+          size={cardSize}
+          live={playing}
         />
-        {rank ? (
-          <View style={[styles.rank, { backgroundColor: colors.brand.primary }]}>
-            <Text style={[styles.rankText, { fontSize: typography.caption.size }]}>#{rank}</Text>
-          </View>
-        ) : null}
-        <HDBadge station={station} style={styles.hdBadge} />
-        {playing && (
-          <View style={[styles.playing, { backgroundColor: colors.surface.card }]}>
-            <NowPlayingBars size={12} />
+        {/* Rank and the moving bars share the top-left, so neither covers the title below. */}
+        {(rank || playing) && (
+          <View style={styles.topLeft}>
+            {rank ? (
+              <View style={styles.rank}>
+                <Text style={[styles.rankText, { fontSize: typography.caption.size }]}>
+                  #{rank}
+                </Text>
+              </View>
+            ) : null}
+            {playing && (
+              <View style={[styles.playing, { backgroundColor: colors.surface.card }]}>
+                <NowPlayingBars size={12} />
+              </View>
+            )}
           </View>
         )}
+        <HDBadge station={station} style={styles.hdBadge} />
       </View>
       <Text
         style={[styles.name, { color: colors.text.primary, fontSize: typography.body.medium.size }]}
@@ -80,10 +88,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...shadows.sm,
   },
-  playing: {
+  topLeft: {
     position: 'absolute',
+    top: spacing.sm,
     left: spacing.sm,
-    bottom: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  playing: {
     paddingHorizontal: 6,
     paddingVertical: 5,
     borderRadius: borderRadius.sm,
@@ -93,10 +106,11 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: borderRadius.lg,
   },
+  // Dark glass, not the brand purple: it has to read on purple covers too.
   rank: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
+    backgroundColor: onDark.scrim,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: onDark.textFaint,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
     borderRadius: borderRadius.sm,

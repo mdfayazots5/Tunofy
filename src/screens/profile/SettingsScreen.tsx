@@ -75,7 +75,7 @@ export const SettingsScreen: React.FC = () => {
                     uri=""
                     name="Tunofy Radio"
                     style={[styles.previewLogo, { width: sz(56), height: sz(56) }]}
-                    letterSize={sz(24)}
+                    size={sz(56)}
                   />
                   <View style={styles.previewText}>
                     <Text

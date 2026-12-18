@@ -9,6 +9,8 @@ interface PlayerArtworkProps {
   name: string;
   /** Side of the square, worked out by the player from the space it has. */
   size: number;
+  /** The station is playing: a logo-less cover moves. */
+  live?: boolean;
 }
 
 /**
@@ -16,14 +18,9 @@ interface PlayerArtworkProps {
  * its square edge to edge with a soft shadow, instead of sitting in a theme-coloured card
  * (which drew a thick white frame around it in the light theme).
  */
-export const PlayerArtwork: React.FC<PlayerArtworkProps> = ({ logo, name, size }) => (
+export const PlayerArtwork: React.FC<PlayerArtworkProps> = ({ logo, name, size, live }) => (
   <View style={[styles.shadow, { width: size, height: size }]}>
-    <StationLogo
-      uri={logo}
-      name={name}
-      style={styles.artwork}
-      letterSize={Math.round(size * 0.34)}
-    />
+    <StationLogo uri={logo} name={name} style={styles.artwork} size={size} live={live} />
   </View>
 );
 

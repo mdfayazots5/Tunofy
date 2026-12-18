@@ -1,30 +1,44 @@
 import React from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, Image, StyleSheet, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../theme/ThemeProvider';
 import { StationLogo } from './StationLogo';
+import { StationCover } from './StationCover';
 
 interface StationHeroProps {
   logo: string;
   name: string;
   /** Height of the status bar: the artwork runs behind it and the header buttons. */
   topInset?: number;
+  /** The station is playing: a generated backdrop and cover move. */
+  live?: boolean;
 }
 
-/** The top of the station page: the logo blurred as a backdrop, with the sharp logo over it. */
-export const StationHero: React.FC<StationHeroProps> = ({ logo, name, topInset = 0 }) => {
+/**
+ * The top of the station page: the logo blurred as a backdrop with the sharp logo over it, or
+ * for a station with no logo its own generated design (owner, 2026-12-18).
+ */
+export const StationHero: React.FC<StationHeroProps> = ({
+  logo,
+  name,
+  topInset = 0,
+  live = false,
+}) => {
   const { colors, spacing } = useTheme();
+  const { width } = useWindowDimensions();
   const [backdropFailed, setBackdropFailed] = React.useState(false);
+  const height = HERO_HEIGHT + topInset;
+  const hasPhoto = logo !== '' && !backdropFailed;
 
   return (
-    <View style={[styles.container, { height: HERO_HEIGHT + topInset }]}>
-      <LinearGradient
-        colors={[colors.brand.primary, colors.brand.accent]}
-        style={styles.banner}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+    <View style={[styles.container, { height }]}>
+      <StationCover
+        name={name}
+        variant="backdrop"
+        aspect={width / height}
+        live={live && !hasPhoto}
       />
-      {logo !== '' && !backdropFailed && (
+      {hasPhoto && (
         <Image
           source={{ uri: logo }}
           style={styles.banner}
@@ -35,9 +49,12 @@ export const StationHero: React.FC<StationHeroProps> = ({ logo, name, topInset =
       )}
       <LinearGradient colors={['transparent', colors.surface.main]} style={styles.overlay} />
       <View
-        style={[styles.logoContainer, { backgroundColor: colors.surface.card, bottom: -spacing.md }]}
+        style={[
+          styles.logoContainer,
+          { backgroundColor: colors.surface.card, bottom: -spacing.md },
+        ]}
       >
-        <StationLogo uri={logo} name={name} style={styles.logo} letterSize={44} />
+        <StationLogo uri={logo} name={name} style={styles.logo} size={LOGO_SIZE} live={live} />
       </View>
     </View>
   );
@@ -45,6 +62,8 @@ export const StationHero: React.FC<StationHeroProps> = ({ logo, name, topInset =
 
 /** Artwork below the status bar. Short on purpose: the station name should be near the top. */
 const HERO_HEIGHT = 150;
+/** The sharp logo: its 104-point frame less 8 points of padding on each side. */
+const LOGO_SIZE = 88;
 
 const styles = StyleSheet.create({
   container: {

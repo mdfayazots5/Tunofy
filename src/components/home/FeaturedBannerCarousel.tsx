@@ -8,6 +8,7 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Banner } from '../../types/home';
 import { FeaturedCard } from '../station/FeaturedCard';
 import { DotIndicator } from './DotIndicator';
@@ -31,6 +32,9 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
+  // Only the slide on screen moves, and only while Home is the tab in front.
+  const focused = useIsFocused();
+  const movingIndex = focused ? currentIndex : -1;
   const autoplayTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const isUserInteracting = useRef(false);
 
@@ -79,9 +83,9 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
     },
   });
 
-  const renderItem = ({ item }: { item: Banner }) => (
+  const renderItem = ({ item, index }: { item: Banner; index: number }) => (
     <View style={[styles.slide, { width }]}>
-      <FeaturedCard banner={item} onPress={onPress} />
+      <FeaturedCard banner={item} onPress={onPress} active={index === movingIndex} />
     </View>
   );
 
@@ -96,6 +100,7 @@ export const FeaturedBannerCarousel: React.FC<FeaturedBannerCarouselProps> = ({
       <FlatList
         data={data}
         renderItem={renderItem}
+        extraData={movingIndex}
         horizontal
         showsHorizontalScrollIndicator={false}
         pagingEnabled

@@ -690,6 +690,257 @@ test('artwork templates are stable per station name and spread over all 100', ()
   assert.equal(used.size, 100);
 });
 
+// --- Generated station covers (owner, 2026-12-18) ---------------------------------------------
+
+const stationArt = () =>
+  load('src/utils/stationArt.ts', { '../theme/tokens': load('src/theme/tokens.ts') });
+
+test('frequencies are read from station names, and plain numbers are not frequencies', () => {
+  const { parseFrequency } = stationArt();
+  const mhz = (name) => parseFrequency(name)?.mhz ?? null;
+  assert.equal(mhz('Radio City 91.1 FM'), 91.1);
+  assert.equal(mhz('Red FM 93.5 Hyderabad'), 93.5);
+  assert.equal(mhz('FM 98'), 98);
+  assert.equal(mhz('Radio Mirchi 98.3FM'), 98.3);
+  assert.equal(mhz('Vividh Bharati 102,8'), 102.8);
+  assert.equal(mhz('Hit FM 95.0'), 95);
+  assert.equal(mhz('Telugu Top 100'), null);
+  assert.equal(mhz('90s Radio'), null);
+  assert.equal(mhz('Hits 2024'), null);
+  assert.equal(mhz('Radio 1'), null);
+  assert.equal(mhz('Oldies 1017 kHz AM'), null);
+  assert.equal(mhz('Channel 55.5'), null, 'outside the FM band');
+  assert.equal(mhz('FM 1017'), null, 'part of a longer number');
+  // The number and the FM beside it are taken out of the name.
+  const found = parseFrequency('Radio City 91.1 FM');
+  assert.equal(
+    'Radio City 91.1 FM'.slice(0, found.start) + 'Radio City 91.1 FM'.slice(found.end),
+    'Radio City ',
+  );
+  assert.equal(found.label, '91.1');
+});
+
+test('a cover title is the frequency or the name without "radio" words, and always fits', () => {
+  const { coverTextFor, textWidth, TEXT_WIDTH } = stationArt();
+  // Arrays made inside the loaded module belong to another realm: copy before comparing.
+  const lines = (name) => Array.from(coverTextFor(name).lines);
+
+  const fm = coverTextFor('Radio City 91.1 FM');
+  assert.deepEqual(Array.from(fm.lines), ['91.1']);
+  assert.equal(fm.suffix, 'FM');
+  assert.equal(fm.kicker, 'RADIO CITY');
+  assert.equal(fm.frequency, 91.1);
+
+  const brand = coverTextFor('Telugu NRI Radio');
+  assert.deepEqual(Array.from(brand.lines), ['TELUGU', 'NRI']);
+  assert.equal(brand.kicker, 'RADIO');
+  assert.equal(brand.monogram, 'TN');
+  assert.equal(brand.frequency, null);
+
+  assert.deepEqual(lines('Red FM'), ['RED']);
+  assert.equal(coverTextFor('Red FM').kicker, 'FM');
+  assert.deepEqual(lines(''), ['RADIO']);
+  assert.equal(coverTextFor('').monogram, '?');
+  assert.equal(coverTextFor('Classic Radio Hindi').monogram, 'CH');
+  // Names with many words wrap on up to three lines rather than shrinking past reading.
+  assert.equal(coverTextFor('Bollywood Gaane Purane').lines.length, 3);
+  assert.ok(coverTextFor('Bollywood Gaane Purane').size >= 12);
+  // Other scripts keep their own letters.
+  assert.deepEqual(lines('తెలుగు రేడియో'), ['తెలుగు', 'రేడియో']);
+
+  // A name made only of "radio" words is the title already: no second copy above it.
+  for (const name of ['Radio FM', 'FM Radio', 'Radio', 'Online Radio Live']) {
+    assert.equal(coverTextFor(name).kicker, '', `${name} repeats itself`);
+  }
+  // A frequency-only name has no letters, so its number is the monogram.
+  assert.equal(coverTextFor('FM 98').monogram, '98');
+  assert.equal(coverTextFor('FM 102.8').monogram, '102');
+  // Long Chinese and Japanese names have no spaces: they are cut into even pieces, not clipped.
+  const japanese = coverTextFor('日本語ラジオ放送局');
+  assert.ok(japanese.lines.length >= 2);
+  assert.ok(!japanese.lines.join('').includes('…'));
+  assert.equal(coverTextFor('中国之声').lines.length, 1);
+
+  // Whatever the name, the title never runs past the cover's margins.
+  const names = [
+    'Radio Mirchi Hyderabad 98.3 FM',
+    'BBC World Service',
+    'SomaFM Groove Salad',
+    'Rádio Transamérica Pop',
+    'Radio Paradise (Main Mix) - Lossless 320k',
+    'Vividh Bharati 102.8 FM Hyderabad',
+    'WWWWWWWWWWWWWWWWWWWW',
+    'A',
+    '日本語ラジオ放送局',
+    'Hits 2024',
+  ];
+  for (const name of names) {
+    const text = coverTextFor(name);
+    for (const line of text.lines) {
+      assert.ok(
+        textWidth(line, text.size) <= TEXT_WIDTH + 0.5,
+        `${name}: "${line}" is ${textWidth(line, text.size)} wide`,
+      );
+    }
+    assert.ok(text.size >= 10.4 && text.size <= 32.1, `${name}: size ${text.size}`);
+    const small = text.kicker === '' ? 0 : textWidth(text.kicker, text.kickerSize, 1.1);
+    assert.ok(small <= TEXT_WIDTH + 0.5, `${name}: kicker ${small} wide`);
+  }
+});
+
+test('a station always gets the same cover, in any case, and different stations differ', () => {
+  const art = stationArt();
+  const a = art.coverSpecFor('Radio Mirchi Hyderabad 98.3 FM');
+  const b = art.coverSpecFor('  radio MIRCHI   hyderabad 98.3 fm ');
+  assert.equal(a.paletteIndex, b.paletteIndex);
+  assert.equal(a.motif, b.motif);
+  assert.equal(JSON.stringify(a.layers), JSON.stringify(b.layers));
+
+  // The owner's Home rows were full of look-alikes: a row of twelve must read as twelve.
+  const row = [
+    'Radio Mirchi Hyderabad 98.3 FM',
+    'Red FM 93.5 Hyderabad',
+    'Radio City 91.1 Hyderabad',
+    'Teluguone Radio',
+    'Telugu NRI Radio',
+    'Melody Radio Telugu',
+    'Classic Radio Hindi',
+    'Malhans Hindi',
+    'Hindi Gold Radio',
+    'Bollywood Gaane Purane',
+    'BIG 92.7 FM',
+    'Cool fahrenheit',
+  ];
+  const looks = new Set(
+    row.map((n) => `${art.coverSpecFor(n).paletteIndex}/${art.coverSpecFor(n).motif}`),
+  );
+  assert.ok(looks.size >= 10, `only ${looks.size} different looks in a row of 12`);
+  const titles = new Set(row.map((n) => art.coverTextFor(n).lines.join(' ')));
+  assert.ok(titles.size >= 11, `only ${titles.size} different titles in a row of 12`);
+
+  // Across many stations every motif and palette is used, and nearly all looks differ.
+  const kinds = new Set();
+  const palettes = new Set();
+  const pairs = new Set();
+  for (let i = 0; i < 300; i += 1) {
+    const spec = art.coverSpecFor(`Station number ${i} FM`);
+    kinds.add(spec.motif);
+    palettes.add(spec.paletteIndex);
+    pairs.add(`${spec.paletteIndex}/${spec.motif}`);
+  }
+  assert.equal(kinds.size, art.MOTIF_KINDS.length);
+  assert.equal(palettes.size, load('src/theme/tokens.ts').coverPalettes.length);
+  assert.ok(pairs.size >= 150, `300 stations used only ${pairs.size} palette and motif pairs`);
+});
+
+test('every cover palette keeps white text readable', () => {
+  const { coverPalettes } = load('src/theme/tokens.ts');
+  const channel = (value) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return (
+      0.2126 * channel((n >> 16) & 255) +
+      0.7152 * channel((n >> 8) & 255) +
+      0.0722 * channel(n & 255)
+    );
+  };
+  const contrastWithWhite = (hex) => 1.05 / (luminance(hex) + 0.05);
+  assert.ok(coverPalettes.length >= 24);
+  for (const palette of coverPalettes) {
+    assert.ok(contrastWithWhite(palette.from) >= 3, `${palette.from} is too light for white text`);
+    assert.ok(contrastWithWhite(palette.to) >= 7, `${palette.to} is too light for white text`);
+    for (const colour of Object.values(palette)) assert.match(colour, /^#[0-9A-F]{6}$/);
+  }
+});
+
+test('cover shapes are well formed, bounded, and the layers have room to move', () => {
+  const art = stationArt();
+  for (const width of art.CANVAS_WIDTHS) {
+    for (let i = 0; i < 60; i += 1) {
+      const spec = art.coverSpecFor(`Layer check ${i}`, width);
+      let size = 0;
+      for (const layer of [spec.glow, ...spec.layers]) {
+        for (const shape of layer.shapes) {
+          assert.doesNotMatch(shape.d, /NaN|Infinity|undefined/, `${spec.motif} ${width}`);
+          assert.ok(shape.opacity > 0 && shape.opacity <= 1);
+          size += shape.d.length;
+        }
+        // Whatever moves must still cover the whole cover while it moves.
+        const [x, y, w, h] = art.layerFrame(layer.motion, spec.width, spec.height);
+        if (layer.motion.type === 'spin') {
+          const reach = Math.max(
+            Math.hypot(layer.motion.cx, layer.motion.cy),
+            Math.hypot(spec.width - layer.motion.cx, layer.motion.cy),
+            Math.hypot(layer.motion.cx, spec.height - layer.motion.cy),
+            Math.hypot(spec.width - layer.motion.cx, spec.height - layer.motion.cy),
+          );
+          assert.ok(
+            w / 2 >= reach && h / 2 >= reach,
+            `${spec.motif}: a turning layer leaves a corner bare`,
+          );
+        } else if (layer.motion.type !== 'rise') {
+          assert.ok(x <= 0 && y <= 0 && x + w >= spec.width && y + h >= spec.height);
+        }
+        if (layer.motion.type === 'slide') {
+          assert.equal(w, 3 * spec.width, 'a sliding layer is three canvases wide');
+        }
+      }
+      assert.ok(size < 6000 * (width / 100), `${spec.motif} at ${width} is ${size} characters`);
+    }
+  }
+  assert.equal(art.canvasWidthFor(1), 100);
+  assert.equal(art.canvasWidthFor(2.1), 200);
+  assert.equal(art.canvasWidthFor(0.46), 50);
+  assert.equal(art.canvasWidthFor(5), 400);
+});
+
+test('a sliding signal line repeats exactly every canvas width, so its loop has no jump', () => {
+  const art = stationArt();
+  let checked = 0;
+  for (let i = 0; i < 400 && checked < 8; i += 1) {
+    const spec = art.coverSpecFor(`Signal search ${i}`, 100);
+    if (spec.motif !== 'signal') continue;
+    const points = spec.layers[0].shapes[1].d
+      .slice(1)
+      .split('L')
+      .map((pair) => pair.split(' ').map(Number));
+    const byX = new Map(points.map(([x, y]) => [x, y]));
+    for (const [x, y] of points) {
+      if (x + 100 <= 200) assert.ok(Math.abs(byX.get(x + 100) - y) < 0.11, `x=${x}`);
+    }
+    checked += 1;
+  }
+  assert.ok(checked >= 4);
+});
+
+test('the title lockup stays inside the cover and the needle shows the frequency', () => {
+  const art = stationArt();
+  const spec = art.coverSpecFor('Radio City 91.1 FM');
+  const lockup = art.lockupFor(spec.text);
+  assert.ok(lockup.kicker.y < lockup.lines[0].y);
+  for (const line of lockup.lines) assert.ok(line.y <= 80 && line.y >= 24);
+  // "FM" follows the number on the same line, so number + gap + "FM" must fit the margins.
+  const used =
+    8 +
+    art.textWidth(lockup.lines[0].text, lockup.lines[0].size) +
+    lockup.suffix.gap +
+    art.textWidth(lockup.suffix.text, lockup.suffix.size);
+  assert.ok(used <= 92.5, `the frequency line runs to ${used}`);
+  assert.equal(lockup.suffix.text, 'FM');
+  assert.ok(lockup.suffix.gap > 0 && lockup.suffix.size < lockup.lines[0].size);
+  assert.equal(art.lockupFor(art.coverTextFor('Telugu NRI Radio')).suffix, null);
+  // 91.1 MHz sits (91.1 - 87.5) / 20.5 of the way along the strip.
+  const expected = 8 + 84 * ((91.1 - 87.5) / (108 - 87.5));
+  assert.ok(Math.abs(spec.needleX - expected) < 0.1);
+  assert.ok(spec.watermark === null, 'a square cover has no watermark');
+  const banner = art.coverSpecFor('Radio City 91.1 FM', 200);
+  assert.equal(banner.watermark.text, '91.1');
+  assert.equal(art.coverSpecFor('Telugu NRI Radio', 200).watermark.text, 'TN');
+});
+
 test('playing while offline fails at once with an offline error and opens no stream', async () => {
   const h = audioHarness();
   h.net.online = false;

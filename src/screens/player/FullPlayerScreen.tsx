@@ -37,7 +37,7 @@ import { PlayerArtwork } from '../../components/player/PlayerArtwork';
 import { PlayerControlButton } from '../../components/player/PlayerControlButton';
 import { PlayerStatusState } from '../../components/player/PlayerStatusState';
 import { HDBadge } from '../../components/station/HDBadge';
-import { artworkTemplateFor } from '../../constants/artworkTemplates';
+import { StationCover } from '../../components/station/StationCover';
 
 /**
  * Room the player needs besides the artwork: header, title block, status line, controls and
@@ -97,6 +97,8 @@ export const FullPlayerScreen: React.FC = () => {
   const repeatStations = usePlayerStore((state) => state.repeatStations);
   const sleepTimerEndsAt = usePlayerStore((state) => state.sleepTimerEndsAt);
   const [optionsVisible, setOptionsVisible] = useState(false);
+  // A logo that fails to load must not leave the backdrop blank: the design takes over.
+  const [failedBackdrop, setFailedBackdrop] = useState<string | null>(null);
   const isStationFavorite = useFavoritesStore((state) =>
     station ? state.favorites.some((f) => f.id === station.id) : false,
   );
@@ -143,6 +145,7 @@ export const FullPlayerScreen: React.FC = () => {
   }
 
   const isActive = playbackState === 'playing' || playbackState === 'loading';
+  const hasLogoBackdrop = station.logo !== '' && failedBackdrop !== station.logo;
   const meta = [station.genre, station.country].filter(Boolean).join(' • ');
 
   return (
@@ -151,16 +154,29 @@ export const FullPlayerScreen: React.FC = () => {
       {...panResponder.panHandlers}
     >
       <StatusBar style="light" />
-      {/* Blurred backdrop over the whole page: the station's logo, or its artwork template
-          when it has none. Sized to the full window and cropped to fill, so it never stops
-          part-way down the screen. */}
-      <Image
-        source={station.logo !== '' ? { uri: station.logo } : artworkTemplateFor(station.name)}
-        style={styles.backdrop}
-        resizeMode="cover"
-        blurRadius={30}
+      {/* Backdrop over the whole page: the station's logo blurred, or when it has none its own
+          generated design, which moves while the station plays (owner, 2026-12-18). Sized to
+          the full window and cropped to fill, so it never stops part-way down the screen. */}
+      {hasLogoBackdrop ? (
+        <Image
+          source={{ uri: station.logo }}
+          style={styles.backdrop}
+          resizeMode="cover"
+          blurRadius={30}
+          onError={() => setFailedBackdrop(station.logo)}
+        />
+      ) : (
+        <StationCover
+          name={station.name}
+          variant="backdrop"
+          aspect={width / height}
+          live={isActive}
+        />
+      )}
+      <LinearGradient
+        colors={hasLogoBackdrop ? onDark.backdropFade : onDark.coverFade}
+        style={StyleSheet.absoluteFill}
       />
-      <LinearGradient colors={onDark.backdropFade} style={StyleSheet.absoluteFill} />
 
       <View
         style={[
@@ -206,7 +222,12 @@ export const FullPlayerScreen: React.FC = () => {
         }}
       >
         <View style={sideBySide ? styles.sideBySide : styles.stacked}>
-          <PlayerArtwork logo={station.logo} name={station.name} size={artworkSize} />
+          <PlayerArtwork
+            logo={station.logo}
+            name={station.name}
+            size={artworkSize}
+            live={isActive}
+          />
           <View style={sideBySide ? styles.detailsBeside : styles.detailsBelow}>
             <View style={[styles.info, { marginTop: spacing.lg, paddingHorizontal: spacing.xl }]}>
               {/* "LIVE" sits centred above the name (only while sound is actually playing), so a

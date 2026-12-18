@@ -23,7 +23,7 @@ export const RecentCard: React.FC<RecentCardProps> = ({ station, onPress }) => {
       accessibilityLabel={station.name}
     >
       <View style={[styles.imageContainer, { width: sz(56), height: sz(56) }]}>
-        <StationLogo uri={station.logo} name={station.name} style={styles.logo} />
+        <StationLogo uri={station.logo} name={station.name} style={styles.logo} size={sz(56)} />
         <View style={[styles.playOverlay, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
           <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
         </View>

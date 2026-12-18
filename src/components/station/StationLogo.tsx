@@ -1,39 +1,44 @@
 import React from 'react';
-import { Image, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { artworkTemplateFor } from '../../constants/artworkTemplates';
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { coverPaletteFor } from '../../utils/stationArt';
+import { StationCover } from './StationCover';
 
 interface StationLogoProps {
   /** Logo URL. Empty when the station has none. */
   uri: string;
-  /** Station name; it picks the artwork shown when there is no usable logo. */
+  /** Station name; it decides the generated cover shown when there is no usable logo. */
   name: string;
   /** Size and corner radius of the logo box. */
   style?: StyleProp<ViewStyle>;
-  /** Size of the fallback letter. */
-  letterSize?: number;
+  /** Side of the box in points. Under 80, a cover shows a monogram instead of a title. */
+  size?: number;
+  /** Let the generated cover move (the station is playing). */
+  live?: boolean;
 }
 
 /**
  * A station logo that never shows a broken image: many real stations have no logo, or a
- * dead link, so this falls back to one of 100 bundled artworks, chosen by the station's
- * name. The lock screen and notification panel use the same artwork (`services/artwork.ts`),
- * so a station looks the same everywhere.
+ * dead link, so this falls back to the station's own generated cover (`StationCover`), which
+ * is worked out from its name. Behind a real logo sits the station's palette, so a
+ * transparent logo is never a blank white tile.
  */
-export const StationLogo: React.FC<StationLogoProps> = ({ uri, name, style, letterSize = 20 }) => {
+export const StationLogo: React.FC<StationLogoProps> = ({
+  uri,
+  name,
+  style,
+  size,
+  live = false,
+}) => {
   const [failedUri, setFailedUri] = React.useState<string | null>(null);
   const showImage = uri !== '' && failedUri !== uri;
+  const palette = React.useMemo(() => coverPaletteFor(name), [name]);
 
   return (
     <View style={[styles.box, style]}>
       {showImage ? (
         <>
-          {/* The template sits behind the logo, so a transparent or empty logo image
-              shows the station's artwork instead of a blank white tile. */}
-          <Image
-            source={artworkTemplateFor(name)}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-          />
+          <LinearGradient colors={[palette.from, palette.to]} style={StyleSheet.absoluteFill} />
           <Image
             source={{ uri }}
             style={styles.fill}
@@ -42,16 +47,7 @@ export const StationLogo: React.FC<StationLogoProps> = ({ uri, name, style, lett
           />
         </>
       ) : (
-        <View style={[styles.fill, styles.center]}>
-          <Image
-            source={artworkTemplateFor(name)}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-          />
-          <Text style={[styles.letter, { fontSize: letterSize }]}>
-            {name.trim().charAt(0).toUpperCase() || '?'}
-          </Text>
-        </View>
+        <StationCover name={name} size={size} live={live} />
       )}
     </View>
   );
@@ -64,16 +60,5 @@ const styles = StyleSheet.create({
   fill: {
     width: '100%',
     height: '100%',
-  },
-  center: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  letter: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
   },
 });

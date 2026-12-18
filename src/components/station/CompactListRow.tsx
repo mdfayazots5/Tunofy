@@ -28,6 +28,7 @@ export const CompactListRow: React.FC<CompactListRowProps> = ({ station, onPress
         uri={station.logo}
         name={station.name}
         style={[styles.logo, { width: sz(44), height: sz(44) }]}
+        size={sz(44)}
       />
       <View style={styles.content}>
         <Text

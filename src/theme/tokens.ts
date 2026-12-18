@@ -219,6 +219,8 @@ export const onDark = {
   handle: 'rgba(255,255,255,0.3)',
   scrim: 'rgba(0,0,0,0.55)',
   backdropFade: ['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.85)'],
+  /** Over a generated design: lighter, so the design still shows through. */
+  coverFade: ['rgba(0,0,0,0.12)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.78)'],
   page: '#0F0F14',
   sheet: '#1A1A24',
 } as const;
@@ -236,6 +238,53 @@ export const settingTints = {
 
 /** Gold of the HD badge; the same in light and dark. */
 export const HD_BADGE_COLOR = '#F5B83D';
+
+/**
+ * Colours of the generated station covers (owner, 2026-12-18), the same in light and dark.
+ * A station without a logo gets one of these, picked by its name (`utils/stationArt.ts`).
+ * `from` is the vivid top-left, `to` the deep bottom-right where white text sits, `glow` a
+ * light that bleeds in, `accent` the one bright pop. The tests keep white readable on them:
+ * at least 3:1 on `from` and 7:1 on `to`.
+ */
+export interface CoverPalette {
+  from: string;
+  to: string;
+  glow: string;
+  accent: string;
+}
+
+export const coverPalettes: readonly CoverPalette[] = [
+  { from: '#4F46E5', to: '#1E1B4B', glow: '#818CF8', accent: '#FBBF24' }, // indigo
+  { from: '#C026D3', to: '#4A044E', glow: '#E879F9', accent: '#FDE047' }, // magenta
+  { from: '#E11D48', to: '#4C0519', glow: '#FB7185', accent: '#FDBA74' }, // rose
+  { from: '#EA580C', to: '#7C2D12', glow: '#FDBA74', accent: '#FDE68A' }, // sunset
+  { from: '#B45309', to: '#451A03', glow: '#FCD34D', accent: '#7DD3FC' }, // amber
+  { from: '#4D7C0F', to: '#1A2E05', glow: '#BEF264', accent: '#FDE047' }, // lime
+  { from: '#059669', to: '#022C22', glow: '#6EE7B7', accent: '#FDE68A' }, // emerald
+  { from: '#0F766E', to: '#042F2E', glow: '#5EEAD4', accent: '#FDA4AF' }, // teal
+  { from: '#0E7490', to: '#083344', glow: '#67E8F9', accent: '#FCA5A5' }, // cyan
+  { from: '#0369A1', to: '#082F49', glow: '#7DD3FC', accent: '#FDE047' }, // sky
+  { from: '#1D4ED8', to: '#172554', glow: '#93C5FD', accent: '#F9A8D4' }, // blue
+  { from: '#6D28D9', to: '#2E1065', glow: '#C4B5FD', accent: '#5EEAD4' }, // violet
+  { from: '#7E22CE', to: '#9D174D', glow: '#F0ABFC', accent: '#FDE047' }, // orchid
+  { from: '#E11D48', to: '#5B21B6', glow: '#FDA4AF', accent: '#FEF08A' }, // coral to plum
+  { from: '#EA580C', to: '#9D174D', glow: '#FDBA74', accent: '#67E8F9' }, // ember
+  { from: '#0D9488', to: '#3730A3', glow: '#5EEAD4', accent: '#FDE68A' }, // lagoon
+  { from: '#16A34A', to: '#1E40AF', glow: '#86EFAC', accent: '#FDE047' }, // meadow
+  { from: '#0891B2', to: '#5B21B6', glow: '#67E8F9', accent: '#FDA4AF' }, // aurora
+  { from: '#B91C1C', to: '#1E1B4B', glow: '#FCA5A5', accent: '#FDE68A' }, // crimson night
+  { from: '#475569', to: '#0F172A', glow: '#94A3B8', accent: '#FBBF24' }, // slate
+  { from: '#9F1239', to: '#3B0764', glow: '#FDA4AF', accent: '#A5F3FC' }, // wine
+  { from: '#166534', to: '#422006', glow: '#86EFAC', accent: '#FCD34D' }, // forest gold
+  { from: '#1E3A8A', to: '#115E59', glow: '#7DD3FC', accent: '#FDE68A' }, // ocean
+  { from: '#52525B', to: '#4C0519', glow: '#D4D4D8', accent: '#FB7185' }, // graphite rose
+];
+
+/** Ink on a cover: white strokes and washes sit over the palette's dark end. */
+export const coverInk = {
+  light: '#FFFFFF',
+  dark: '#000000',
+} as const;
 
 export const lightColors = {
   brand: {
