@@ -428,9 +428,15 @@ test('every discovery filter can enable results without a station name', () => {
   assert.match(source, /query\.trim\(\)\.length >= MIN_QUERY_LENGTH \|\| isFilterActive/);
 });
 
+// The hand-added stations, with the private demo setting as a build would see it.
+const loadCurated = (env = {}) =>
+  load('src/constants/curatedStations.ts', {
+    './demoStations': load('src/constants/demoStations.ts', {}, { process: { env } }),
+  });
+
 function radioHarness({ duplicates = false, failOffset = -1, tags = 'pop' } = {}) {
   const offsets = [];
-  const curated = load('src/constants/curatedStations.ts');
+  const curated = loadCurated();
   const rawStation = (i) => ({
     stationuuid: `directory-${i}`,
     name: `Station ${i}`,
@@ -528,7 +534,7 @@ test('fixed-size home and search callers still respect their requested limit', a
 
 // --- Hyderabad / region discovery -------------------------------------------------------
 
-function regionHarness(answer, { web = false } = {}) {
+function regionHarness(answer, { web = false, env = {} } = {}) {
   const requests = [];
   const headers = [];
   const raw = (id, extra = {}) => ({
@@ -551,7 +557,7 @@ function regionHarness(answer, { web = false } = {}) {
     'src/services/radioBrowser.ts',
     {
       '../constants/catalog': load('src/constants/catalog.ts'),
-      '../constants/curatedStations': load('src/constants/curatedStations.ts'),
+      '../constants/curatedStations': loadCurated(env),
       '../constants/regions': load('src/constants/regions.ts'),
       './platform': web ? webPlatform().module : nativePlatform(),
     },
@@ -879,6 +885,53 @@ test('the region row fails loudly when every directory request fails', async () 
   });
   const regions = load('src/constants/regions.ts');
   await assert.rejects(h.radio.findRegionStations(regions.HYDERABAD_REGION, 24), /directory/);
+});
+
+test('demo stations come only from the private setting, and join search, Hindi and Hyderabad', async () => {
+  // No setting (the public code and any public build): no demo stations.
+  assert.equal(loadCurated().CURATED_STATIONS.length, 1);
+  const { parseDemoStations } = load('src/constants/demoStations.ts', {}, { process: { env: {} } });
+  assert.deepEqual(Array.from(parseDemoStations('not json')), []);
+  assert.deepEqual(Array.from(parseDemoStations('{"name":"x"}')), []);
+  // Entries without a name, a stream address or a language are skipped.
+  assert.equal(
+    parseDemoStations('[{"name":"A","streamUrl":"ftp://x","language":"Hindi"}]').length,
+    0,
+  );
+
+  const env = {
+    EXPO_PUBLIC_DEMO_STATIONS: JSON.stringify([
+      {
+        name: 'City Demo 91.1 Hyderabad',
+        streamUrl: 'https://demo.invalid/city',
+        language: 'Telugu',
+        city: 'Hyderabad',
+        frequency: '91.1',
+      },
+      { name: 'Hindi Demo', streamUrl: 'https://demo.invalid/hindi', language: 'Hindi' },
+      { name: 'Hindi Demo', streamUrl: 'https://demo.invalid/again', language: 'Hindi' },
+    ]),
+  };
+  const ids = loadCurated(env).CURATED_STATIONS.map(({ station }) => station.id);
+  assert.deepEqual(Array.from(ids.slice(1)), [
+    'tunofy-demo-city-demo-91-1-hyderabad',
+    'tunofy-demo-hindi-demo',
+  ]);
+
+  const h = regionHarness(hyderabadDirectory, { env });
+  const region = await h.radio.findStationPage({ region: 'hyderabad' });
+  const regionIds = region.stations.map((s) => s.id);
+  assert.equal(regionIds.includes('tunofy-demo-city-demo-91-1-hyderabad'), true);
+  assert.equal(regionIds.includes('tunofy-demo-hindi-demo'), false);
+  const hindi = await h.radio.findStationPage({ language: 'Hindi' });
+  assert.equal(
+    hindi.stations.some((s) => s.id === 'tunofy-demo-hindi-demo'),
+    true,
+  );
+  const byNumber = await h.radio.findStationPage({ name: '91.1' });
+  assert.equal(byNumber.stations[0].id, 'tunofy-demo-city-demo-91-1-hyderabad');
+  // Never labelled HD: the bitrate is unknown.
+  assert.equal(byNumber.stations[0].bitrate, 0);
 });
 
 test('genres drop the hashtag some stations put on their tags', async () => {

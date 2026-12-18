@@ -20,6 +20,23 @@ export interface Station {
   rank?: number;
 }
 
+/**
+ * A demo station the owner lists in the private EXPO_PUBLIC_DEMO_STATIONS setting (owner,
+ * 2026-12-18): never in the code, never in a public build. See PROJECT_OVERVIEW.md §4.
+ */
+export interface DemoStationInput {
+  name: string;
+  streamUrl: string;
+  /** e.g. "Telugu", "Hindi". */
+  language: string;
+  genre?: string;
+  /** Lower-case city, e.g. "hyderabad": puts the station in that city's Home row. */
+  city?: string;
+  /** e.g. "91.1": found when someone searches the number. */
+  frequency?: string;
+  homepage?: string;
+}
+
 /** A directory page: its cursor counts API rows, not curated/displayed stations. */
 export interface StationPage {
   stations: Station[];

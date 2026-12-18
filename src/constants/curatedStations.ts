@@ -1,4 +1,5 @@
 import { Station } from '../types/station';
+import { DEMO_STATIONS } from './demoStations';
 
 /**
  * Online Radio Browser doesn't currently list the Hyderabad Mirchi FM stream. This
@@ -22,14 +23,8 @@ export const CURATED_STATIONS: Array<{ station: Station; searchTerms: string[] }
       codec: 'MP3',
       votes: 0,
     },
-    searchTerms: [
-      'radio mirchi',
-      'mirchi',
-      'hyderabad',
-      'telangana',
-      'telugu',
-      '98.3',
-      '983',
-    ],
+    searchTerms: ['radio mirchi', 'mirchi', 'hyderabad', 'telangana', 'telugu', '98.3', '983'],
   },
+  // Demo stations from the private EXPO_PUBLIC_DEMO_STATIONS setting (empty in public builds).
+  ...DEMO_STATIONS,
 ];

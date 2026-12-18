@@ -257,10 +257,12 @@ function curatedMatches(query: StationQuery): Station[] {
     ]
       .join(' ')
       .toLocaleLowerCase();
+    // A word the station is known by (its name, city or frequency), and nothing that rules
+    // it out. A language alone ("telugu") is not a name.
+    const knownBy = aliases.filter((alias) => alias !== station.language.toLocaleLowerCase());
     const isDirectNameMatch = Boolean(
-      searchTerms?.some((term) =>
-        ['mirchi', 'hyderabad', 'telangana', '98.3', '983'].includes(term),
-      ) && searchTerms.every((term) => fields.includes(term)),
+      searchTerms?.some((term) => knownBy.includes(term)) &&
+      searchTerms.every((term) => fields.includes(term)),
     );
     if (searchTerms?.length && !isDirectNameMatch) return false;
 

@@ -139,7 +139,9 @@ role when a change is non-trivial, then act.
   user saved. Never add placeholder stations, fake counts or made-up descriptions.
   The single exception is the owner-approved hand-added station in
   `src/constants/curatedStations.ts` (see `PROJECT_OVERVIEW.md` §4); do not add to it
-  without the owner's decision.
+  without the owner's decision. Private demo stations (owner, 2026-12-18) come only from
+  the `EXPO_PUBLIC_DEMO_STATIONS` build setting, never from the code, and must be empty in
+  any public or store build.
 - **HD** means 128 kbps or more, worked out by `isHdStation()` in
   `src/utils/stationQuality.ts`. Never label a station HD any other way.
 - IDs are strings. Timestamps are ISO strings (`new Date().toISOString()`).

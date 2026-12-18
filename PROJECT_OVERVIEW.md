@@ -209,8 +209,20 @@ from the curated station shown on the first page.
   still apply.
 - Red FM, Big FM and Radio City Hyderabad are **not** in the directory, and no stream
   published by the broadcasters themselves was found (2026-12-05, checked again
-  2026-12-18); only third-party relays.
-  They are not added unless the owner approves a specific, publicly offered stream.
+  2026-12-18); only third-party relays. They are not added to the public app unless the
+  owner approves a specific, publicly offered stream.
+- **Demo stations (owner, 2026-12-18).** For a private demo before asking broadcasters
+  for permission, the owner chose to add third-party streams of Telugu and Hindi stations
+  that are not in the directory. They are **never in the code** (the repository is
+  public): they come from the build setting `EXPO_PUBLIC_DEMO_STATIONS`, set only in the
+  Netlify site's environment variables (the site is behind a Netlify login since
+  2026-12-18) and in an uncommitted `.env` for phone builds. The value is a JSON list:
+  `[{"name": "…", "streamUrl": "https://…", "language": "Telugu", "city": "hyderabad",
+  "frequency": "91.1"}]` (`genre`, `city`, `frequency`, `homepage` optional). They join
+  search, language rows and the city's Home row like the hand-added station, are never
+  labelled HD, and fail loudly when a stream stops. **Before the site is made public or
+  the app goes to a store, the setting must be emptied** unless each broadcaster has
+  given permission. Code: `src/constants/demoStations.ts`.
 
 ### Station artwork (owner, 2026-12-05)
 
