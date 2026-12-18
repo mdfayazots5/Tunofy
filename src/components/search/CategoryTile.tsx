@@ -21,14 +21,14 @@ interface CategoryTileProps {
 /** A bold coloured tile for one way of browsing: a genre, languages, countries, HD… */
 export const CategoryTile: React.FC<CategoryTileProps> = ({ label, color, Icon, onPress }) => {
   const styles = useScaledStyles(baseStyles);
-  const { scale } = useTheme();
+  const { scale, cz } = useTheme();
   const [labelWidth, setLabelWidth] = useState(0);
   // The tile has a fixed size: at large text sizes or on narrow phones, a long word
   // ("Languages") shrinks to fit instead of breaking in the middle.
   const fontSize = fitFontSize(label, labelWidth, Math.round(LABEL_SIZE * scale), MIN_LABEL_SIZE);
   return (
     <TouchableOpacity
-      style={[styles.tile, { backgroundColor: color }]}
+      style={[styles.tile, { backgroundColor: color, height: cz(100) }]}
       onPress={onPress}
       activeOpacity={0.85}
       accessibilityRole="button"
@@ -48,7 +48,7 @@ export const CategoryTile: React.FC<CategoryTileProps> = ({ label, color, Icon, 
         {label}
       </Text>
       <View style={styles.icon}>
-        <Icon size={58} color="rgba(255,255,255,0.9)" strokeWidth={1.6} />
+        <Icon size={cz(58)} color="rgba(255,255,255,0.9)" strokeWidth={1.6} />
       </View>
     </TouchableOpacity>
   );
@@ -57,7 +57,6 @@ export const CategoryTile: React.FC<CategoryTileProps> = ({ label, color, Icon, 
 const baseStyles = StyleSheet.create({
   tile: {
     flex: 1,
-    height: 100,
     borderRadius: borderRadius.md,
     overflow: 'hidden',
     padding: spacing.md,

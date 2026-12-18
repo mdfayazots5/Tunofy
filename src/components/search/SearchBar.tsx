@@ -29,7 +29,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   isFilterActive = false,
   containerStyle,
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, cz } = useTheme();
+  // The box and its icons follow the Text size setting (owner, 2026-12-18).
+  const icon = cz(20);
 
   return (
     <View style={[styles.container, containerStyle]}>
@@ -38,12 +40,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           styles.inputContainer,
           {
             borderColor: colors.border.main + 'A0',
+            height: cz(48),
           },
         ]}
         radius={borderRadius.lg}
         intensity={38}
       >
-        <Search size={20} color={colors.text.secondary} style={styles.searchIcon} />
+        <Search size={icon} color={colors.text.secondary} style={styles.searchIcon} />
         <TextInput
           style={[
             styles.input,
@@ -74,7 +77,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
               >
-                <X size={18} color={colors.text.secondary} />
+                <X size={cz(18)} color={colors.text.secondary} />
               </TouchableOpacity>
             </Animated.View>
           )}
@@ -91,7 +94,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 accessibilityLabel={isFilterActive ? 'Filters, on' : 'Filters'}
               >
                 <SlidersHorizontal
-                  size={20}
+                  size={icon}
                   color={isFilterActive ? colors.brand.primary : colors.text.secondary}
                 />
                 {isFilterActive && (
@@ -116,7 +119,6 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 48,
     borderRadius: borderRadius.lg,
     borderWidth: 1,
     paddingHorizontal: spacing.md,

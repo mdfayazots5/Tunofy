@@ -29,7 +29,12 @@ export const MiniPlayerControls: React.FC<MiniPlayerControlsProps> = ({
   canNext,
   canPrevious,
 }) => {
-  const { colors } = useTheme();
+  const { colors, cz } = useTheme();
+  // Buttons and icons follow the Text size setting (owner, 2026-12-18).
+  const icon = cz(20);
+  const skipSize = { width: cz(36), height: cz(42) };
+  const playSide = cz(42);
+  const playSize = { width: playSide, height: playSide, borderRadius: playSide / 2 };
   const isPlaying = playbackState === 'playing';
   const previousColor = canPrevious ? colors.text.primary : colors.text.muted;
   const nextColor = canNext ? colors.text.primary : colors.text.muted;
@@ -39,17 +44,17 @@ export const MiniPlayerControls: React.FC<MiniPlayerControlsProps> = ({
       <TouchableOpacity
         onPress={onPrevious}
         disabled={!canPrevious}
-        style={styles.skip}
+        style={[styles.skip, skipSize]}
         hitSlop={HIT_SLOP}
         accessibilityRole="button"
         accessibilityLabel="Previous station"
       >
-        <SkipBack size={20} color={previousColor} fill={previousColor} />
+        <SkipBack size={icon} color={previousColor} fill={previousColor} />
       </TouchableOpacity>
 
       <TouchableOpacity
         onPress={onPlayPause}
-        style={[styles.play, { backgroundColor: colors.brand.primary }]}
+        style={[styles.play, playSize, { backgroundColor: colors.brand.primary }]}
         hitSlop={HIT_SLOP}
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? 'Pause playback' : 'Start playback'}
@@ -57,21 +62,21 @@ export const MiniPlayerControls: React.FC<MiniPlayerControlsProps> = ({
         {playbackState === 'loading' ? (
           <ActivityIndicator size="small" color="#FFFFFF" />
         ) : isPlaying ? (
-          <Pause size={20} color="#FFFFFF" fill="#FFFFFF" />
+          <Pause size={icon} color="#FFFFFF" fill="#FFFFFF" />
         ) : (
-          <Play size={20} color="#FFFFFF" fill="#FFFFFF" style={styles.playNudge} />
+          <Play size={icon} color="#FFFFFF" fill="#FFFFFF" style={styles.playNudge} />
         )}
       </TouchableOpacity>
 
       <TouchableOpacity
         onPress={onNext}
         disabled={!canNext}
-        style={styles.skip}
+        style={[styles.skip, skipSize]}
         hitSlop={HIT_SLOP}
         accessibilityRole="button"
         accessibilityLabel="Next station"
       >
-        <SkipForward size={20} color={nextColor} fill={nextColor} />
+        <SkipForward size={icon} color={nextColor} fill={nextColor} />
       </TouchableOpacity>
     </View>
   );
@@ -84,15 +89,10 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
   },
   skip: {
-    width: 36,
-    height: 42,
     justifyContent: 'center',
     alignItems: 'center',
   },
   play: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
     justifyContent: 'center',
     alignItems: 'center',
     marginHorizontal: spacing.xs,

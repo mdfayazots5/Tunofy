@@ -21,10 +21,10 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
   onSharePress,
   onWebsitePress,
 }) => {
-  const { colors, spacing, typography } = useTheme();
+  const { colors, spacing, typography, cz } = useTheme();
   const iconButton = [
     styles.iconButton,
-    { backgroundColor: colors.surface.card, borderColor: colors.border.subtle },
+    { backgroundColor: colors.surface.card, borderColor: colors.border.subtle, height: cz(56) },
   ];
 
   return (
@@ -42,9 +42,9 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
         onPress={onPlayPress}
       >
         {isPlaying ? (
-          <Pause size={24} color="#FFF" fill="#FFF" />
+          <Pause size={cz(24)} color="#FFF" fill="#FFF" />
         ) : (
-          <Play size={24} color="#FFF" fill="#FFF" />
+          <Play size={cz(24)} color="#FFF" fill="#FFF" />
         )}
         <Text style={[styles.playText, { fontSize: typography.size.md, marginLeft: spacing.sm }]}>
           {isPlaying ? 'Pause' : 'Play Station'}
@@ -59,7 +59,7 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
           accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
         >
           <Heart
-            size={22}
+            size={cz(22)}
             color={isFavorite ? colors.error : colors.text.secondary}
             fill={isFavorite ? colors.error : 'transparent'}
           />
@@ -70,7 +70,7 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
           onPress={onSharePress}
           accessibilityLabel="Share station"
         >
-          <Share2 size={22} color={colors.text.secondary} />
+          <Share2 size={cz(22)} color={colors.text.secondary} />
         </TouchableOpacity>
         {onWebsitePress && (
           <TouchableOpacity
@@ -79,7 +79,7 @@ export const StationActionRow: React.FC<StationActionRowProps> = ({
             onPress={onWebsitePress}
             accessibilityLabel="Open the station's website"
           >
-            <Globe size={22} color={colors.text.secondary} />
+            <Globe size={cz(22)} color={colors.text.secondary} />
           </TouchableOpacity>
         )}
       </View>
@@ -110,7 +110,6 @@ const styles = StyleSheet.create({
   },
   iconButton: {
     flex: 1,
-    height: 56,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',

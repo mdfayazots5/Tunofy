@@ -43,7 +43,7 @@ interface MenuItem {
 /** The user's own corner: who they are, what they saved, and the app's settings. */
 export const ProfileScreen: React.FC<any> = ({ navigation }) => {
   const styles = useScaledStyles(baseStyles);
-  const { colors, typography } = useTheme();
+  const { colors, typography, cz } = useTheme();
   const chrome = useChromeInsets();
   const profile = useProfileStore((state) => state.profile);
   const favoriteCount = useFavoritesStore((state) => state.favorites.length);
@@ -220,7 +220,7 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
               accessibilityRole="button"
               accessibilityLabel={`${value} ${label}`}
             >
-              <Icon size={18} color={colors.brand.primary} />
+              <Icon size={cz(18)} color={colors.brand.primary} />
               <Text style={[styles.statValue, { color: colors.text.primary }]}>{value}</Text>
               <Text
                 style={[styles.statLabel, { color: colors.text.secondary }]}
@@ -251,8 +251,13 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
                   activeOpacity={0.7}
                   accessibilityRole="button"
                 >
-                  <View style={[styles.rowIcon, { backgroundColor: item.tint }]}>
-                    <item.Icon size={18} color="#FFFFFF" />
+                  <View
+                    style={[
+                      styles.rowIcon,
+                      { backgroundColor: item.tint, width: cz(36), height: cz(36) },
+                    ]}
+                  >
+                    <item.Icon size={cz(18)} color="#FFFFFF" />
                   </View>
                   <View style={styles.rowText}>
                     <Text
@@ -270,7 +275,7 @@ export const ProfileScreen: React.FC<any> = ({ navigation }) => {
                       {item.hint}
                     </Text>
                   </View>
-                  <ChevronRight size={20} color={colors.text.muted} />
+                  <ChevronRight size={cz(20)} color={colors.text.muted} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -395,8 +400,6 @@ const baseStyles = StyleSheet.create({
     paddingVertical: spacing.sm + spacing.xs,
   },
   rowIcon: {
-    width: 36,
-    height: 36,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',

@@ -677,6 +677,23 @@ test('station cards grow with text size, but about half as much as the text', ()
   assert.deepEqual(Array.from(APP_SIZES), ['mini', 'small', 'default', 'large', 'xlarge']);
 });
 
+test('tab bar, mini player and buttons shrink at Mini and grow at X-Large with the text', () => {
+  const { APP_SIZES, APP_TEXT_SCALE, APP_CONTROL_SCALE } = load('src/theme/tokens.ts');
+  assert.equal(APP_CONTROL_SCALE.default, 1);
+  let previous = 0;
+  for (const size of APP_SIZES) {
+    const control = APP_CONTROL_SCALE[size];
+    assert.ok(control > previous, `${size} is bigger than the step before`);
+    previous = control;
+    assert.equal(Math.sign(control - 1), Math.sign(APP_TEXT_SCALE[size] - 1), size);
+    // Controls change less than the text, so a finger target never gets tiny.
+    assert.ok(Math.abs(control - 1) <= Math.abs(APP_TEXT_SCALE[size] - 1), size);
+  }
+  assert.ok(APP_CONTROL_SCALE.mini < 1);
+  // A 44 pt button stays at least 36 pt even at Mini.
+  assert.ok(44 * APP_CONTROL_SCALE.mini >= 36);
+});
+
 test("the phone's font size and Tunofy's text size together stop at 2x", () => {
   const { textScaleFor, MAX_COMBINED_TEXT_SCALE } = load('src/theme/tokens.ts');
   assert.equal(MAX_COMBINED_TEXT_SCALE, 2);

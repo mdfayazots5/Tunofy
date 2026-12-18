@@ -31,7 +31,7 @@ export const InputField: React.FC<InputFieldProps> = ({
   onBlur,
   ...props
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, cz } = useTheme();
   const [isFocused, setIsFocused] = React.useState(false);
 
   const handleFocus = (e: any) => {
@@ -64,8 +64,13 @@ export const InputField: React.FC<InputFieldProps> = ({
         style={[
           styles.inputContainer,
           {
+            height: cz(48),
             backgroundColor: colors.surface.card,
-            borderColor: error ? colors.semantic.error : isFocused ? colors.brand.primary : colors.border.main,
+            borderColor: error
+              ? colors.semantic.error
+              : isFocused
+                ? colors.brand.primary
+                : colors.border.main,
           },
         ]}
       >
@@ -118,7 +123,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.sm,
-    height: 48,
   },
   input: {
     flex: 1,

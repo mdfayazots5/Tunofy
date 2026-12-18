@@ -33,11 +33,13 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   showAvatar,
   onAvatarPress,
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, cz } = useTheme();
   const insets = useSafeAreaInsets();
+  // Follows the Text size setting; `useChromeInsets().top` uses the same height.
+  const avatarSide = cz(36);
 
   const content = (
-    <View style={styles.content}>
+    <View style={[styles.content, { height: cz(HEADER_HEIGHT) }]}>
       <View style={styles.leftContainer}>
         {leftAction}
         {title ? (
@@ -64,11 +66,19 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         {showAvatar && (
           <TouchableOpacity
             onPress={onAvatarPress}
-            style={[styles.avatarContainer, { backgroundColor: colors.surface.card }]}
+            style={[
+              styles.avatarContainer,
+              {
+                backgroundColor: colors.surface.card,
+                width: avatarSide,
+                height: avatarSide,
+                borderRadius: avatarSide / 2,
+              },
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Open profile"
           >
-            <User size={20} color={colors.text.secondary} />
+            <User size={cz(20)} color={colors.text.secondary} />
           </TouchableOpacity>
         )}
       </View>
@@ -87,11 +97,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
   return (
     <GlassSurface
-      style={[
-        frame,
-        styles.glass,
-        { borderBottomColor: colors.border.main + '80' },
-      ]}
+      style={[frame, styles.glass, { borderBottomColor: colors.border.main + '80' }]}
       radius={0}
       intensity={60}
     >
@@ -117,7 +123,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: HEADER_HEIGHT,
   },
   leftContainer: {
     flex: 1,
@@ -136,9 +141,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   avatarContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: spacing.sm,

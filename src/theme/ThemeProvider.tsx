@@ -3,6 +3,7 @@ import { useColorScheme, useWindowDimensions } from 'react-native';
 import { useThemeStore } from '@store/useThemeStore';
 import {
   APP_CARD_SCALE,
+  APP_CONTROL_SCALE,
   APP_TEXT_SCALE,
   borderRadius,
   darkColors,
@@ -34,6 +35,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const theme: Theme = useMemo(() => {
     const scale = textScaleFor(appSize, fontScale);
     const cardScale = APP_CARD_SCALE[appSize];
+    const controlScale = APP_CONTROL_SCALE[appSize];
     return {
       colors: isDark ? darkColors : lightColors,
       spacing,
@@ -45,6 +47,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       scale,
       cardScale,
       sz: (value: number) => scaleSize(value, cardScale),
+      controlScale,
+      cz: (value: number) => scaleSize(value, controlScale),
     };
   }, [isDark, appSize, fontScale]);
 

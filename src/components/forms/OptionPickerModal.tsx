@@ -41,7 +41,7 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
   onSelect,
   onClose,
 }) => {
-  const { colors, typography, isDark } = useTheme();
+  const { colors, typography, isDark, cz } = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
 
@@ -89,7 +89,11 @@ export const OptionPickerModal: React.FC<OptionPickerModalProps> = ({
         <View
           style={[
             styles.searchBox,
-            { backgroundColor: colors.surface.card, borderColor: colors.border.main },
+            {
+              height: cz(48),
+              backgroundColor: colors.surface.card,
+              borderColor: colors.border.main,
+            },
           ]}
         >
           <Search size={18} color={colors.text.muted} />
@@ -209,7 +213,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: borderRadius.md,
     borderWidth: 1,
-    height: 48,
   },
   searchInput: {
     flex: 1,

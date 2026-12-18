@@ -27,7 +27,7 @@ export const SettingsItemRow: React.FC<SettingsItemRowProps> = ({
   isDanger = false,
   icon,
 }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, cz } = useTheme();
 
   const content = (
     <View style={[styles.container, { borderBottomColor: colors.border.subtle }]}>
@@ -64,7 +64,7 @@ export const SettingsItemRow: React.FC<SettingsItemRowProps> = ({
             thumbColor="#FFF"
           />
         ) : (
-          showChevron && <ChevronRight size={20} color={colors.text.muted} />
+          showChevron && <ChevronRight size={cz(20)} color={colors.text.muted} />
         )}
       </View>
     </View>

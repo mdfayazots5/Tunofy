@@ -64,6 +64,10 @@ export interface Theme {
   cardScale: number;
   /** Scales a card or artwork size in points for the text size step, rounded. */
   sz: (value: number) => number;
+  /** Controls factor for that step (tab bar, mini player, headers, tiles, icons). */
+  controlScale: number;
+  /** Scales a control size in points (height, icon size) for the text size step, rounded. */
+  cz: (value: number) => number;
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system';

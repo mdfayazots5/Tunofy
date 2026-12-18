@@ -33,7 +33,6 @@ import { useTheme } from '@theme/ThemeProvider';
 import { spacing } from '@theme/tokens';
 import { SearchBar } from '../../components/search/SearchBar';
 import { CategoryTile } from '../../components/search/CategoryTile';
-import { FilterChip } from '../../components/search/FilterChip';
 import { FilterBottomSheet } from '../../components/search/FilterBottomSheet';
 import { HorizontalCard } from '../../components/station/HorizontalCard';
 import { SearchNoResultState } from '../../components/common/SearchNoResultState';
@@ -51,7 +50,6 @@ import { GlassScreen } from '../../components/layout/GlassScreen';
 import { GlassSurface } from '../../components/common/GlassSurface';
 import { useChromeInsets } from '../../hooks/useChromeInsets';
 import { useLayout } from '../../hooks/useLayout';
-import { HD_MIN_BITRATE } from '../../utils/stationQuality';
 import { hasStationFilters } from '../../utils/searchFilters';
 import { useScaledStyles } from '../../hooks/useScaledStyles';
 
@@ -106,6 +104,7 @@ export const SearchScreen = ({ navigation }: any) => {
   const favorites = useFavoritesStore((state) => state.favorites);
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
 
+  // HD lives in Filters → Audio Quality (owner, 2026-12-18: no separate HD chip).
   const hasQualityFilter = (filters.minBitrate ?? 0) > 0;
   const isFilterActive = hasStationFilters(filters);
   const activeFilterLabels = [
@@ -151,7 +150,6 @@ export const SearchScreen = ({ navigation }: any) => {
     : [];
 
   const listPadding = { paddingTop: headerHeight + spacing.md, paddingBottom: chrome.bottom };
-  const isHdOn = (filters.minBitrate ?? 0) >= HD_MIN_BITRATE;
 
   const openList = (params: StationListParams) =>
     navigation.navigate(AppRoutes.STATION_LIST, params);
@@ -294,14 +292,6 @@ export const SearchScreen = ({ navigation }: any) => {
             placeholder="Search for stations..."
           />
 
-          <View style={styles.quickChips}>
-            <FilterChip
-              label="HD stations"
-              selected={isHdOn}
-              onPress={() => setFilters({ minBitrate: isHdOn ? 0 : HD_MIN_BITRATE })}
-            />
-          </View>
-
           {activeFilterLabels.length > 0 && (
             <View style={styles.activeFilters}>
               <Text
@@ -355,10 +345,6 @@ const baseStyles = StyleSheet.create({
     borderWidth: 0,
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingBottom: spacing.xs,
-  },
-  quickChips: {
-    flexDirection: 'row',
-    paddingHorizontal: spacing.lg,
   },
   activeFilters: {
     flexDirection: 'row',

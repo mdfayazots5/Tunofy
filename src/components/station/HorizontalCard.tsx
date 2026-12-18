@@ -33,7 +33,7 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
   showFavoriteIcon = true,
   subtitle,
 }) => {
-  const { colors, typography, sz } = useTheme();
+  const { colors, typography, sz, cz } = useTheme();
   // On narrow phones (iPhone SE, mini) the heart takes the room the name needs, so it moves
   // off the row; favorites are still a tap away on the station page and in the player.
   const { width } = useWindowDimensions();
@@ -82,7 +82,15 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
         <View style={styles.actions}>
           {onPlayPress && (
             <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: colors.brand.primary + '15' }]}
+              style={[
+                styles.actionButton,
+                {
+                  backgroundColor: colors.brand.primary + '15',
+                  width: cz(36),
+                  height: cz(36),
+                  borderRadius: cz(18),
+                },
+              ]}
               onPress={() => onPlayPress(station)}
               hitSlop={4}
               accessibilityRole="button"
@@ -91,7 +99,7 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
               {playing ? (
                 <NowPlayingBars size={14} />
               ) : (
-                <Play size={18} color={colors.brand.primary} fill={colors.brand.primary} />
+                <Play size={cz(18)} color={colors.brand.primary} fill={colors.brand.primary} />
               )}
             </TouchableOpacity>
           )}
@@ -100,7 +108,7 @@ export const HorizontalCard: React.FC<HorizontalCardProps> = ({
             <FavoriteToggleAnimated
               isFavorited={isFavorite}
               onToggle={() => onFavoritePress?.(station)}
-              size={20}
+              size={cz(20)}
             />
           )}
         </View>
@@ -154,9 +162,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   actionButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },

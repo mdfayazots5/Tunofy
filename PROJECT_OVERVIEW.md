@@ -218,6 +218,13 @@ from the curated station shown on the first page.
 - **Text** is 80% / 90% / 100% / 115% / 130%. **Station cards and artwork** change about
   half as much (90% / 95% / 100% / 108% / 115%), so large text still shows several stations per row
   (owner, 2026-12-17). The featured banner grows to fit its text.
+- **Controls follow the text size too** (owner, 2026-12-18): the bottom tab bar (and the
+  side rail on wide screens), the mini player, the header, the search box, input boxes,
+  icon buttons, the Search colour tiles, genre and country cards and the Profile and
+  Settings rows change at 86% / 93% / 100% / 108% / 115% (`APP_CONTROL_SCALE`,
+  `useTheme().cz()`). Screens are padded by the scaled heights (`useChromeInsets`), so
+  nothing hides behind the tab bar or mini player at any step. A 44 pt button stays at
+  least 36 pt at Mini.
 - **The phone's own font size applies on top, capped at 2× combined** (owner,
   2026-12-17): when the phone's font size is already large, Tunofy's step is trimmed so the
   product stays at 2×. Tunofy never makes text smaller than the phone asks for. The
@@ -267,8 +274,9 @@ from the curated station shown on the first page.
 - A station is **HD** when the directory reports **128 kbps or more**
   (`src/utils/stationQuality.ts`). Stations that report no bitrate are never called HD.
 - HD shows as a gold badge on station cards, the station page and the full player; as an
-  **HD Stations** row on Home (for the user's country); and as an **HD stations** chip and
-  quality filter in Search.
+  **HD Stations** row on Home (for the user's country); as the **HD Stations** tile in
+  Search's Browse all; and as **Filters → Audio Quality** in Search. The separate
+  "HD stations" chip under the search box was removed (owner, 2026-12-18).
 
 ### Player rules
 

@@ -13,7 +13,7 @@ interface GenreCardProps {
 }
 
 export const GenreCard: React.FC<GenreCardProps> = ({ genre, onPress, variant = 'grid' }) => {
-  const { typography } = useTheme();
+  const { typography, cz } = useTheme();
 
   return (
     <TouchableOpacity
@@ -21,13 +21,13 @@ export const GenreCard: React.FC<GenreCardProps> = ({ genre, onPress, variant = 
       style={[
         styles.container,
         variant === 'grid' ? styles.gridContainer : styles.horizontalContainer,
-        { backgroundColor: genre.color },
+        { backgroundColor: genre.color, height: cz(variant === 'grid' ? 100 : 80) },
       ]}
       onPress={() => onPress?.(genre)}
       activeOpacity={0.8}
     >
       <LinearGradient colors={['transparent', 'rgba(0,0,0,0.3)']} style={styles.gradient}>
-        <Music size={variant === 'grid' ? 32 : 24} color="#FFFFFF" style={styles.icon} />
+        <Music size={cz(variant === 'grid' ? 32 : 24)} color="#FFFFFF" style={styles.icon} />
         <Text style={[styles.name, { color: '#FFFFFF', fontSize: typography.body.large.size }]}>
           {genre.name}
         </Text>
@@ -44,12 +44,10 @@ const styles = StyleSheet.create({
   },
   gridContainer: {
     flex: 1,
-    height: 100,
     margin: spacing.xs,
   },
   horizontalContainer: {
     width: 140,
-    height: 80,
     marginRight: spacing.md,
   },
   gradient: {

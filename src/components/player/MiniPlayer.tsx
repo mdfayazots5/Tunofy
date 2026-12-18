@@ -36,7 +36,7 @@ const HIDDEN_MINI_PLAYER_ROUTES = new Set<string>([
 export const MiniPlayer: React.FC = () => {
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
-  const { miniPlayerBottom } = useChromeInsets();
+  const { miniPlayerBottom, miniPlayerHeight } = useChromeInsets();
   const { hasSideRail } = useLayout();
   const { currentStation, playbackState } = usePlayerStore();
   const canNext = usePlayerStore((state) => stationInDirection(state, 1) !== null);
@@ -68,7 +68,11 @@ export const MiniPlayer: React.FC = () => {
 
   return (
     <Animated.View
-      style={[styles.container, { bottom: miniPlayerBottom, left }, animatedStyle]}
+      style={[
+        styles.container,
+        { bottom: miniPlayerBottom, left, height: miniPlayerHeight },
+        animatedStyle,
+      ]}
       pointerEvents={isVisible ? 'auto' : 'none'}
     >
       <View style={styles.frame}>
@@ -123,7 +127,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: TAB_BAR_SIDE_MARGIN,
     right: TAB_BAR_SIDE_MARGIN,
-    height: MINI_PLAYER_HEIGHT,
     zIndex: 1000,
     alignItems: 'center',
   },

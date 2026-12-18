@@ -21,7 +21,7 @@ export const CountryCard: React.FC<CountryCardProps> = ({
   columns = 2,
 }) => {
   const styles = useScaledStyles(baseStyles);
-  const { colors, typography } = useTheme();
+  const { colors, typography, cz } = useTheme();
 
   // A grid card sits in a half-width cell, so a last card on its own keeps the same size
   // instead of stretching across the row.
@@ -37,7 +37,9 @@ export const CountryCard: React.FC<CountryCardProps> = ({
         onPress={() => onPress?.(country)}
         activeOpacity={0.7}
       >
-        <View style={styles.flagContainer}>
+        <View
+          style={[styles.flagContainer, { width: cz(48), height: cz(48), borderRadius: cz(24) }]}
+        >
           <Text style={styles.flag}>{country.flag}</Text>
         </View>
         <View style={styles.content}>
@@ -58,7 +60,7 @@ export const CountryCard: React.FC<CountryCardProps> = ({
             {country.stationCount.toLocaleString()} stations
           </Text>
         </View>
-        {variant === 'list' && <ChevronRight size={20} color={colors.text.secondary} />}
+        {variant === 'list' && <ChevronRight size={cz(20)} color={colors.text.secondary} />}
       </TouchableOpacity>
     </View>
   );
@@ -85,9 +87,6 @@ const baseStyles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   flagContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
     backgroundColor: 'rgba(0,0,0,0.05)',
     justifyContent: 'center',
     alignItems: 'center',

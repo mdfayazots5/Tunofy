@@ -83,6 +83,19 @@ export const APP_CARD_SCALE: Record<AppSize, number> = {
   xlarge: 1.15,
 };
 
+/**
+ * How much the app's controls grow at each step: the tab bar, mini player, headers, search
+ * box, tiles, icons and icon buttons (owner, 2026-12-18: at Mini the text shrank but the
+ * tab bar did not). Between the card and text factors, so controls stay easy to tap.
+ */
+export const APP_CONTROL_SCALE: Record<AppSize, number> = {
+  mini: 0.86,
+  small: 0.93,
+  default: 1,
+  large: 1.08,
+  xlarge: 1.15,
+};
+
 export const APP_SIZE_LABEL: Record<AppSize, string> = {
   mini: 'Mini',
   small: 'Small',

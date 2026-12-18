@@ -28,7 +28,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
   style,
   ...props
 }) => {
-  const { colors } = useTheme();
+  const { colors, cz } = useTheme();
 
   const getVariantStyles = (): ViewStyle => {
     switch (variant) {
@@ -59,13 +59,13 @@ export const IconButton: React.FC<IconButtonProps> = ({
     switch (size) {
       case 'sm':
         // 32 pt to look at; hitSlop below makes the finger target 44 pt.
-        return { padding: spacing.xs, width: 32, height: 32 };
+        return { padding: spacing.xs, width: cz(32), height: cz(32) };
       case 'md':
-        return { padding: spacing.sm, width: 44, height: 44 };
+        return { padding: spacing.sm, width: cz(44), height: cz(44) };
       case 'lg':
-        return { padding: spacing.md, width: 56, height: 56 };
+        return { padding: spacing.md, width: cz(56), height: cz(56) };
       default:
-        return { padding: spacing.sm, width: 44, height: 44 };
+        return { padding: spacing.sm, width: cz(44), height: cz(44) };
     }
   };
 

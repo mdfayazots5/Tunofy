@@ -25,9 +25,15 @@ const isHidden = (style: unknown) =>
  * the screens leave room for it (`sceneStyle` in `TabNavigator`).
  */
 export const GlassTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, navigation }) => {
-  const { colors, typography } = useTheme();
+  const { colors, typography, cz } = useTheme();
   const insets = useSafeAreaInsets();
   const { hasSideRail } = useLayout();
+  // Heights and icons follow the Text size setting, like the labels (owner, 2026-12-18).
+  const barHeight = cz(TAB_BAR_HEIGHT);
+  const barSize = { height: barHeight };
+  const pillSize = { height: barHeight - spacing.sm * 2 + 4 };
+  const railItemSize = { height: cz(68) };
+  const railPillSize = { height: cz(64) };
 
   return (
     <View
@@ -48,7 +54,7 @@ export const GlassTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, n
       <View style={hasSideRail ? styles.railFrame : styles.barFrame}>
         <GlassSurface
           floating
-          style={hasSideRail ? styles.rail : styles.bar}
+          style={hasSideRail ? styles.rail : [styles.bar, barSize]}
           radius={borderRadius.xxl}
           intensity={70}
         >
@@ -76,18 +82,18 @@ export const GlassTabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, n
                 key={route.key}
                 onPress={onPress}
                 onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-                style={hasSideRail ? styles.railItem : styles.item}
+                style={hasSideRail ? [styles.railItem, railItemSize] : [styles.item, barSize]}
                 accessibilityRole="button"
                 accessibilityState={focused ? { selected: true } : {}}
                 accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
               >
                 <View
                   style={[
-                    hasSideRail ? styles.railPill : styles.pill,
+                    hasSideRail ? [styles.railPill, railPillSize] : [styles.pill, pillSize],
                     focused && { backgroundColor: colors.brand.primary + '22' },
                   ]}
                 >
-                  {options.tabBarIcon?.({ focused, color, size: 22 })}
+                  {options.tabBarIcon?.({ focused, color, size: cz(22) })}
                   <Text
                     style={[
                       styles.label,
@@ -127,14 +133,12 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'ios' ? shadows.md : null),
   },
   bar: {
-    height: TAB_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.xs,
   },
   item: {
     flex: 1,
-    height: TAB_BAR_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -142,7 +146,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'stretch',
-    height: TAB_BAR_HEIGHT - spacing.sm * 2 + 4,
     marginHorizontal: spacing.xs,
     borderRadius: borderRadius.xl,
   },
@@ -165,7 +168,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   railItem: {
-    height: 68,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -173,7 +175,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'stretch',
-    height: 64,
     marginHorizontal: spacing.sm,
     borderRadius: borderRadius.xl,
   },
