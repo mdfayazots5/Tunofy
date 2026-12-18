@@ -35,10 +35,17 @@ export const isOnline = (): Promise<boolean> =>
     .catch(() => true);
 
 /**
- * Whether a paused station stays loaded (see `platform.web.ts`). On the phone pausing
- * drops the connection and the player, as before.
+ * A paused station stays loaded (owner, 2026-12-18), so the lock screen and notification
+ * panel keep the station with a Play button. Dropping the player removed them.
  */
-export const KEEPS_PAUSED_PLAYER = false;
+export const KEEPS_PAUSED_PLAYER = true;
+
+/**
+ * Play after a pause reloads the held player's stream instead of building a new player.
+ * The notification panel belongs to the player, and Android may refuse to show a new one
+ * when Play is pressed while the app is in the background.
+ */
+export const RECONNECTS_IN_PLACE = true;
 
 /** What the buttons outside the app do (notification panel, lock screen). */
 export interface ExternalControls {

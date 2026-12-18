@@ -26,6 +26,8 @@ export const isOnline = (): Promise<boolean> =>
  * reconnects to the live stream, like the in-app Play button.
  */
 export const KEEPS_PAUSED_PLAYER = true;
+/** The website builds a fresh player for Play after a pause (it holds one station only). */
+export const RECONNECTS_IN_PLACE = false;
 
 /** What the buttons outside the app (notification panel, lock screen, keyboard keys) do. */
 export interface ExternalControls {

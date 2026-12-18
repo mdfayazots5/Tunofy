@@ -270,6 +270,13 @@ from the curated station shown on the first page.
   when it was started on its own, through stations like it from the directory. They are in
   the Mini Player, the Full Player, **the lock screen and the notification panel** (the
   last two came with the Expo SDK 58 upgrade, owner decision 2026-11-15).
+- **Pause keeps the lock screen and notification controls** (owner, 2026-12-18), on the
+  phone and the website. Pausing used to drop the player, which removed the station and
+  its controls from the lock screen and notification panel, so it could not be resumed from
+  there. Now the paused player stays loaded and the controls stay with a Play button.
+  Play there (or in the app) reloads the stream so it plays live "now", not from where it
+  was paused; the app reloads it itself if the system starts the old player on its own.
+  Stop ends playback and removes the controls.
 - **Repeat for stations** (owner, 2026-11-15): a switch in the Full Player's menu. On (the
   default), Next after the last station starts again from the first; off, it stops there.
   The choice lasts until the app is closed.

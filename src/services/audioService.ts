@@ -15,6 +15,7 @@ import {
   isOnline,
   KEEPS_PAUSED_PLAYER,
   ONE_STATION_PER_PLAYER,
+  RECONNECTS_IN_PLACE,
   watchPlaybackRefusal,
 } from './platform';
 import { Station } from '../types/station';
@@ -61,6 +62,13 @@ const lockScreenMetadata = (station: Station, artworkUrl = knownArtworkFor(stati
 
 const loopMode = (repeat: boolean) => (repeat ? 'all' : 'none');
 
+/**
+ * Status events from the audio library arrive a little late. A "playing" event this soon
+ * after the app paused is the tail of the stream that was just paused, not a Play press on
+ * the lock screen.
+ */
+const PAUSE_SETTLE_MS = 1500;
+
 class AudioService {
   private playlist: AudioPlaylist | null = null;
   /** The stations loaded into `playlist`, in track order. */
@@ -72,6 +80,7 @@ class AudioService {
   private openRequestId = 0;
   private sleepTimer: ReturnType<typeof setTimeout> | null = null;
   private askedForNotifications = false;
+  private pausedAt = 0;
 
   constructor() {
     // The website only: the browser would not start sound without a tap. Say so at once
@@ -166,7 +175,11 @@ class AudioService {
   }
 
   private handleStatus(playlist: AudioPlaylist, status: AudioPlaylistStatus) {
-    if (this.playlist !== playlist || !this.wantsToPlay) return;
+    if (this.playlist !== playlist) return;
+    if (!this.wantsToPlay) {
+      if (this.isOutsidePlay(playlist, status)) void this.resume();
+      return;
+    }
     const store = usePlayerStore.getState();
 
     if (
@@ -192,6 +205,59 @@ class AudioService {
     // Asked to play but no sound yet: connecting, or the stream stalled.
     if (!store.isBuffering) store.setBuffering(true);
     if (!this.connectTimer) this.startConnectTimer(playlist);
+  }
+
+  /**
+   * Play pressed on the lock screen, in the notification panel or on headphones while the
+   * station is paused. The audio library starts the held player by itself, which would
+   * replay the old buffer from where it paused; the app takes over and reconnects to "now".
+   */
+  private isOutsidePlay(playlist: AudioPlaylist, status: AudioPlaylistStatus): boolean {
+    if (!KEEPS_PAUSED_PLAYER || !status.playing) return false;
+    if (usePlayerStore.getState().playbackState !== 'paused') return false;
+    if (Date.now() - this.pausedAt < PAUSE_SETTLE_MS) return false;
+    try {
+      return playlist.playing;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Plays the held, paused station again, reloading its stream so it starts at "now".
+   * Keeps the same player, so the lock screen and notification panel never disappear.
+   * Returns false if that failed and a new player should be built instead.
+   */
+  private async reconnectHeld(playlist: AudioPlaylist, station: Station): Promise<boolean> {
+    const requestId = ++this.openRequestId;
+    this.wantsToPlay = true;
+    usePlayerStore.getState().setStation(station);
+
+    if (!(await isOnline())) {
+      if (requestId === this.openRequestId) {
+        this.wantsToPlay = false;
+        try {
+          playlist.pause();
+        } catch {
+          // Already stopped.
+        }
+        usePlayerStore.getState().setError(NO_INTERNET, 'offline');
+      }
+      return true;
+    }
+    // A newer pause, stop or station request happened meanwhile.
+    if (requestId !== this.openRequestId || this.playlist !== playlist || !this.wantsToPlay) {
+      return true;
+    }
+
+    try {
+      playlist.skipTo(playlist.currentIndex);
+      playlist.play();
+      this.startConnectTimer(playlist);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Everything that follows a station starting, however it was started. */
@@ -414,8 +480,9 @@ class AudioService {
     if (!store.currentStation) return;
     this.openRequestId += 1;
     this.wantsToPlay = false;
-    // Radio is live, so resuming always reconnects at "now". The phone drops the player at
-    // once; the website keeps it paused so the browser's media notification stays.
+    // Radio is live, so resuming always reconnects at "now". The paused player stays loaded
+    // so the lock screen and notification panel keep the station and a Play button.
+    this.pausedAt = Date.now();
     if (KEEPS_PAUSED_PLAYER && this.playlist) {
       this.clearConnectTimer();
       try {
@@ -432,7 +499,17 @@ class AudioService {
 
   async resume() {
     const { currentStation } = usePlayerStore.getState();
-    if (currentStation) await this.open(currentStation);
+    if (!currentStation) return;
+    const held = this.playlist;
+    if (
+      RECONNECTS_IN_PLACE &&
+      held &&
+      this.tracks[held.currentIndex]?.id === currentStation.id &&
+      (await this.reconnectHeld(held, currentStation))
+    ) {
+      return;
+    }
+    await this.open(currentStation);
   }
 
   async togglePlayPause() {

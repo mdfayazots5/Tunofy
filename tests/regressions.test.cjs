@@ -104,6 +104,12 @@ function audioHarness(
   const history = [];
   const metadata = [];
   const net = { online: true };
+  const clock = { now: 1_000_000 };
+  class FakeDate extends Date {
+    static now() {
+      return clock.now;
+    }
+  }
   const platform = web ? webPlatform(net) : { module: nativePlatform(net), mediaActions: null };
   let timerId = 0;
   const audio = {
@@ -135,6 +141,7 @@ function audioHarness(
           this.emit('playlistStatusUpdate', { playing: false, isBuffering: false, isLoaded: true });
         },
         skipTo(index) {
+          this.skips = (this.skips ?? 0) + 1;
           this.currentIndex = index;
           this.emit('trackChanged', { currentIndex: index });
         },
@@ -184,9 +191,11 @@ function audioHarness(
       clearTimeout(id) {
         timers.delete(id);
       },
+      Date: FakeDate,
     },
   );
   return {
+    clock,
     controls: module.useAudioPlayer(),
     store: storeModule.usePlayerStore,
     playlists,
@@ -246,7 +255,7 @@ for (const failure of ['read failure', 'corrupt JSON']) {
   });
 }
 
-test('native Pause updates UI to paused, drops the live connection and never becomes an error', async () => {
+test('phone Pause keeps the paused player (and its notification); Play reconnects in place', async () => {
   const h = audioHarness();
   await h.controls.playStation(station('A'), [station('A'), station('B')]);
   const player = h.playlists[0];
@@ -254,14 +263,20 @@ test('native Pause updates UI to paused, drops the live connection and never bec
   player.pause();
   assert.equal(h.store.getState().playbackState, 'paused');
   assert.equal(h.store.getState().isBuffering, false);
-  assert.equal(player.destroyed, true);
+  assert.equal(player.destroyed, false);
   h.timeout();
   assert.equal(h.store.getState().error, null);
+  const skipsBefore = player.skips ?? 0;
   await h.controls.togglePlayPause();
-  assert.equal(h.playlists.length, 2);
-  h.playlists[1].healthy();
+  // Same player, its stream reloaded so it plays "now".
+  assert.equal(h.playlists.length, 1);
+  assert.equal(player.skips, skipsBefore + 1);
+  assert.equal(player.playing, true);
+  assert.equal(h.store.getState().playbackState, 'loading');
+  player.healthy();
   assert.equal(h.store.getState().playbackState, 'playing');
   h.controls.stop();
+  assert.equal(player.destroyed, true);
 });
 
 test('unresponsive streams still fail after the connection timeout', async () => {
@@ -863,13 +878,46 @@ test('website notification: no seek bar, and play, pause and stop go through the
   assert.equal(h.playlists.at(-1).destroyed, true);
 });
 
-test('phone: pausing still drops the live connection', async () => {
+test('phone: Play on the lock screen after a pause reconnects through the app', async () => {
   const h = audioHarness();
   await h.controls.playStation(station('A'));
-  h.playlists.at(-1).healthy();
+  const player = h.playlists[0];
+  player.healthy();
   await h.controls.togglePlayPause();
   assert.equal(h.store.getState().playbackState, 'paused');
-  assert.equal(h.playlists.at(-1).destroyed, true);
+
+  // A late "playing" event from just before the pause is not a Play press.
+  player.playing = false;
+  player.emit('playlistStatusUpdate', { playing: true, isBuffering: false, isLoaded: true });
+  assert.equal(h.store.getState().playbackState, 'paused');
+
+  // Minutes later, the notification's Play starts the held player by itself.
+  h.clock.now += 5 * 60 * 1000;
+  const skipsBefore = player.skips ?? 0;
+  player.healthy();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(player.skips, skipsBefore + 1);
+  assert.equal(h.playlists.length, 1);
+  player.healthy();
+  assert.equal(h.store.getState().playbackState, 'playing');
+  h.controls.stop();
+});
+
+test('phone: Play after a pause while offline says so and keeps the station', async () => {
+  const h = audioHarness();
+  await h.controls.playStation(station('A'));
+  h.playlists[0].healthy();
+  await h.controls.togglePlayPause();
+  h.net.online = false;
+  await h.controls.togglePlayPause();
+  assert.equal(h.store.getState().playbackState, 'error');
+  assert.equal(h.store.getState().errorKind, 'offline');
+  assert.equal(h.playlists[0].playing, false);
+  h.net.online = true;
+  await h.controls.retry();
+  assert.equal(h.playlists.length, 1);
+  assert.equal(h.playlists[0].playing, true);
+  h.controls.stop();
 });
 
 test('layout: phones keep the bottom bar, tablets get 3 columns, wide windows a side rail', () => {
