@@ -343,6 +343,7 @@ export async function findRegionStations(region: Region, limit = 100): Promise<S
       { ...common, name: city },
       { ...common, tag: city },
     ]),
+    ...(region.nameWords ?? []).map((word) => ({ ...common, name: word })),
   ];
   const settled = await Promise.allSettled(
     variants.map((params) => request<RawStation[]>(SEARCH_PATH, params)),

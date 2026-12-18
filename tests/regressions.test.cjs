@@ -578,6 +578,8 @@ const hyderabadDirectory = (params, raw) => {
       raw('fm100-pakistan-hyderabad', { country: 'Pakistan', countrycode: 'PK' }),
     ];
   if (params.tag === 'hyderabad') return [raw('ravist', { votes: 9 })];
+  // Filed under no state or city: only its name says Telangana.
+  if (params.name === 'telangana') return [raw('telangana-fm', { votes: 3 })];
   return [];
 };
 
@@ -598,7 +600,7 @@ test('the region list merges state, city name and city tag, keeps one country, c
   const ids = page.stations.map((s) => s.id);
   assert.equal(ids[0], 'tunofy-radio-mirchi-hyderabad-983');
   assert.equal(ids.includes('fm100-pakistan-hyderabad'), false);
-  assert.deepEqual(Array.from(ids.slice(1)), ['tori', 'ravist', 'akashvani-hyd']);
+  assert.deepEqual(Array.from(ids.slice(1)), ['tori', 'ravist', 'telangana-fm', 'akashvani-hyd']);
   assert.equal(page.hasMore, false);
   const later = await h.radio.findStationPage({ region: 'hyderabad', offset: ids.length });
   assert.equal(later.stations.length, 0);

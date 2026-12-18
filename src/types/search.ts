@@ -49,4 +49,9 @@ export interface Region {
   states: string[];
   /** City names matched in station names and tags. */
   cities: string[];
+  /**
+   * Other words matched in station names only, for stations the directory files under no
+   * state or city (e.g. "Telangana FM").
+   */
+  nameWords?: string[];
 }

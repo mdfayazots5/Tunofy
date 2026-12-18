@@ -194,11 +194,20 @@ from the curated station shown on the first page.
   "Popular in India", with a "See all" list. It gathers directory stations filed under the
   state (Telangana), with Hyderabad/Secunderabad in the name, or with a city tag, from India
   only, plus the hand-added Radio Mirchi Hyderabad first (`src/constants/regions.ts`).
+  Also stations with only "Telangana" in their name and no state (e.g. **Telangana FM**,
+  added after the 2026-12-18 directory survey).
+- **Directory survey, 2026-12-18:** the row lists 11 stations: Radio Mirchi Hyderabad
+  (hand-added), Vividh Bharati 102.8 FM Hyderabad, FM Rainbow Hyderabad (two streams),
+  VB Telugu Hyderabad, Akashvani Hyderabad, Akashvani Nizamabad, Akashvani Kothagudem,
+  Telangana FM, Ravist Radio, and TORi Live Radio (phone app only: no HTTPS stream).
+  Hindi has about 350 stations in the directory (about 290 with HTTPS), reached through
+  "In Hindi" on Home for Hindi listeners and Search → Languages → Hindi.
 - A name search also matches the word as a **state** and as a **tag**, and a city or state
   word (e.g. "hyderabad") brings in its whole region on the first page. Other filters
   still apply.
 - Red FM, Big FM and Radio City Hyderabad are **not** in the directory, and no stream
-  published by the broadcasters themselves was found (2026-12-05); only third-party relays.
+  published by the broadcasters themselves was found (2026-12-05, checked again
+  2026-12-18); only third-party relays.
   They are not added unless the owner approves a specific, publicly offered stream.
 
 ### Station artwork (owner, 2026-12-05)

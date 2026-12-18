@@ -12,6 +12,9 @@ export const HYDERABAD_REGION: Region = {
   countryCode: 'IN',
   states: ['Telangana'],
   cities: ['hyderabad', 'secunderabad'],
+  // "Telangana FM" has no state in the directory, only the state's name in its own name
+  // (found in the 2026-12-18 directory survey).
+  nameWords: ['telangana'],
 };
 
 export const REGIONS: Region[] = [HYDERABAD_REGION];
