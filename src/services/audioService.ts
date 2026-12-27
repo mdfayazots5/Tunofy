@@ -34,8 +34,17 @@ import { Station } from '../types/station';
  * `trackChanged`.
  */
 
-/** How long a stream may stay silent after "play" before it is reported as failed. */
-const CONNECT_TIMEOUT_MS = 20000;
+/** How long one attempt to connect may stay silent before it counts as failed. */
+const CONNECT_TIMEOUT_MS = 10000;
+
+/**
+ * The waits before each silent retry of a station that failed or dropped. The listener sees
+ * only the spinner; the error and Try Again appear after the last one fails.
+ */
+const RETRY_DELAYS_MS = [0, 2000, 5000];
+
+/** After a pause this long the held connection is not trusted: Play builds a new player. */
+const STALE_PAUSE_MS = 5 * 60 * 1000;
 
 const STREAM_FAILED = 'This station is not responding right now. Try again or pick another one.';
 const NEEDS_TAP = 'Your browser needs a tap to start the sound.';
@@ -81,6 +90,12 @@ class AudioService {
   private sleepTimer: ReturnType<typeof setTimeout> | null = null;
   private askedForNotifications = false;
   private pausedAt = 0;
+  /** Until then a "playing" event is the tail of the stream the app has just paused. */
+  private ignorePlayUntil = 0;
+  /** The paused player's connection failed, so it cannot be started again. */
+  private heldFailed = false;
+  private retries = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     // The website only: the browser would not start sound without a tap. Say so at once
@@ -133,16 +148,64 @@ class AudioService {
     this.clearConnectTimer();
     this.connectTimer = setTimeout(() => {
       if (this.playlist !== playlist || !this.wantsToPlay || playlist.playing) return;
-      this.release();
-      this.wantsToPlay = false;
-      usePlayerStore.getState().setError(STREAM_FAILED);
+      this.connectionFailed();
     }, CONNECT_TIMEOUT_MS);
+  }
+
+  private clearRetryTimer() {
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
+
+  /** Forgets earlier failures: the listener asked for something new, or the sound is back. */
+  private cancelRetries() {
+    this.clearRetryTimer();
+    this.retries = 0;
+  }
+
+  private detachListeners() {
+    this.subscriptions.forEach((subscription) => subscription.remove());
+    this.subscriptions = [];
+  }
+
+  /**
+   * The stream did not start, or dropped. A failed player cannot be restarted, so each retry
+   * builds a new one. The old one stays until then, keeping the notification on screen.
+   */
+  private connectionFailed(message = STREAM_FAILED, kind: 'stream' | 'offline' = 'stream') {
+    const store = usePlayerStore.getState();
+    const station = store.currentStation;
+    const delay = RETRY_DELAYS_MS[this.retries];
+    this.clearConnectTimer();
+    this.clearRetryTimer();
+    this.detachListeners();
+
+    if (!station || delay === undefined) {
+      this.wantsToPlay = false;
+      this.retries = 0;
+      this.release();
+      store.setError(message, kind);
+      return;
+    }
+
+    this.retries += 1;
+    store.setStation(station);
+    const requestId = ++this.openRequestId;
+    const retry = () => {
+      this.retryTimer = null;
+      if (requestId === this.openRequestId) void this.open(station);
+    };
+    // No timer for the first retry: timers can be held back while the app is in the background.
+    if (delay === 0) retry();
+    else this.retryTimer = setTimeout(retry, delay);
   }
 
   private release() {
     this.clearConnectTimer();
-    this.subscriptions.forEach((subscription) => subscription.remove());
-    this.subscriptions = [];
+    this.detachListeners();
+    this.heldFailed = false;
     const playlist = this.playlist;
     this.playlist = null;
     this.tracks = [];
@@ -176,8 +239,15 @@ class AudioService {
 
   private handleStatus(playlist: AudioPlaylist, status: AudioPlaylistStatus) {
     if (this.playlist !== playlist) return;
+    // The library sends this on a failed stream; its types leave it out.
+    const failed = Boolean((status as AudioPlaylistStatus & { error?: unknown }).error);
     if (!this.wantsToPlay) {
-      if (this.isOutsidePlay(playlist, status)) void this.resume();
+      if (failed) this.heldFailed = true;
+      else if (this.isOutsidePlay(playlist, status)) void this.playOutside();
+      return;
+    }
+    if (failed) {
+      this.connectionFailed();
       return;
     }
     const store = usePlayerStore.getState();
@@ -189,14 +259,15 @@ class AudioService {
       !status.didJustFinish &&
       store.playbackState === 'playing'
     ) {
-      // A native notification/lock-screen pause or interruption is not a dead
-      // stream. Apply the same live-radio disconnect as the in-app Pause button.
-      this.pause();
+      // A call, another app, unplugged headphones or a notification/lock-screen pause.
+      // The system has already stopped the sound.
+      this.pausedBySystem();
       return;
     }
 
     if (status.playing && !status.isBuffering) {
       this.clearConnectTimer();
+      this.cancelRetries();
       if (store.isBuffering) store.setBuffering(false);
       if (store.playbackState !== 'playing') store.setPlaybackState('playing');
       return;
@@ -215,12 +286,42 @@ class AudioService {
   private isOutsidePlay(playlist: AudioPlaylist, status: AudioPlaylistStatus): boolean {
     if (!KEEPS_PAUSED_PLAYER || !status.playing) return false;
     if (usePlayerStore.getState().playbackState !== 'paused') return false;
-    if (Date.now() - this.pausedAt < PAUSE_SETTLE_MS) return false;
+    if (Date.now() < this.ignorePlayUntil) return false;
     try {
       return playlist.playing;
     } catch {
       return false;
     }
+  }
+
+  /**
+   * The sound was stopped from outside the app. The player is not paused again here: after a
+   * call the audio library starts it by itself, and its own `pause` would cancel that.
+   */
+  private pausedBySystem() {
+    if (!KEEPS_PAUSED_PLAYER || !RECONNECTS_IN_PLACE) {
+      this.pause();
+      return;
+    }
+    this.openRequestId += 1;
+    this.wantsToPlay = false;
+    this.cancelRetries();
+    this.clearConnectTimer();
+    this.pausedAt = Date.now();
+    this.ignorePlayUntil = 0;
+    const store = usePlayerStore.getState();
+    store.setBuffering(false);
+    store.setPlaybackState('paused');
+  }
+
+  /** The held player was started from outside: after a call, or by a Play button. */
+  private async playOutside() {
+    const { currentStation } = usePlayerStore.getState();
+    const held = this.playlist;
+    if (!currentStation) return;
+    this.cancelRetries();
+    if (RECONNECTS_IN_PLACE && held && (await this.reconnectHeld(held, currentStation))) return;
+    await this.open(currentStation);
   }
 
   /**
@@ -278,6 +379,7 @@ class AudioService {
     const store = usePlayerStore.getState();
     if (!station || store.currentStation?.id === station.id) return;
 
+    this.cancelRetries();
     store.setStation(station);
     try {
       playlist.updateLockScreenMetadata(lockScreenMetadata(station));
@@ -347,6 +449,7 @@ class AudioService {
     // Detach the previous playlist before stopping it. Its queued native status
     // events must not turn this station change into an external Pause request.
     this.wantsToPlay = false;
+    this.clearRetryTimer();
     this.release();
     this.wantsToPlay = true;
     store.setStation(station);
@@ -354,7 +457,11 @@ class AudioService {
     // A live stream cannot play offline: say so at once instead of waiting for the
     // connection timeout, and never touch the audio library.
     if (!(await isOnline())) {
-      if (requestId === this.openRequestId) {
+      if (requestId !== this.openRequestId) return false;
+      // During a retry the network may only be switching: keep trying.
+      if (this.retries > 0) {
+        this.connectionFailed(NO_INTERNET, 'offline');
+      } else {
         this.wantsToPlay = false;
         usePlayerStore.getState().setError(NO_INTERNET, 'offline');
       }
@@ -470,6 +577,7 @@ class AudioService {
       return;
     }
 
+    this.cancelRetries();
     const opened = await this.open(station);
     if (!opened) return;
     if (isNewStation) this.noteStationStarted(station);
@@ -483,7 +591,11 @@ class AudioService {
     // Radio is live, so resuming always reconnects at "now". The paused player stays loaded
     // so the lock screen and notification panel keep the station and a Play button.
     this.pausedAt = Date.now();
-    if (KEEPS_PAUSED_PLAYER && this.playlist) {
+    this.ignorePlayUntil = this.pausedAt + PAUSE_SETTLE_MS;
+    // A player waiting for its retry has failed; there is nothing worth keeping.
+    const waitingForRetry = this.retryTimer !== null;
+    this.cancelRetries();
+    if (KEEPS_PAUSED_PLAYER && this.playlist && !waitingForRetry) {
       this.clearConnectTimer();
       try {
         this.playlist.pause();
@@ -500,10 +612,13 @@ class AudioService {
   async resume() {
     const { currentStation } = usePlayerStore.getState();
     if (!currentStation) return;
+    this.cancelRetries();
     const held = this.playlist;
     if (
       RECONNECTS_IN_PLACE &&
       held &&
+      !this.heldFailed &&
+      Date.now() - this.pausedAt < STALE_PAUSE_MS &&
       this.tracks[held.currentIndex]?.id === currentStation.id &&
       (await this.reconnectHeld(held, currentStation))
     ) {
@@ -567,6 +682,7 @@ class AudioService {
     this.setSleepTimer(null);
     this.openRequestId += 1;
     this.wantsToPlay = false;
+    this.cancelRetries();
     this.release();
     usePlayerStore.getState().clearPlayer();
   }

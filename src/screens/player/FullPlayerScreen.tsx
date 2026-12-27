@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Animated,
   Image,
   PanResponder,
@@ -265,18 +264,6 @@ export const FullPlayerScreen: React.FC = () => {
                   message={error || 'This station is not responding right now.'}
                   onRetry={retry}
                 />
-              ) : isBuffering ? (
-                <View style={styles.buffering}>
-                  <ActivityIndicator color={colors.brand.primary} size="large" />
-                  <Text
-                    style={[
-                      styles.statusText,
-                      { color: colors.brand.primary, marginTop: spacing.sm },
-                    ]}
-                  >
-                    Connecting...
-                  </Text>
-                </View>
               ) : null}
             </View>
 
@@ -303,6 +290,7 @@ export const FullPlayerScreen: React.FC = () => {
                     <Play size={40} color={onDark.text} fill={onDark.text} />
                   )
                 }
+                loading={isActive && isBuffering}
                 onPress={togglePlayPause}
               />
 
@@ -443,21 +431,14 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 10,
   },
-  // Grows with its content: the error state (icon, message, button) is taller than the
-  // "Connecting" spinner, and a fixed height made it overlap the title and the controls.
+  // Grows with its content: the error state (icon, message, button) is taller than the empty
+  // slot, and a fixed height made it overlap the title and the controls.
   statusContainer: {
     minHeight: 64,
     width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
     marginVertical: 8,
-  },
-  buffering: {
-    alignItems: 'center',
-  },
-  statusText: {
-    fontWeight: '700',
-    letterSpacing: 1,
   },
   controls: {
     flexDirection: 'row',

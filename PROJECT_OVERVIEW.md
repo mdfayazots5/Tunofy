@@ -5,7 +5,7 @@
 > question. If the code and this file disagree, **fix the code to match this file, or
 > update this file deliberately — never let them silently diverge.**
 
-_Last confirmed with the product owner: 2026-12-18 (scope = **radio only**, **Android and
+_Last confirmed with the product owner: 2026-12-27 (scope = **radio only**, **Android and
 iPhone app plus an installable website for iPhone**, stations from the **Radio Browser API**, **no login in version 1**,
 favorites and history **saved on the device**, **first-launch details form**, **no Alerts
 tab**, **no Feedback or Contact screens**)._
@@ -159,7 +159,7 @@ from the curated station shown on the first page.
   and first-launch screens have no address. The phone app has no web addresses.
 - **"Tap to play"** (2026-12-17): when the browser refuses to start sound that the person did
   not tap for, the player says so at once and shows a **Tap to play** button, instead of
-  "Connecting…" until the 20-second timeout.
+  leaving the spinner turning until the retries run out.
 - **Offline FM is hidden on the website** (owner, 2026-12-17): iPhones and computers have no
   FM receiver, so the guide is shown in the phone app only.
 - **Opens offline** (owner, 2026-12-17): `public/sw.js` caches only Tunofy's own files
@@ -434,8 +434,15 @@ its name ("tune") instead of one gradient and a big letter.
 - **Pause drops the connection; play reconnects at "now".** Radio is live, so resuming
   never plays old buffered audio.
 - Audio keeps playing in the background and when the phone is on silent.
-- A stream that does not start within 20 seconds shows an error with **Try Again** in the
-  Full Player — never a silent failure.
+- **The station comes back after a call** (owner, 2026-12-27): when a call or another app
+  stops the sound, the radio reconnects by itself once it ends. Unplugged headphones and a
+  notification or lock-screen Pause stay paused. After a pause of over 5 minutes, Play opens
+  a new connection.
+- **Failed or dropped streams are retried silently** (owner, 2026-12-27): the same station is
+  tried 3 more times, about 10 seconds each. Only then does the Full Player show an error with
+  **Try Again** — never a silent failure. It does not move to another station by itself.
+- **No "Connecting" label** (owner, 2026-12-27): while a station connects, the Play button
+  shows a spinner and can still be tapped to cancel.
 - **A failed station directory fails loudly everywhere** (2026-12-17): Home's rows show the
   error with Try Again. The hand-added station (§4) is shown only next to real results, or
   when someone searches its name while the directory is down — never alone under

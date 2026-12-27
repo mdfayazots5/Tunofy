@@ -1,12 +1,14 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onDark } from '../../theme/tokens';
 
 interface PlayerControlButtonProps {
   icon: React.ReactNode;
   onPress: () => void;
   size?: number;
   primary?: boolean;
+  /** Shows a spinner in place of the icon. The button stays tappable, to cancel. */
   loading?: boolean;
   disabled?: boolean;
   /** Spoken name, e.g. "Play" or "Pause". The button shows only an icon. */
@@ -27,7 +29,7 @@ export const PlayerControlButton: React.FC<PlayerControlButtonProps> = ({
   return (
     <TouchableOpacity
       onPress={onPress}
-      disabled={disabled || loading}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[
@@ -41,7 +43,11 @@ export const PlayerControlButton: React.FC<PlayerControlButtonProps> = ({
         },
       ]}
     >
-      {loading ? <ActivityIndicator color={primary ? colors.background : colors.primary} /> : icon}
+      {loading ? (
+        <ActivityIndicator size="large" color={primary ? onDark.text : colors.primary} />
+      ) : (
+        icon
+      )}
     </TouchableOpacity>
   );
 };

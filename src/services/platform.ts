@@ -44,9 +44,13 @@ export const copyText = (text: string): Promise<'copied' | 'shared' | 'failed'> 
     .then((): 'shared' => 'shared')
     .catch((): 'failed' => 'failed');
 
-/** True unless the phone reports it is offline (an unknown state is treated as online). */
+/**
+ * True unless the phone reports it is offline (an unknown state is treated as online). After a
+ * long time in the background the remembered state can be old, so "offline" is checked again.
+ */
 export const isOnline = (): Promise<boolean> =>
   NetInfo.fetch()
+    .then((state) => (state.isConnected === false ? NetInfo.refresh() : state))
     .then((state) => state.isConnected !== false)
     .catch(() => true);
 

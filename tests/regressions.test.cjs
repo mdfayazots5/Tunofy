@@ -70,7 +70,10 @@ const nativePlatform = (net = { online: true }, shared = []) =>
     },
     '@react-native-community/netinfo': {
       __esModule: true,
-      default: { fetch: async () => ({ isConnected: net.online }) },
+      default: {
+        fetch: async () => ({ isConnected: net.cached ?? net.online }),
+        refresh: async () => ({ isConnected: net.online }),
+      },
     },
   });
 
@@ -241,9 +244,10 @@ function audioHarness(
     mediaActions: platform.mediaActions,
     platform,
     MediaElement: platform.HTMLMediaElement,
-    timeout() {
+    // Fires the timers of one length: by default the connection timeout.
+    timeout(ms = 10000) {
       for (const [id, timer] of [...timers]) {
-        if (timer.ms === 20000) {
+        if (timer.ms === ms) {
           timers.delete(id);
           timer.fn();
         }
@@ -315,15 +319,108 @@ test('phone Pause keeps the paused player (and its notification); Play reconnect
   assert.equal(player.destroyed, true);
 });
 
-test('unresponsive streams still fail after the connection timeout', async () => {
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+const failStream = (player) => {
+  player.playing = false;
+  player.emit('playlistStatusUpdate', {
+    playing: false,
+    isBuffering: false,
+    isLoaded: false,
+    error: { message: 'connection lost' },
+  });
+};
+
+test('unresponsive streams are retried silently, then fail', async () => {
+  const h = audioHarness();
+  await h.controls.playStation(station('A'));
+  for (const wait of [0, 2000, 5000]) {
+    h.playlists.at(-1).playing = false;
+    h.timeout();
+    if (wait) h.timeout(wait);
+    await settle();
+    assert.equal(h.store.getState().playbackState, 'loading');
+  }
+  assert.equal(h.playlists.length, 4);
+  h.playlists.at(-1).playing = false;
+  h.timeout();
+  assert.equal(h.store.getState().playbackState, 'error');
+  assert.equal(h.playlists.at(-1).destroyed, true);
+  assert.equal(h.history.length, 1);
+  h.controls.stop();
+});
+
+test('a dropped stream reconnects by itself on a new player', async () => {
+  const h = audioHarness();
+  await h.controls.playStation(station('A'));
+  h.playlists[0].healthy();
+  failStream(h.playlists[0]);
+  await settle();
+  assert.equal(h.playlists.length, 2);
+  assert.equal(h.playlists[0].destroyed, true);
+  h.playlists[1].healthy();
+  assert.equal(h.store.getState().playbackState, 'playing');
+  h.controls.stop();
+});
+
+test('Pause and Stop cancel a pending retry', async () => {
+  for (const action of ['togglePlayPause', 'stop']) {
+    const h = audioHarness();
+    await h.controls.playStation(station('A'));
+    failStream(h.playlists[0]);
+    await settle();
+    failStream(h.playlists[1]);
+    await h.controls[action]();
+    h.timeout(2000);
+    await settle();
+    assert.equal(h.playlists.length, 2);
+    assert.equal(h.playlists[1].destroyed, true);
+    h.controls.stop();
+  }
+});
+
+test('phone: a call pauses without releasing the player, and the sound returns after it', async () => {
   const h = audioHarness();
   await h.controls.playStation(station('A'));
   const player = h.playlists[0];
+  player.healthy();
+  let pauses = 0;
+  const nativePause = player.pause.bind(player);
+  player.pause = () => {
+    pauses += 1;
+    nativePause();
+  };
   player.playing = false;
-  player.emit('playlistStatusUpdate', { playing: false, isBuffering: true, isLoaded: false });
-  h.timeout();
-  assert.equal(h.store.getState().playbackState, 'error');
-  assert.equal(player.destroyed, true);
+  player.emit('playlistStatusUpdate', { playing: false, isBuffering: false, isLoaded: true });
+  assert.equal(h.store.getState().playbackState, 'paused');
+  assert.equal(pauses, 0);
+
+  // Even a very short interruption resumes.
+  h.clock.now += 500;
+  player.healthy();
+  await settle();
+  player.healthy();
+  assert.equal(h.store.getState().playbackState, 'playing');
+  assert.equal(h.playlists.length, 1);
+  h.controls.stop();
+});
+
+test('phone: Play after a long pause builds a new player', async () => {
+  const h = audioHarness();
+  await h.controls.playStation(station('A'));
+  h.playlists[0].healthy();
+  await h.controls.togglePlayPause();
+  h.clock.now += 3 * 60 * 60 * 1000;
+  await h.controls.togglePlayPause();
+  assert.equal(h.playlists.length, 2);
+  assert.equal(h.playlists[0].destroyed, true);
+  h.controls.stop();
+});
+
+test('an old "offline" reading is checked again before reporting no internet', async () => {
+  const h = audioHarness();
+  h.net.cached = false;
+  await h.controls.playStation(station('A'));
+  assert.equal(h.playlists.length, 1);
   h.controls.stop();
 });
 
