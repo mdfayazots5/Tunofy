@@ -183,7 +183,8 @@ export const FullPlayerScreen: React.FC = () => {
           { paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg },
         ]}
       >
-        <View style={styles.grabber} />
+        {/* Below the status bar, so it never sits among the clock and signal icons. */}
+        <View style={[styles.grabber, { top: Math.max(insets.top, spacing.sm) }]} />
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.closeButton}
@@ -344,7 +345,6 @@ const styles = StyleSheet.create({
   },
   grabber: {
     position: 'absolute',
-    top: 8,
     alignSelf: 'center',
     left: '50%',
     marginLeft: -20,
